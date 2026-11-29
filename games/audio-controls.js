@@ -41,6 +41,50 @@
   const gameOutput = root.querySelector('[data-game-output]');
   const audioStatus = root.querySelector('[data-audio-status]');
   const icon = root.querySelector('[data-audio-icon]');
+  const isWindowedStarfallGame = () => {
+    const gamePanel = document.querySelector('.starfall-game-panel');
+    return document.body.classList.contains('cv-starfall-page')
+      && document.body.dataset.cvStarfallState === 'playing'
+      && !document.fullscreenElement
+      && !document.webkitFullscreenElement
+      && !gamePanel?.classList.contains('is-fullscreen-fallback');
+  };
+  const clearWindowedAudioPosition = () => {
+    panel.classList.remove('is-windowed-game-audio');
+    ['position', 'left', 'right', 'top', 'bottom', 'max-height', 'overflow-y', 'transform'].forEach((property) => panel.style.removeProperty(property));
+  };
+  const positionWindowedStarfallAudio = () => {
+    if (panel.hidden || !isWindowedStarfallGame()) {
+      clearWindowedAudioPosition();
+      return;
+    }
+    panel.classList.add('is-windowed-game-audio');
+    panel.style.setProperty('position', 'fixed', 'important');
+    panel.style.setProperty('left', '0px', 'important');
+    panel.style.setProperty('right', 'auto', 'important');
+    panel.style.setProperty('top', '0px', 'important');
+    panel.style.setProperty('bottom', 'auto', 'important');
+    const margin = 10;
+    const gap = 8;
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = window.visualViewport?.height || document.documentElement.clientHeight || window.innerHeight;
+    const triggerRect = toggle.getBoundingClientRect();
+    const roomBelow = Math.max(0, viewportHeight - triggerRect.bottom - gap - margin);
+    const roomAbove = Math.max(0, triggerRect.top - gap - margin);
+    const panelHeight = panel.getBoundingClientRect().height;
+    const openBelow = panelHeight <= roomBelow || roomBelow >= roomAbove;
+    const availableHeight = Math.max(120, Math.min(viewportHeight - margin * 2, openBelow ? roomBelow : roomAbove));
+    panel.style.maxHeight = `${availableHeight}px`;
+    panel.style.overflowY = 'auto';
+    const panelRect = panel.getBoundingClientRect();
+    const left = Math.max(margin, Math.min(triggerRect.right - panelRect.width, viewportWidth - panelRect.width - margin));
+    const top = openBelow
+      ? Math.min(triggerRect.bottom + gap, viewportHeight - panelRect.height - margin)
+      : Math.max(margin, triggerRect.top - panelRect.height - gap);
+    panel.style.setProperty('left', `${left}px`, 'important');
+    panel.style.setProperty('top', `${top}px`, 'important');
+  };
+  const scheduleAudioPanelPosition = () => window.requestAnimationFrame(positionWindowedStarfallAudio);
   const music = new Audio(new URL(root.dataset.musicSrc, document.baseURI).href);
   music.loop = true;
   music.preload = 'none';
@@ -215,6 +259,8 @@
     const open = panel.hidden;
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    if (open) scheduleAudioPanelPosition();
+    else clearWindowedAudioPosition();
   });
 
   musicMute.addEventListener('click', () => {
@@ -259,6 +305,7 @@
     if (!root.contains(event.target)) {
       panel.hidden = true;
       toggle.setAttribute('aria-expanded', 'false');
+      clearWindowedAudioPosition();
     }
     if (!hasStartedMusic) startMusic();
   });
@@ -272,10 +319,20 @@
     if (event.key === 'Escape' && !panel.hidden) {
       panel.hidden = true;
       toggle.setAttribute('aria-expanded', 'false');
+      clearWindowedAudioPosition();
       toggle.focus();
     }
     if (!hasStartedMusic) startMusic();
   });
+
+  window.addEventListener('resize', scheduleAudioPanelPosition);
+  window.addEventListener('scroll', scheduleAudioPanelPosition, true);
+  document.addEventListener('fullscreenchange', scheduleAudioPanelPosition);
+  document.addEventListener('webkitfullscreenchange', scheduleAudioPanelPosition);
+  window.visualViewport?.addEventListener('resize', scheduleAudioPanelPosition);
+  if (document.body.classList.contains('cv-starfall-page')) {
+    new MutationObserver(scheduleAudioPanelPosition).observe(document.body, { attributes:true, attributeFilter:['data-cv-starfall-state'] });
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { music.pause(); specialMusic?.pause(); }

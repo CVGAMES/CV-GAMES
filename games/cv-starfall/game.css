@@ -1,13 +1,4 @@
 .cv-starfall-page { min-height: 100vh; }
-.starfall-update-dialog { width:min(92vw,34rem); max-width:none; padding:0; overflow:visible; border:1px solid rgba(127,171,255,.42); border-radius:1.15rem; color:var(--text); background:#0c1425; box-shadow:0 24px 90px rgba(0,0,0,.68),0 0 50px rgba(82,128,255,.16); }
-.starfall-update-dialog::backdrop { background:rgba(2,5,14,.82); backdrop-filter:blur(7px); }
-.starfall-update-card { display:grid; gap:.8rem; padding:clamp(1.25rem,4vw,2rem); }
-.starfall-update-card h2 { margin:0; font-size:clamp(1.45rem,5vw,2rem); letter-spacing:-.04em; }
-.starfall-update-card > p:not(.starfall-kicker) { margin:0; color:#c3cee0; line-height:1.65; }
-.starfall-update-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.6rem; margin-top:.35rem; }
-.starfall-update-actions form { margin:0; }
-.starfall-update-actions .button { min-height:2.8rem; }
-@media (max-width: 520px) { .starfall-update-actions { display:grid; grid-template-columns:1fr; } .starfall-update-actions .button { width:100%; } }
 
 .starfall-main { padding: clamp(1rem, 3vw, 2.4rem) 0 4rem; }
 .starfall-back { display: inline-flex; margin-bottom: 1rem; color: var(--muted); font-size: .9rem; font-weight: 800; text-decoration: none; }
@@ -94,6 +85,202 @@
 @media (max-width:850px) { .starfall-layout { grid-template-columns:1fr; } .starfall-help { display:grid; grid-template-columns:1fr 1fr; gap:0 1rem; } .starfall-help h2 { grid-column:1/-1; } .starfall-tip, .starfall-goal { align-self:start; } }
 @media (max-width:560px) { .starfall-byline { display:none; } .starfall-stage { min-height:0; aspect-ratio:.82; } .starfall-overlay-content { gap:.42rem; } .starfall-overlay-content > p:not(.starfall-kicker):not(.starfall-record-line) { font-size:.87rem; } .starfall-upgrade { overflow:auto; align-content:start; padding:.7rem; } .starfall-upgrade-grid { grid-template-columns:1fr; width:min(100%,24rem); margin-top:.25rem; } .starfall-upgrade-card { min-height:4.8rem; display:grid; grid-template-columns:2rem 1fr; align-items:center; gap:.08rem .55rem; padding:.5rem .65rem; } .starfall-upgrade-icon { grid-row:span 2; } .starfall-upgrade-card span:last-child { grid-column:2; } .starfall-controls { display:grid; grid-template-columns:1fr 1fr; } .starfall-controls > p { grid-column:1/-1; } .starfall-fullscreen { width:auto; } .starfall-mobile-pad { display:flex; grid-row:span 2; flex-direction:column; align-items:center; gap:.15rem; } .starfall-mobile-pad > div { display:flex; gap:.15rem; } .starfall-mobile-pad button { width:2.65rem; height:2.45rem; border:1px solid var(--line); border-radius:.55rem; background:var(--bg-soft); color:var(--text); font-weight:900; touch-action:none; user-select:none; } .starfall-mobile-pad button:active { border-color:#9fd8ff; background:var(--surface-hover); } .starfall-pause { width:100%; } .starfall-help { display:block; } .starfall-tip { margin-top:.8rem; } }
 @media (prefers-reduced-motion:reduce) { .starfall-upgrade-card { transition:none; } }
+
+/* CV STARFALL full-screen command hub */
+body.cv-starfall-page { min-height:100dvh; height:100dvh; overflow:hidden; background:#050b19; }
+body.cv-starfall-page .site-header,
+body.cv-starfall-page .site-footer,
+body.cv-starfall-page .starfall-back,
+body.cv-starfall-page .starfall-intro,
+body.cv-starfall-page .starfall-help,
+body.cv-starfall-page .starfall-leaderboard,
+body.cv-starfall-page .starfall-tip,
+body.cv-starfall-page .starfall-goal { display:none !important; }
+body.cv-starfall-page .starfall-main { width:100%; height:100dvh; min-height:0; padding:0; }
+body.cv-starfall-page .starfall-main > .container { width:100%; max-width:none; height:100%; margin:0; padding:0; }
+body.cv-starfall-page .starfall-layout { display:block; width:100%; height:100%; margin:0; }
+body.cv-starfall-page .starfall-game-panel { position:fixed; z-index:20; inset:0; display:block; width:100vw; height:100dvh; min-width:0; max-height:none; margin:0; padding:0; overflow:hidden; border:0; border-radius:0; background:#050b19; box-shadow:none; }
+body.cv-starfall-page .starfall-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; aspect-ratio:auto; border:0; border-radius:0; background:#050b19; }
+body.cv-starfall-page .starfall-hud { position:absolute; z-index:2; top:.65rem; left:50%; width:min(calc(100% - 2rem),80rem); padding:.55rem .9rem; border:1px solid rgba(106,184,255,.2); border-radius:1rem; background:rgba(5,12,29,.77); backdrop-filter:blur(12px); transform:translateX(-50%); }
+body.cv-starfall-page .starfall-controls { position:absolute; z-index:4; right:0; bottom:max(.65rem,env(safe-area-inset-bottom)); left:0; width:min(calc(100% - 1rem),80rem); margin:auto; padding:.65rem .8rem; border:1px solid rgba(106,184,255,.2); border-radius:1rem; background:rgba(5,12,29,.8); backdrop-filter:blur(12px); }
+body.cv-starfall-page .starfall-status { position:absolute; z-index:3; bottom:5.3rem; left:50%; width:min(90%,48rem); transform:translateX(-50%); }
+body.cv-starfall-page[data-cv-starfall-state="intro"] .starfall-hud,
+body.cv-starfall-page[data-cv-starfall-state="intro"] .starfall-controls,
+body.cv-starfall-page[data-cv-starfall-state="intro"] .starfall-status,
+body.cv-starfall-page[data-cv-starfall-state="gameover"] .starfall-hud,
+body.cv-starfall-page[data-cv-starfall-state="gameover"] .starfall-controls,
+body.cv-starfall-page[data-cv-starfall-state="gameover"] .starfall-status,
+body.cv-starfall-page[data-cv-starfall-state="paused"] .starfall-hud,
+body.cv-starfall-page[data-cv-starfall-state="paused"] .starfall-controls,
+body.cv-starfall-page[data-cv-starfall-state="paused"] .starfall-status { display:none !important; }
+body.cv-starfall-page .starfall-overlay { z-index:5; inset:0; display:block; overflow:hidden; padding:0; border-radius:0; background:linear-gradient(115deg,rgba(3,8,23,.88),rgba(4,14,36,.62) 52%,rgba(3,10,28,.86)),url("hub-cv-starfall-space.png") center/cover no-repeat; text-align:left; backdrop-filter:none; }
+body.cv-starfall-page .starfall-overlay[hidden] { display:none !important; }
+.starfall-hub-shell { position:relative; display:grid; width:100%; height:100%; min-height:0; grid-template-rows:5.2rem minmax(0,1fr); overflow:auto; color:#f4f8ff; }
+.starfall-hub-topbar { position:relative; z-index:4; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.55rem clamp(.9rem,3vw,2.7rem); border-bottom:1px solid rgba(89,171,255,.28); background:rgba(3,9,24,.88); box-shadow:0 8px 30px rgba(0,0,0,.2); }
+.starfall-hub-brand { display:flex; width:10rem; max-width:22vw; align-items:center; }
+.starfall-hub-brand img { display:block; width:100%; max-height:3.1rem; object-fit:contain; object-position:left center; }
+.starfall-hub-topline { color:#a6c7e8; font-size:.68rem; font-weight:900; letter-spacing:.17em; white-space:nowrap; }
+.starfall-hub-topline i { display:inline-block; width:.32rem; height:.32rem; margin:0 .45rem .08rem; border-radius:50%; background:#33c9ff; box-shadow:0 0 12px #33c9ff; }
+.starfall-hub-top-actions { display:flex; align-items:center; justify-content:flex-end; gap:.55rem; }
+.starfall-hub-coins,.starfall-hub-icon-button { display:flex; min-height:2.65rem; align-items:center; justify-content:center; gap:.45rem; padding:.35rem .7rem; border:1px solid rgba(46,157,255,.38); border-radius:.8rem; background:rgba(7,24,52,.86); color:#edf7ff; text-decoration:none; }
+.starfall-hub-coins img { width:1.75rem; height:1.75rem; object-fit:contain; }
+.starfall-hub-coins span { display:grid; gap:0; text-align:left; }
+.starfall-hub-coins strong { color:#fff; font-size:.92rem; line-height:1.05; }
+.starfall-hub-coins small { color:#6edcff; font-size:.52rem; font-weight:950; letter-spacing:.12em; }
+.starfall-hub-icon-button { cursor:pointer; font:inherit; font-size:.64rem; font-weight:950; letter-spacing:.06em; transition:background .15s,border-color .15s,transform .15s; }
+.starfall-hub-icon-button:hover,.starfall-hub-icon-button:focus-visible { border-color:#55ccff; background:rgba(18,58,102,.96); transform:translateY(-1px); }
+.starfall-hub-icon-button img { width:1.45rem; height:1.45rem; object-fit:contain; }
+.starfall-hub-audio-slot .cv-game-audio { z-index:8; }
+.starfall-hub-audio-slot .cv-game-audio-button { border-color:rgba(46,157,255,.38); background:rgba(7,24,52,.86); color:#edf7ff; }
+.starfall-hub-audio-slot .cv-game-audio-panel { top:calc(100% + .55rem); right:0; }
+.starfall-hub-sound,.starfall-hub-theme,.starfall-hub-fullscreen { width:2.8rem; min-width:2.8rem; padding:.35rem; font-size:1rem; }
+.starfall-hub-sound span { display:none; }
+.starfall-hub-grid { display:grid; min-height:0; grid-template-columns:minmax(12.5rem,17rem) minmax(0,1fr); gap:clamp(1rem,2.5vw,2.5rem); padding:clamp(1rem,3vw,2.5rem); }
+.starfall-hub-nav { z-index:2; display:flex; flex-direction:column; gap:.52rem; align-self:center; padding:.8rem; border:1px solid rgba(74,152,237,.25); border-radius:1.2rem; background:linear-gradient(145deg,rgba(6,18,42,.88),rgba(8,24,51,.67)); box-shadow:0 20px 55px rgba(0,0,0,.28); }
+.starfall-hub-nav-button { display:grid; min-height:3.15rem; grid-template-columns:2.1rem 1fr; grid-template-rows:auto auto; align-items:center; gap:0 .6rem; padding:.5rem .7rem; border:1px solid transparent; border-radius:.7rem; background:transparent; color:#cad8eb; cursor:pointer; font:inherit; text-align:left; text-decoration:none; transition:background .16s,border-color .16s,color .16s,transform .16s; }
+.starfall-hub-nav-button > span { grid-row:span 2; display:grid; width:1.9rem; height:1.9rem; place-items:center; border:1px solid rgba(92,175,255,.23); border-radius:.58rem; color:#58ccff; font-size:1rem; }
+.starfall-hub-nav-button b { font-size:.73rem; font-weight:950; letter-spacing:.07em; }
+.starfall-hub-nav-button small { color:#8ea6c5; font-size:.61rem; }
+.starfall-hub-nav-button:hover,.starfall-hub-nav-button:focus-visible { border-color:rgba(77,179,255,.45); background:rgba(13,50,91,.62); color:white; transform:translateX(2px); }
+.starfall-hub-nav-button.is-current { border-color:rgba(91,208,255,.68); background:linear-gradient(105deg,rgba(0,159,231,.91),rgba(25,106,208,.86)); color:#fff; box-shadow:0 8px 27px rgba(0,132,255,.2); }
+.starfall-hub-nav-button.is-current > span { border-color:rgba(255,255,255,.4); color:white; }
+.starfall-hub-exit { margin-top:.25rem; }
+.starfall-hub-pilot { display:flex; align-items:center; gap:.65rem; margin-top:.45rem; padding:.65rem .55rem .2rem; border-top:1px solid rgba(88,161,235,.18); }
+.starfall-hub-pilot-mark { display:grid; width:2rem; height:2rem; place-items:center; border:1px solid rgba(64,199,255,.42); border-radius:50%; color:#74dcff; }
+.starfall-hub-pilot > span:last-child { display:grid; min-width:0; gap:.12rem; }
+.starfall-hub-pilot small { color:#81a5cd; font-size:.51rem; font-weight:900; letter-spacing:.12em; }
+.starfall-hub-pilot strong { overflow:hidden; color:#eef6ff; font-size:.68rem; text-overflow:ellipsis; white-space:nowrap; }
+.starfall-hub-hero { position:relative; display:grid; min-width:0; min-height:0; grid-template-columns:minmax(0,1fr) minmax(15rem,22rem); grid-template-rows:auto minmax(12rem,1fr) auto auto; align-items:center; gap:.55rem 1.2rem; overflow:hidden; padding:clamp(.8rem,2vw,1.6rem); border:1px solid rgba(75,159,241,.23); border-radius:1.35rem; background:linear-gradient(120deg,rgba(4,14,34,.48),rgba(5,15,36,.14)); }
+.starfall-hub-title-lockup { z-index:1; grid-column:1; grid-row:1; align-self:end; }
+.starfall-hub-title-lockup .starfall-kicker { color:#59d8ff; font-size:.67rem; }
+.starfall-hub-title-lockup h1 { margin:.38rem 0 .22rem; color:#f5f7ff; font-size:clamp(2.3rem,5.8vw,5.2rem); font-weight:1000; letter-spacing:-.075em; line-height:.94; text-shadow:0 4px 24px rgba(52,165,255,.2); }
+.starfall-hub-title-lockup h1 span { color:#2dbbff; }
+.starfall-hub-title-lockup > p:last-child { max-width:35rem; margin:.5rem 0 0; color:#b6c9e2; font-size:clamp(.78rem,1.3vw,1rem); line-height:1.55; }
+.starfall-hub-ship-stage { position:relative; z-index:1; display:grid; min-height:14rem; grid-column:1; grid-row:2; place-items:center; align-self:stretch; }
+.starfall-hub-ship-glow { position:absolute; width:min(34vw,24rem); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,rgba(29,185,255,.25),rgba(33,98,220,.12) 37%,transparent 70%); filter:blur(4px); }
+.starfall-hub-ship-visual { position:relative; z-index:1; display:grid; width:min(40vw,25rem); height:min(40vh,25rem); place-items:center; animation:starfall-hub-float 4.3s ease-in-out infinite; filter:drop-shadow(0 0 18px color-mix(in srgb,var(--hub-ship-accent,#42c7ff),transparent 48%)); }
+.starfall-hub-ship-visual > .starfall-equipped-icon { display:grid; width:100%; height:100%; place-items:center; }
+.starfall-hub-ship-visual .starfall-equipped-icon img,.starfall-hub-ship-visual > svg { display:block; width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; }
+.starfall-hub-ship-visual .starfall-equipped-icon img { object-position:center; }
+.starfall-hub-ship-visual .starfall-ferrum-equipped-icon,.starfall-hub-ship-visual .starfall-aurora-icon,.starfall-hub-ship-visual .starfall-saurion-icon,.starfall-hub-ship-visual .starfall-vulture-icon,.starfall-hub-ship-visual .starfall-umbra-icon,.starfall-hub-ship-visual .starfall-flamestorm-icon,.starfall-hub-ship-visual .starfall-mahoraga-sprite { width:100%; height:100%; }
+.starfall-hub-ship-visual .starfall-eclipse-sprite { width:100%; height:100%; background-size:contain; }
+.starfall-hub-ship-trail { position:absolute; bottom:9%; width:3rem; height:24%; border-radius:50%; background:linear-gradient(180deg,rgba(68,223,255,.68),transparent); filter:blur(13px); }
+@keyframes starfall-hub-float { 0%,100% { transform:translateY(3px) rotate(-1deg); } 50% { transform:translateY(-9px) rotate(1deg); } }
+.starfall-hub-orbit { position:absolute; z-index:0; left:34%; top:46%; width:min(42vw,34rem); aspect-ratio:1.55; border:1px solid rgba(74,188,255,.2); border-radius:50%; transform:translate(-50%,-50%) rotate(-22deg); box-shadow:0 0 32px rgba(41,158,255,.1); pointer-events:none; }
+.starfall-hub-orbit-two { width:min(48vw,39rem); aspect-ratio:1.65; border-color:rgba(86,120,255,.17); transform:translate(-50%,-50%) rotate(29deg); }
+.starfall-hub-record { position:absolute; z-index:2; top:1.25rem; right:1.4rem; display:grid; justify-items:end; gap:.15rem; color:#b7c8dd; font-size:.6rem; font-weight:950; letter-spacing:.14em; }
+.starfall-hub-record strong { color:#ffe28a; font-size:1.2rem; letter-spacing:.02em; }
+.starfall-hub-hero .starfall-equipped-ship { position:relative; z-index:2; grid-column:1; grid-row:3; width:min(100%,33rem); min-height:3.5rem; margin:0; padding:.45rem .7rem; border:1px solid color-mix(in srgb,var(--hub-ship-accent,#42c7ff),transparent 45%); border-radius:.85rem; background:rgba(7,18,39,.82); box-shadow:0 8px 24px rgba(0,0,0,.19); text-align:left; }
+.starfall-hub-hero .starfall-equipped-ship .starfall-equipped-icon { width:2.5rem; height:2.5rem; flex:none; }
+.starfall-hub-hero .starfall-equipped-ship img { max-width:100%; max-height:100%; object-fit:contain; }
+.starfall-hub-hero .starfall-equipped-ship strong { color:#fff; }
+.starfall-hub-hero .starfall-equipped-ship small { color:#a9bad1; }
+.starfall-run-summary { z-index:2; grid-column:1; grid-row:4; max-width:100%; margin:.15rem 0 0; color:#c9dcf4; }
+.starfall-run-summary[hidden] { display:none; }
+.starfall-hub-daily-card { position:relative; z-index:2; display:grid; min-height:18rem; grid-column:2; grid-row:1 / span 3; align-content:center; justify-items:center; gap:.45rem; overflow:hidden; padding:1.25rem; border:1px solid rgba(89,170,255,.44); border-radius:1.25rem; background:linear-gradient(155deg,rgba(8,28,63,.91),rgba(8,17,42,.95)); box-shadow:0 20px 45px rgba(0,0,0,.28),inset 0 0 24px rgba(49,135,255,.09); text-align:center; }
+.starfall-hub-daily-card::before { position:absolute; inset:0; border-radius:inherit; background:radial-gradient(circle at 50% 35%,rgba(16,166,255,.16),transparent 58%); content:""; pointer-events:none; }
+.starfall-hub-daily-card > img { position:relative; z-index:1; width:min(100%,10rem); height:7rem; object-fit:contain; filter:drop-shadow(0 0 16px rgba(49,148,255,.28)); }
+.starfall-hub-daily-card > div { position:relative; z-index:1; display:grid; justify-items:center; gap:.35rem; }
+.starfall-hub-daily-card .starfall-kicker { color:#6ce0ff; }
+.starfall-hub-daily-card strong { color:#fff; font-size:1.15rem; }
+.starfall-hub-daily-card [data-daily-record] { min-height:1rem; margin:0; color:#b2c3da; font-size:.68rem; }
+.starfall-hub-daily-button { display:flex; min-height:2.75rem; align-items:center; justify-content:space-between; gap:.9rem; margin-top:.4rem; padding:.55rem .9rem; border:1px solid rgba(113,220,255,.8); border-radius:.7rem; background:linear-gradient(100deg,#0877bd,#1599db 68%,#356dc8); color:white; cursor:pointer; font:inherit; font-size:.73rem; font-weight:950; letter-spacing:.06em; box-shadow:0 8px 24px rgba(13,140,228,.2); transition:filter .15s,transform .15s; }
+.starfall-hub-daily-button:hover,.starfall-hub-daily-button:focus-visible { filter:brightness(1.16); transform:translateY(-1px); }
+.starfall-hub-daily-button span { font-size:1.25rem; line-height:1; }
+.starfall-hub-hint { grid-column:1 / -1; grid-row:5; justify-self:center; margin:.15rem 0 0; color:#8ca4c4; font-size:.62rem; text-align:center; }
+.starfall-hub-hint span { color:#d3e8ff; font-weight:900; }
+.starfall-hub-hint i { margin:0 .28rem; color:#3fc5ff; font-style:normal; }
+.starfall-hub-popover { position:fixed; z-index:30; inset:0; display:grid; place-items:center; padding:1rem; background:rgba(2,7,19,.82); backdrop-filter:blur(10px); }
+.starfall-hub-popover[hidden] { display:none !important; }
+.starfall-hub-popover-card { position:relative; display:grid; width:min(100%,39rem); max-height:min(88dvh,54rem); gap:.65rem; overflow:auto; padding:clamp(1.2rem,3vw,2rem); border:1px solid rgba(72,173,255,.5); border-radius:1.2rem; background:linear-gradient(145deg,#0b1a35,#071126); box-shadow:0 28px 80px rgba(0,0,0,.52),0 0 40px rgba(22,130,255,.15); color:#f5f8ff; }
+.starfall-hub-popover-card h2 { margin:0; font-size:clamp(1.6rem,4vw,2.35rem); }
+.starfall-hub-popover-card > p:not(.starfall-kicker) { margin:0; color:#b3c4dc; line-height:1.55; }
+.starfall-hub-popover-status { font-size:.75rem; }
+.starfall-hub-popover-card > small { color:#89a1c2; font-size:.68rem; }
+.starfall-hub-close { position:absolute; top:.7rem; right:.7rem; display:grid; width:2.25rem; height:2.25rem; place-items:center; border:1px solid rgba(125,184,239,.33); border-radius:50%; background:rgba(8,24,51,.85); color:#e9f5ff; cursor:pointer; font-size:1.45rem; }
+.starfall-hub-rank-list { display:grid; max-height:min(56dvh,34rem); gap:.42rem; overflow:auto; margin:.2rem 0; padding:.1rem; list-style:none; }
+.starfall-hub-rank-list .starfall-rank-item { min-height:3rem; padding:.4rem .6rem; border-color:rgba(79,157,235,.24); background:rgba(10,25,51,.78); }
+.starfall-hub-rank-list .starfall-rank-actions { display:flex; }
+.starfall-hub-rank-list .starfall-rank-inspect { min-height:2rem; padding:.25rem .5rem; }
+.starfall-hub-store-card { justify-items:center; width:min(100%,31rem); padding:2.3rem 1.5rem 1.6rem; text-align:center; }
+.starfall-hub-store-coin { width:6rem; height:6rem; margin:.5rem 0; object-fit:contain; }
+.starfall-hub-store-balance { color:#fff1a5; font-size:1.2rem; }
+.starfall-hub-store-card .starfall-hub-daily-button { margin-top:.5rem; }
+.starfall-hub-paused { position:fixed; z-index:25; inset:0; display:grid; place-items:center; padding:1rem; background:linear-gradient(125deg,rgba(3,8,23,.91),rgba(5,16,38,.92)),url("hub-cv-starfall-space.png") center/cover no-repeat; text-align:center; }
+.starfall-hub-paused[hidden] { display:none !important; }
+.starfall-hub-paused-card { display:grid; width:min(100%,34rem); justify-items:center; gap:.7rem; padding:clamp(1.5rem,5vw,3rem); border:1px solid rgba(71,167,255,.42); border-radius:1.25rem; background:rgba(6,18,42,.8); box-shadow:0 25px 90px rgba(0,0,0,.5); }
+.starfall-hub-paused-card > img { width:9rem; max-height:3.3rem; object-fit:contain; }
+.starfall-hub-paused-card h2 { margin:0; font-size:clamp(1.6rem,4vw,2.5rem); }
+.starfall-hub-paused-card > p:not(.starfall-kicker) { margin:0; color:#b9cce3; }
+.starfall-hub-paused-card .starfall-exit-from-menu { display:flex; }
+body.cv-starfall-page .cv-game-audio-panel { z-index:8; }
+body.cv-starfall-page .starfall-overlay [hidden] { display:none !important; }
+@media (max-width:900px) {
+  .starfall-hub-grid { grid-template-columns:13.5rem minmax(0,1fr); gap:1rem; padding:1rem; }
+  .starfall-hub-hero { grid-template-columns:minmax(0,1fr) minmax(12rem,18rem); gap:.5rem .75rem; }
+  .starfall-hub-title-lockup h1 { font-size:clamp(2.1rem,5vw,3.8rem); }
+  .starfall-hub-daily-card { min-height:15rem; padding:.9rem; }
+  .starfall-hub-daily-card > img { height:5.5rem; }
+}
+@media (max-width:650px) {
+  .starfall-hub-shell { grid-template-rows:auto minmax(0,1fr); }
+  .starfall-hub-topbar { min-height:4.1rem; gap:.35rem; padding:.4rem .55rem; }
+  .starfall-hub-brand { width:6rem; max-width:21vw; }
+  .starfall-hub-topline { display:none; }
+  .starfall-hub-top-actions { gap:.25rem; }
+  .starfall-hub-coins { min-height:2.35rem; gap:.25rem; padding:.25rem .4rem; }
+  .starfall-hub-coins img { width:1.35rem; height:1.35rem; }
+  .starfall-hub-coins strong { font-size:.76rem; }
+  .starfall-hub-coins small { font-size:.44rem; }
+  .starfall-hub-icon-button { min-height:2.35rem; gap:.2rem; padding:.25rem .38rem; font-size:.52rem; }
+  .starfall-hub-icon-button img { width:1.15rem; height:1.15rem; }
+  .starfall-hub-sound,.starfall-hub-theme,.starfall-hub-fullscreen { width:2.25rem; min-width:2.25rem; }
+  .starfall-hub-grid { display:flex; flex-direction:column; gap:.65rem; overflow:auto; padding:.65rem .7rem max(.8rem,env(safe-area-inset-bottom)); }
+  .starfall-hub-nav { display:grid; flex:none; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.32rem; padding:.4rem; border-radius:.85rem; }
+  .starfall-hub-nav-button { min-height:2.55rem; grid-template-columns:1.5rem 1fr; gap:0 .3rem; padding:.35rem .38rem; border-radius:.58rem; }
+  .starfall-hub-nav-button > span { width:1.4rem; height:1.4rem; font-size:.78rem; }
+  .starfall-hub-nav-button b { font-size:.56rem; letter-spacing:.015em; }
+  .starfall-hub-nav-button small { display:none; }
+  .starfall-hub-pilot { display:none; }
+  .starfall-hub-exit { margin:0; }
+  .starfall-hub-hero { display:grid; flex:1; min-height:31rem; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(9rem,1fr) auto auto auto; gap:.45rem; padding:.75rem; border-radius:.9rem; }
+  .starfall-hub-title-lockup { grid-column:1; grid-row:1; align-self:start; }
+  .starfall-hub-title-lockup .starfall-kicker { font-size:.52rem; }
+  .starfall-hub-title-lockup h1 { margin:.22rem 0; font-size:clamp(2rem,9vw,3rem); }
+  .starfall-hub-title-lockup > p:last-child { margin:.2rem 0 0; font-size:.7rem; }
+  .starfall-hub-ship-stage { min-height:9rem; grid-column:1; grid-row:2; }
+  .starfall-hub-ship-glow { width:min(64vw,17rem); }
+  .starfall-hub-ship-visual { width:min(55vw,15rem); height:min(26vh,13rem); }
+  .starfall-hub-orbit { left:50%; top:48%; width:min(74vw,24rem); }
+  .starfall-hub-orbit-two { width:min(84vw,28rem); }
+  .starfall-hub-record { top:.7rem; right:.7rem; font-size:.47rem; }
+  .starfall-hub-record strong { font-size:.95rem; }
+  .starfall-hub-hero .starfall-equipped-ship { grid-column:1; grid-row:3; width:100%; min-height:3.05rem; padding:.3rem .45rem; }
+  .starfall-hub-hero .starfall-equipped-ship .starfall-equipped-icon { width:2.2rem; height:2.2rem; }
+  .starfall-hub-daily-card { display:grid; min-height:5.8rem; grid-column:1; grid-row:4; grid-template-columns:3.2rem minmax(0,1fr); justify-items:start; gap:.4rem; padding:.55rem; text-align:left; }
+  .starfall-hub-daily-card > img { width:3rem; height:3.6rem; grid-row:span 2; }
+  .starfall-hub-daily-card > div { justify-items:start; gap:.16rem; }
+  .starfall-hub-daily-card .starfall-kicker { font-size:.48rem; }
+  .starfall-hub-daily-card strong { font-size:.75rem; }
+  .starfall-hub-daily-card [data-daily-record] { min-height:0; font-size:.54rem; }
+  .starfall-hub-daily-button { min-height:2.05rem; margin-top:.15rem; padding:.35rem .55rem; font-size:.58rem; }
+  .starfall-hub-daily-button span { font-size:.95rem; }
+  .starfall-hub-hint { grid-column:1; grid-row:5; margin:0; font-size:.5rem; }
+  .starfall-hub-hero .starfall-run-summary { grid-column:1; grid-row:6; font-size:.68rem; }
+  .starfall-hub-hero .starfall-exit-from-menu { justify-self:center; }
+  .starfall-hub-popover-card { max-height:88dvh; padding:1.1rem .85rem; }
+  .starfall-hub-rank-list .starfall-rank-item { grid-template-columns:2.5rem minmax(0,1fr); }
+  .starfall-hub-rank-list .starfall-rank-actions { grid-column:2; }
+  body.cv-starfall-page .starfall-controls { bottom:max(.35rem,env(safe-area-inset-bottom)); width:calc(100% - .6rem); gap:.35rem; padding:.45rem; }
+  body.cv-starfall-page .starfall-controls > p { display:none; }
+  body.cv-starfall-page .starfall-hud { top:.35rem; width:calc(100% - .6rem); gap:.25rem .4rem; padding:.35rem .45rem; }
+  body.cv-starfall-page .starfall-hud span { font-size:.54rem; }
+  body.cv-starfall-page .starfall-hud strong { font-size:.73rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .starfall-hub-ship-visual { animation:none; }
+  .starfall-hub-nav-button,.starfall-hub-icon-button,.starfall-hub-daily-button { transition:none; }
+}
 
 .starfall-game-panel:fullscreen,
 .starfall-game-panel.is-fullscreen-fallback {
@@ -325,9 +512,9 @@ body.has-fullscreen-fallback { overflow:hidden; }
 .starfall-rank-ship-art { width:3.1rem; height:3.1rem; padding:.18rem; overflow:hidden; border:1px solid rgba(129,211,255,.2); background:radial-gradient(circle,rgba(88,171,232,.2),rgba(21,44,72,.3)); }
 .starfall-rank-ship-model { display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 5px rgba(120,210,255,.35)); }
 .starfall-rank-ship-image { object-fit:contain; }
-.starfall-rank-ferrum-image { transform:scale(2.05); filter:none; }
+.starfall-rank-ferrum-image { transform:none; filter:none; }
 .starfall-rank-tigrum-image { transform:scale(1.08); filter:drop-shadow(0 0 6px rgba(255,138,40,.52)); }
-.starfall-rank-flamestorm-image { mix-blend-mode:screen; transform:scale(1.08); }
+.starfall-rank-flamestorm-image { transform:scale(1.08); filter:saturate(1.05) contrast(1.06) drop-shadow(0 0 3px rgba(255,48,46,.3)); }
 .starfall-rank-ship-metric .starfall-rank-metric-copy strong { font-size:.82rem; }
 .starfall-rank-metric-copy { display:grid; min-width:0; gap:.18rem; }
 .starfall-rank-metric-copy small { color:#8eaac7; font-size:.58rem; font-weight:800; text-transform:uppercase; letter-spacing:.07em; }
@@ -616,6 +803,16 @@ body[data-cv-starfall-state="paused"] .starfall-game-panel:not(:fullscreen):not(
 @keyframes starfall-mahoraga-awakening-in { 0% { opacity:0; } 10%,76% { opacity:1; } 100% { opacity:0; } }
 @media(max-width:560px) { .starfall-mahoraga-readout { bottom:.3rem; left:.3rem; max-width:72%; padding:.27rem .42rem; font-size:.46rem; } .starfall-mahoraga-awakening { gap:.12rem; } .starfall-mahoraga-wheel { width:min(56vw,12rem); } .starfall-mahoraga-awakening-buff { margin-top:.15rem; padding:.34rem .6rem; } }
 @media(prefers-reduced-motion:reduce) { .starfall-mahoraga-awakening.is-visible,.starfall-mahoraga-awakening.is-visible .starfall-mahoraga-wheel svg { animation-duration:.01ms; animation-iteration-count:1; } }
+.starfall-mahoraga-max-reveal[hidden] { display:none !important; }
+.starfall-mahoraga-max-reveal { position:absolute; z-index:12; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.65rem; overflow:hidden; padding:1rem; background:rgba(2,4,9,.88); pointer-events:none; }
+.starfall-mahoraga-max-reveal img { display:block; width:auto; height:auto; max-width:min(86%,42rem); max-height:78%; object-fit:contain; filter:contrast(1.08) drop-shadow(0 0 18px rgba(228,196,119,.42)); animation:starfall-mahoraga-max-image .82s cubic-bezier(.14,.84,.28,1) both; }
+.starfall-mahoraga-max-reveal span { color:#f3e7ca; font-size:clamp(.65rem,2vw,1rem); font-weight:950; letter-spacing:.2em; text-shadow:0 0 12px rgba(228,196,119,.5); animation:starfall-mahoraga-max-label .82s ease both; }
+.starfall-mahoraga-max-reveal.is-visible img { animation:starfall-mahoraga-max-image .82s cubic-bezier(.14,.84,.28,1) both; }
+.starfall-mahoraga-max-reveal.is-visible span { animation:starfall-mahoraga-max-label .82s ease both; }
+@keyframes starfall-mahoraga-max-image { 0% { opacity:0; transform:scale(.55) rotate(-3deg); } 16% { opacity:1; transform:scale(1.04) rotate(1deg); } 30%,72% { opacity:1; transform:scale(1) rotate(0); } 100% { opacity:0; transform:scale(1.06); } }
+@keyframes starfall-mahoraga-max-label { 0%,18% { opacity:0; transform:translateY(.4rem); } 32%,70% { opacity:1; transform:translateY(0); } 100% { opacity:0; } }
+@media(max-width:560px) { .starfall-mahoraga-max-reveal { gap:.4rem; padding:.5rem; } .starfall-mahoraga-max-reveal img { max-width:92%; max-height:75%; } }
+@media(prefers-reduced-motion:reduce) { .starfall-mahoraga-max-reveal.is-visible img,.starfall-mahoraga-max-reveal.is-visible span { animation-duration:.01ms; animation-iteration-count:1; } }
 @media(prefers-reduced-motion:reduce) { .starfall-prism-card,.starfall-prism-rank-notice-card { animation:none; } .starfall-prism-option { transition:none; } }
 @media(max-width:760px) { .starfall-skin-picker { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-width:560px) { .starfall-skin-picker { grid-template-columns:repeat(2,minmax(0,1fr)); } .starfall-skin-card { min-height:7rem; } .starfall-modal-card { gap:.48rem; padding:2.5rem .8rem .9rem; } .starfall-modal-close { top:.45rem; right:.45rem; } .starfall-achievements-list,.starfall-daily-summary-stats { grid-template-columns:1fr; max-height:50vh; } }
@@ -1055,3 +1252,50 @@ body[data-cv-starfall-state="playing"] .starfall-primary-ability[aria-pressed="t
 .starfall-saurion-choice strong { overflow:hidden; font-size:.78rem; text-overflow:ellipsis; white-space:nowrap; }
 .starfall-saurion-choice small { color:#b4cbb4; font-size:.62rem; line-height:1.25; }
 @media(max-width:520px) { .starfall-saurion-choice-grid { grid-template-columns:1fr; } .starfall-saurion-choice { min-height:3.8rem; } .starfall-saurion-choice img { height:2.9rem; } }
+
+/* Respect intro/game visibility and remove only the in-game exit control. */
+body.cv-starfall-page .starfall-hud[hidden],
+body.cv-starfall-page .starfall-controls[hidden],
+body.cv-starfall-page .starfall-status[hidden] { display: none !important; }
+body.cv-starfall-page .starfall-controls .starfall-stop-button { display: none !important; }
+/* Match the compact in-game HUD outside browser fullscreen too. */
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud {
+  position:absolute; z-index:4; top:.5rem; left:.65rem; display:flex; width:auto; max-width:calc(100% - 13rem); flex:none; justify-content:flex-start; gap:.35rem .9rem; padding:.5rem .7rem; border:1px solid rgba(147,188,255,.2); border-radius:.8rem; background:rgba(6,12,27,.64); backdrop-filter:blur(9px); pointer-events:none; transform:none;
+}
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud span { font-size:.58rem; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud strong { font-size:.79rem; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-controls {
+  position:absolute; z-index:5; top:.55rem; right:.6rem; bottom:auto; left:auto; display:flex; width:auto; max-width:calc(100% - 13rem); flex:none; align-items:center; justify-content:flex-end; gap:.45rem; margin:0; padding:0; border:0; border-radius:0; background:transparent; backdrop-filter:none;
+}
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-controls > p,
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-status { display:none !important; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-controls .starfall-ability-wrap { display:flex; align-items:center; gap:.2rem; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-controls .starfall-ability { display:grid; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-settings-button,
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-pause,
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-fullscreen,
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-prism-select-button {
+  display:grid; width:2.7rem; min-width:2.7rem; height:2.7rem; min-height:2.7rem; place-items:center; padding:0; border:1px solid rgba(178,211,255,.32); border-radius:50%; background:rgba(6,13,29,.72); color:#e9f4ff; font-size:1rem; backdrop-filter:blur(10px);
+}
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-ability-cooldown { min-width:0; font-size:.5rem; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-fullscreen [data-fullscreen-label],
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-pause [data-pause-label] { display:none; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-pause { font-size:1rem; }
+.starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-stop-button { display:none !important; }
+@media(max-width:700px) {
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud { top:.35rem; left:.35rem; max-width:calc(100% - 10.2rem); gap:.25rem .5rem; padding:.38rem .45rem; }
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud span { font-size:.49rem; letter-spacing:.035em; }
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-hud strong { font-size:.68rem; }
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-controls { top:.35rem; right:.35rem; gap:.28rem; max-width:calc(100% - 10.2rem); }
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-settings-button,
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-pause,
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-fullscreen,
+  .starfall-game-panel:not(:fullscreen):not(.is-fullscreen-fallback) .starfall-prism-select-button { width:2.3rem; min-width:2.3rem; height:2.3rem; min-height:2.3rem; }
+}
+
+
+.starfall-identity-choice-card { border-color:rgba(42,177,255,.68); background:radial-gradient(ellipse at 50% 0,rgba(28,151,255,.15),transparent 48%),linear-gradient(145deg,rgba(13,29,66,.99),rgba(5,11,31,.99)); }
+.starfall-identity-choice-card .starfall-kicker { color:#61d8ff; }
+.starfall-identity-choice-actions { display:grid; width:100%; grid-template-columns:1fr; gap:.65rem; }
+.starfall-identity-choice-actions button { width:100%; min-height:3rem; }
+.starfall-identity-choice-card > small { display:block; margin-top:.8rem; color:#9bb9dc; line-height:1.5; }

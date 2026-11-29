@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="christmas">
+<html lang="pt-BR" data-theme="christmas" data-performance="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,8 +24,14 @@
     {"@context":"https://schema.org","@type":"VideoGame","name":"CV DEFESA ORBITAL","url":"https://cvgames.com.br/games/cv-dodge/","image":"https://cvgames.com.br/games/cv-dodge/cover.svg","description":"Jogo original de defesa de torres do CV GAMES. Construa sua defesa, resista às ondas e proteja a base.","genre":"Estratégia, Defesa de torres","gamePlatform":"Navegador","inLanguage":"pt-BR"}
   </script>
   <script>
-    try { const theme = localStorage.getItem('cv-games-theme'); if (theme === 'christmas' && (() => { try { const profile = JSON.parse(localStorage.getItem('cv-games-profile') || 'null'); const nickname = String(profile?.nickname || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR'); return nickname === 'educvv dev' || nickname === 'educvv dev1'; } catch { return false; } })()) document.documentElement.dataset.theme = 'christmas'; } catch {}
-  </script>
+(function () {
+  var root = document.documentElement;
+  var theme = 'christmas';
+  try { var saved = localStorage.getItem('cv-games-theme'); if (saved === 'normal' || saved === 'christmas') theme = saved; } catch (error) { /* Natal estático é o padrão seguro. */ }
+  root.dataset.theme = theme;
+  root.dataset.performance = theme === 'christmas' ? 'light' : 'normal';
+}());
+</script>
   <link rel="stylesheet" href="../../css/home.css">
   <link rel="stylesheet" href="game.css">
   <link rel="stylesheet" href="../audio-controls.css">
@@ -38,8 +44,8 @@
   <script src="../audio-controls.js" defer></script>
   <script src="game.js" defer></script>
   <script src="../../js/cv-input-capabilities.js"></script>
-  <link rel="stylesheet" href="../../css/christmas-theme.css">
-  <script src="../../js/theme-toggle.js" defer></script>
+  <link rel="stylesheet" href="../../css/christmas-theme.css?v=cv-site-static-20261128">
+  <script src="../../js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
 </head>
 <body class="cv-dodge-page orbital-page" data-orbital-state="intro">
   <a class="skip-link" href="#jogo">Pular para o jogo</a>

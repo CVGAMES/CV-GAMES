@@ -2,7 +2,16 @@
   'use strict';
 
   const storagePrefix = 'cv-games-cv-coin-v1:';
+  const syncBaselinePrefix = 'cv-games-cv-coin-sync-v1:';
   const maxBalance = 10000000;
+  const synchronizedProfiles = new Set([
+    'educvv', 'poder', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
+    'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
+    'storm', 'geovanagamer099', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
+  ]);
+  const settingsNickname = (nickname) => normalizeNickname(nickname) === 'geovanagamer099'
+    ? 'storm'
+    : normalizeNickname(nickname);
   const normalizeNickname = (value) => String(value || 'Jogador')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -29,6 +38,7 @@
       return 0;
     }
   };
+  const safeBalance = (value) => Math.max(0, Math.min(maxBalance, Math.floor(Number(value) || 0)));
   const refreshBadges = () => {
     const nickname = currentNickname();
     const balance = isUnlimitedProfile(nickname) ? '∞' : getBalance(nickname).toLocaleString('pt-BR');
@@ -37,20 +47,152 @@
       node.setAttribute('aria-label', `${balance} CV Coins`);
     });
   };
+
+  let syncGeneration = 0;
+  let syncNickname = '';
+  let syncReadyNickname = '';
+  let pendingNickname = '';
+  let syncAttemptedNickname = '';
+  let syncReadyPromise = Promise.resolve();
+  let syncWriteTimer = 0;
+  let walletMutationRevision = 0;
+  let syncWriteChain = Promise.resolve();
+
+  const baselineKey = (nickname) => syncBaselinePrefix + encodeURIComponent(normalizeNickname(nickname));
+  function saveBaseline(nickname, balance) {
+    try { localStorage.setItem(baselineKey(nickname), String(safeBalance(balance))); } catch { /* A sincronização continua nesta sessão. */ }
+  }
+  function readBaseline(nickname) {
+    try {
+      const raw = localStorage.getItem(baselineKey(nickname));
+      if (raw === null) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? safeBalance(value) : null;
+    } catch { return null; }
+  }
+  function writeLocalBalance(balance, nickname) {
+    const safeValue = safeBalance(balance);
+    try { localStorage.setItem(storageKey(nickname), String(safeValue)); } catch { /* O saldo continua disponível nesta sessão. */ }
+    return safeValue;
+  }
+  function dispatchBalanceChange(balance, nickname) {
+    try {
+      window.dispatchEvent(new CustomEvent('cv-games-wallet-change', {
+        detail: { currency: 'cv-coin', balance, nickname: normalizeNickname(nickname) }
+      }));
+    } catch { /* O saldo permanece salvo mesmo sem suporte a eventos personalizados. */ }
+  }
+  function scheduleCloudWrite() {
+    if (!syncNickname || syncReadyNickname !== syncNickname) return;
+    window.clearTimeout(syncWriteTimer);
+    syncWriteTimer = window.setTimeout(() => { void flushCloudBalance(); }, 350);
+  }
+  async function flushCloudBalance() {
+    const profileNickname = syncNickname;
+    const nickname = settingsNickname(profileNickname);
+    const auth = window.CV_GAMES_AUTH;
+    if (!profileNickname || syncReadyNickname !== profileNickname || !auth?.client) return;
+    const balance = getBalance(profileNickname);
+    const revision = walletMutationRevision;
+    syncWriteChain = syncWriteChain.then(async () => {
+      if (syncNickname !== profileNickname || syncReadyNickname !== profileNickname) return;
+      const payload = { cv_coins: safeBalance(balance), updated_at: new Date().toISOString() };
+      let { data, error } = await auth.client.from('starfall_settings')
+        .update(payload).eq('nickname', nickname).select('nickname').maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        ({ data, error } = await auth.client.from('starfall_settings')
+          .insert({ nickname, ...payload }).select('nickname').maybeSingle());
+        // Se outra aba criou a linha ao mesmo tempo, atualize a mesma linha.
+        if (error?.code === '23505') {
+          ({ error } = await auth.client.from('starfall_settings')
+            .update(payload).eq('nickname', nickname));
+        }
+        if (error) throw error;
+      }
+      if (syncNickname !== profileNickname) return;
+      saveBaseline(nickname, balance);
+      if (walletMutationRevision !== revision && getBalance(profileNickname) !== balance) scheduleCloudWrite();
+    }).catch(() => {
+      // O saldo continua salvo localmente; a próxima abertura ou alteração tenta sincronizar de novo.
+    });
+    return syncWriteChain;
+  }
+
+  function activateAccountSync(force = false) {
+    const profileNickname = currentNickname();
+    const nickname = settingsNickname(profileNickname);
+    if (!force && (pendingNickname === profileNickname || syncReadyNickname === profileNickname || syncAttemptedNickname === profileNickname)) return syncReadyPromise;
+    const generation = ++syncGeneration;
+    pendingNickname = profileNickname;
+    syncAttemptedNickname = profileNickname;
+    syncNickname = '';
+    syncReadyNickname = '';
+    syncReadyPromise = (async () => {
+      const auth = window.CV_GAMES_AUTH;
+      if (!auth?.client || !synchronizedProfiles.has(nickname)) return;
+      // Os dois perfis administrativos exigem sua sessão real. Os demais usam
+      // a lista de apelidos que já está autorizada nas preferências do Starfall.
+      if (nickname === 'educvv' || nickname === 'poder') {
+        let session = null;
+        try {
+          session = nickname === 'educvv'
+            ? await auth.getOwnerSession?.()
+            : await auth.getPowerSession?.();
+        } catch { session = null; }
+        const role = normalizeNickname(session?.user?.app_metadata?.cv_profile || '');
+        if (!session?.user?.id || role !== nickname) return;
+      }
+      if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
+
+      const localAtStart = getBalance(profileNickname);
+      const revisionAtStart = walletMutationRevision;
+      const { data, error } = await auth.client.from('starfall_settings')
+        .select('cv_coins').eq('nickname', nickname).maybeSingle();
+      if (error) throw error;
+      if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
+
+      const localAtFinish = getBalance(profileNickname);
+      const changedDuringLoad = walletMutationRevision !== revisionAtStart
+        ? localAtFinish - localAtStart
+        : 0;
+      const baseline = readBaseline(nickname);
+      const remoteBalance = data ? safeBalance(data.cv_coins) : 0;
+      const localUnsyncedDelta = data && baseline !== null ? localAtStart - baseline : 0;
+      const initialMergedBalance = data
+        ? baseline === null ? Math.max(remoteBalance, localAtStart) : safeBalance(remoteBalance + localUnsyncedDelta)
+        : localAtStart;
+      const mergedBalance = safeBalance(initialMergedBalance + changedDuringLoad);
+
+      syncNickname = profileNickname;
+      syncReadyNickname = profileNickname;
+      writeLocalBalance(mergedBalance, profileNickname);
+      if (data && mergedBalance === remoteBalance) saveBaseline(nickname, remoteBalance);
+      refreshBadges();
+      dispatchBalanceChange(mergedBalance, profileNickname);
+      if (!data || mergedBalance !== remoteBalance) scheduleCloudWrite();
+    })().catch(() => {
+      // Sem conexão ou sem a migração do banco, o perfil segue usando o saldo deste aparelho.
+    }).finally(() => {
+      if (generation === syncGeneration) {
+        pendingNickname = '';
+        refreshBadges();
+      }
+    });
+    return syncReadyPromise;
+  }
+
   const setBalance = (value, nickname) => {
-    if (isUnlimitedProfile(nickname || currentNickname())) {
+    const targetNickname = normalizeNickname(nickname || currentNickname());
+    if (isUnlimitedProfile(targetNickname)) {
       refreshBadges();
       return Infinity;
     }
-    const safeValue = Math.max(0, Math.min(maxBalance, Math.floor(Number(value) || 0)));
-    const key = storageKey(nickname);
-    try { localStorage.setItem(key, String(safeValue)); } catch { /* O saldo continua disponível nesta sessão. */ }
+    const safeValue = writeLocalBalance(value, targetNickname);
+    walletMutationRevision += 1;
     refreshBadges();
-    try {
-      window.dispatchEvent(new CustomEvent('cv-games-wallet-change', {
-        detail: { currency: 'cv-coin', balance: safeValue, nickname: normalizeNickname(nickname || currentNickname()) }
-      }));
-    } catch { /* O saldo permanece salvo mesmo sem suporte a eventos personalizados. */ }
+    dispatchBalanceChange(safeValue, targetNickname);
+    if (syncNickname === targetNickname && syncReadyNickname === targetNickname) scheduleCloudWrite();
     return safeValue;
   };
   const addCoins = (amount, nickname) => isUnlimitedProfile(nickname || currentNickname())
@@ -64,12 +206,25 @@
     setBalance(balance - cost, nickname);
     return true;
   };
+  const waitUntilReady = (nickname = currentNickname()) => {
+    const target = normalizeNickname(nickname);
+    if (target !== currentNickname()) return Promise.resolve();
+    if (pendingNickname !== target && syncReadyNickname !== target && syncAttemptedNickname !== target) activateAccountSync();
+    return syncReadyPromise;
+  };
 
-  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges });
-  window.addEventListener('cv-games-profile-change', refreshBadges);
+  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady });
+  window.addEventListener('cv-games-profile-change', () => { refreshBadges(); void activateAccountSync(); });
   window.addEventListener('cv-games-wallet-change', refreshBadges);
   window.addEventListener('storage', (event) => {
-    if (!event.key || event.key.startsWith(storagePrefix) || event.key === 'cv-games-profile') refreshBadges();
+    if (!event.key || event.key.startsWith(storagePrefix) || event.key === 'cv-games-profile') {
+      refreshBadges();
+      if (event.key === 'cv-games-profile') void activateAccountSync();
+    }
+  });
+  window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange(() => {
+    window.setTimeout(() => { void activateAccountSync(true); }, 0);
   });
   refreshBadges();
+  void activateAccountSync();
 }());

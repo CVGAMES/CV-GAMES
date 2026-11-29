@@ -35,3 +35,11 @@
     transform:translateX(-50%);
   }
 }
+
+/* Keep the Starfall gameplay audio panel anchored by its calculated viewport coordinates. */
+@media (max-width:700px) {
+  body.cv-starfall-page .cv-game-audio-panel.is-windowed-game-audio:not([hidden]) {
+    inset:auto !important;
+    transform:none !important;
+  }
+}

@@ -15,11 +15,14 @@
   const themeStorageKey = 'cv-games-theme';
   let selectedAvatar = profileStore?.getProfile?.().avatar || '🎮';
   let ownerSession = null;
+  let powerRankAdminSessionActive = false;
+  let powerRankAdminBusy = false;
 
   const normalizedNickname = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   const authenticatedProfile = () => normalizedNickname(ownerSession?.user?.app_metadata?.cv_profile || '');
   const isOwnerSession = () => authenticatedProfile() === 'educvv';
   const isPowerSession = () => authenticatedProfile() === 'poder';
+  const displayRankNickname = (nickname) => String(nickname || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
 
   const createElement = (tagName, className, text) => {
     const element = document.createElement(tagName);
@@ -41,19 +44,122 @@
     const loginButton = document.querySelector('[data-open-owner-login]');
     const logoutButton = document.querySelector('[data-owner-logout]');
     const editButton = document.querySelector('[data-edit-profile]');
-    if (loginButton) loginButton.hidden = isProtectedAccount;
+    if (loginButton) loginButton.hidden = true;
     if (logoutButton) { logoutButton.hidden = !isProtectedAccount; logoutButton.textContent = 'Sair da conta'; }
-    if (editButton) editButton.hidden = isProtectedAccount;
+    if (editButton) editButton.hidden = false;
     if (role && normalizedNickname(currentProfile.nickname) !== role) {
       profileStore?.saveProfile?.({ nickname:role, avatar:currentProfile.avatar });
     } else if (!role && ['educvv', 'poder'].includes(normalizedNickname(currentProfile.nickname))) {
       profileStore?.saveProfile?.({ nickname:'Jogador', avatar:currentProfile.avatar });
     }
     renderProfileIdentity();
-    if (isProtectedAccount) setEditorOpen(false);
     if (isProtectedAccount) document.querySelector('[data-owner-login-dialog]')?.close();
+    void refreshPowerRankAdmin();
     return isProtectedAccount;
   };
+
+  const clearPowerRankRows = (message = '') => {
+    const list = document.querySelector('[data-power-rank-list]');
+    if (!list) return;
+    if (!message) { list.replaceChildren(); return; }
+    const empty = createElement('li', 'profile-power-rank-empty', message);
+    list.replaceChildren(empty);
+  };
+
+  const renderPowerRankRows = (rows) => {
+    const list = document.querySelector('[data-power-rank-list]');
+    if (!list) return;
+    if (!rows.length) { clearPowerRankRows('Nenhum recorde encontrado no placar do Starfall.'); return; }
+    const fragment = document.createDocumentFragment();
+    rows.forEach((record) => {
+      const row = createElement('li', 'profile-power-rank-row');
+      const pilot = createElement('div', 'profile-power-rank-pilot');
+      pilot.append(
+        createElement('strong', '', displayRankNickname(record.nickname)),
+        createElement('span', '', `Onda ${Number(record.wave) || 0} · ${Number(record.score) || 0} pontos${record.ship_name ? ` · ${record.ship_name}` : ''}`)
+      );
+      const reset = createElement('button', 'profile-power-rank-reset', 'Zerar rank');
+      reset.type = 'button';
+      reset.disabled = powerRankAdminBusy;
+      reset.setAttribute('aria-label', `Zerar o rank de ${displayRankNickname(record.nickname)}`);
+      reset.addEventListener('click', () => resetPilotRank(record.nickname));
+      row.append(pilot, reset);
+      fragment.appendChild(row);
+    });
+    list.replaceChildren(fragment);
+  };
+
+  const loadPowerRankRows = async () => {
+    if (!powerRankAdminSessionActive || !accountAuth?.client) return;
+    const status = document.querySelector('[data-power-rank-status]');
+    if (status) status.textContent = 'Carregando recordes…';
+    try {
+      const { data, error } = await accountAuth.client.from('starfall_scores')
+        .select('nickname,wave,score,ship_name,rank_order')
+        .order('rank_order', { ascending:true, nullsFirst:false })
+        .order('wave', { ascending:false })
+        .order('score', { ascending:false })
+        .limit(100);
+      if (error) throw error;
+      renderPowerRankRows(Array.isArray(data) ? data : []);
+      if (status) status.textContent = `${Array.isArray(data) ? data.length : 0} piloto(s) com recorde.`;
+    } catch (error) {
+      clearPowerRankRows('Não foi possível carregar a lista agora.');
+      if (status) status.textContent = error?.message || 'Confira se a migração administrativa do placar foi aplicada.';
+    }
+  };
+
+  async function refreshPowerRankAdmin() {
+    const panel = document.querySelector('[data-power-rank-admin]');
+    if (!panel) return;
+    const profile = profileStore?.getProfile?.() || { nickname:'Jogador' };
+    const shouldShow = normalizedNickname(profile.nickname) === 'poder';
+    panel.hidden = !shouldShow;
+    powerRankAdminSessionActive = false;
+    if (!shouldShow) { clearPowerRankRows(); return; }
+    const status = document.querySelector('[data-power-rank-status]');
+    try {
+      const session = await accountAuth?.getPowerSession?.();
+      powerRankAdminSessionActive = Boolean(session?.access_token && accountAuth?.isScoreAdmin?.(session.user));
+    } catch { powerRankAdminSessionActive = false; }
+    if (!powerRankAdminSessionActive) {
+      clearPowerRankRows('Entre na conta Poder para carregar os pilotos.');
+      if (status) status.textContent = 'Esta ferramenta só fica disponível com a conta Poder autenticada.';
+      return;
+    }
+    await loadPowerRankRows();
+  }
+
+  async function resetPilotRank(nickname) {
+    if (!powerRankAdminSessionActive || powerRankAdminBusy || !accountAuth?.client) return;
+    const pilotName = displayRankNickname(nickname);
+    const confirmed = typeof window.CV_GAMES_DIALOG?.confirm === 'function'
+      ? await window.CV_GAMES_DIALOG.confirm({
+        title:`Zerar o rank de ${pilotName}?`,
+        message:`O recorde de ${pilotName} será removido do placar do CV STARFALL. Moedas, naves e o perfil permanecem intactos. Se jogar novamente, poderá registrar um novo recorde.`,
+        confirmText:'Zerar rank', cancelText:'Cancelar', tone:'danger'
+      })
+      : window.confirm?.(`Remover o recorde de ${pilotName} do placar do CV STARFALL?`) === true;
+    if (!confirmed) return;
+    powerRankAdminBusy = true;
+    const status = document.querySelector('[data-power-rank-status]');
+    let finalStatusText = `Removendo o rank de ${pilotName}…`;
+    if (status) status.textContent = finalStatusText;
+    document.querySelectorAll('.profile-power-rank-reset').forEach((button) => { button.disabled = true; });
+    try {
+      const session = await accountAuth.getPowerSession?.({ refreshIfClaimsChanged:true });
+      if (!session?.access_token || !accountAuth.isScoreAdmin?.(session.user)) throw new Error('Entre novamente na conta Poder para continuar.');
+      const { data, error } = await accountAuth.client.rpc('starfall_admin_reset_pilot_score', { p_nickname:nickname });
+      if (error) throw error;
+      finalStatusText = data ? `Rank de ${pilotName} zerado. O recorde foi removido.` : `Não havia recorde ativo para ${pilotName}.`;
+    } catch (error) {
+      finalStatusText = error?.message || 'Não foi possível zerar este rank.';
+    } finally {
+      powerRankAdminBusy = false;
+      await refreshPowerRankAdmin();
+      if (status) status.textContent = finalStatusText;
+    }
+  }
 
   const getFavoriteIds = () => {
     if (typeof window.CV_GAMES_GET_VISIBLE_FAVORITE_IDS === 'function') {
@@ -178,7 +284,11 @@
       ? profileStore.getProfile()
       : { nickname: 'Jogador', avatar: '🎮' });
     const input = document.querySelector('[data-profile-nickname]');
-    if (input) { input.value = currentProfile.nickname; input.readOnly = Boolean(ownerSession); }
+    if (input) { input.value = currentProfile.nickname; input.readOnly = Boolean(ownerSession); input.maxLength = 254; }
+    const help = document.querySelector('#apelido-ajuda');
+    if (help) help.textContent = ownerSession
+      ? 'O nick da conta conectada é protegido. Você ainda pode escolher outro avatar.'
+      : 'Use um nick de até 24 caracteres. Para uma conta administrativa, informe o e-mail cadastrado.';
     renderAvatarSelection();
   };
 
@@ -253,12 +363,31 @@
     const editor = document.querySelector('[data-profile-editor]');
     const button = document.querySelector('[data-edit-profile]');
     if (!editor || !button) return;
-    editor.hidden = !isOpen;
     button.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) {
+      if (!editor.open) editor.showModal();
+      setText('[data-profile-status]', '');
+      const pageStatus = document.querySelector('[data-profile-page-status]');
+      if (pageStatus) pageStatus.hidden = true;
       renderEditor(renderProfileIdentity());
       window.setTimeout(() => document.querySelector('[data-profile-nickname]')?.focus(), 0);
-    }
+    } else if (editor.open) editor.close();
+  };
+
+  const openOwnerLogin = (email = '') => {
+    const loginDialog = document.querySelector('[data-owner-login-dialog]');
+    const loginGate = document.querySelector('[data-owner-login-gate]');
+    const loginForm = document.querySelector('[data-owner-login-form]');
+    const emailInput = document.querySelector('#owner-account-email');
+    const passwordInput = loginForm?.querySelector('[name="password"]');
+    const status = document.querySelector('[data-owner-login-status]');
+    if (loginGate) loginGate.hidden = false;
+    if (loginForm) loginForm.hidden = true;
+    if (emailInput && email) emailInput.value = email;
+    if (passwordInput) passwordInput.value = '';
+    if (status) status.textContent = '';
+    setEditorOpen(false);
+    if (loginDialog && !loginDialog.open) loginDialog.showModal();
   };
 
   const setTheme = (theme) => {
@@ -296,9 +425,10 @@
     renderDashboard();
     prepareMenu();
     refreshOwnerAccount();
+    document.querySelector('[data-power-rank-refresh]')?.addEventListener('click', () => { void refreshPowerRankAdmin(); });
 
     document.querySelector('[data-edit-profile]')?.addEventListener('click', () => setEditorOpen(true));
-    document.querySelector('[data-cancel-profile]')?.addEventListener('click', () => setEditorOpen(false));
+    document.querySelectorAll('[data-cancel-profile]').forEach((button) => button.addEventListener('click', () => setEditorOpen(false)));
 
     document.querySelectorAll('[data-avatar-option]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -310,16 +440,26 @@
     document.querySelector('[data-profile-form]')?.addEventListener('submit', (event) => {
       event.preventDefault();
       const input = document.querySelector('[data-profile-nickname]');
-      if (normalizedNickname(input?.value) === 'educvv' && !ownerSession) {
-        setText('[data-profile-status]', 'Esse apelido é protegido. Entre na conta educvv antes de usá-lo.');
+      const requestedNickname = String(input?.value || '').trim();
+      if (!ownerSession && requestedNickname.includes('@')) {
+        openOwnerLogin(requestedNickname);
+        return;
+      }
+      if (!ownerSession && ['educvv', 'poder'].includes(normalizedNickname(requestedNickname))) {
+        setText('[data-profile-status]', 'Esse nick é protegido. Informe o e-mail da conta administrativa para entrar.');
+        return;
+      }
+      if (!ownerSession && Array.from(requestedNickname).length > 24) {
+        setText('[data-profile-status]', 'O nick pode ter no máximo 24 caracteres.');
         return;
       }
       const profile = typeof profileStore?.saveProfile === 'function'
-        ? profileStore.saveProfile({ nickname: ownerSession ? authenticatedProfile() : input?.value, avatar: selectedAvatar })
+        ? profileStore.saveProfile({ nickname: ownerSession ? authenticatedProfile() : requestedNickname, avatar: selectedAvatar })
         : { nickname: 'Jogador', avatar: '🎮' };
       renderProfileIdentity();
       setEditorOpen(false);
-      setText('[data-profile-status]', `Perfil salvo localmente como ${profile.nickname}.`);
+      const pageStatus = document.querySelector('[data-profile-page-status]');
+      if (pageStatus) { pageStatus.textContent = `Perfil salvo como ${profile.nickname}.`; pageStatus.hidden = false; }
       refreshOwnerAccount();
     });
 
@@ -363,11 +503,7 @@
     const loginDialog = document.querySelector('[data-owner-login-dialog]');
     const loginGate = document.querySelector('[data-owner-login-gate]');
     const loginForm = document.querySelector('[data-owner-login-form]');
-    document.querySelector('[data-open-owner-login]')?.addEventListener('click', () => {
-      if (loginGate) loginGate.hidden = false;
-      if (loginForm) loginForm.hidden = true;
-      loginDialog?.showModal();
-    });
+    document.querySelector('[data-open-owner-login]')?.addEventListener('click', () => openOwnerLogin());
     document.querySelector('[data-continue-owner-login]')?.addEventListener('click', () => {
       if (loginGate) loginGate.hidden = true;
       if (loginForm) loginForm.hidden = false;
@@ -375,6 +511,12 @@
     });
     document.querySelectorAll('[data-close-owner-login]').forEach((button) => button.addEventListener('click', () => loginDialog?.close()));
     loginDialog?.addEventListener('click', (event) => { if (event.target === loginDialog) loginDialog.close(); });
+    document.querySelector('[data-profile-editor]')?.addEventListener('click', (event) => {
+      if (event.target === event.currentTarget) setEditorOpen(false);
+    });
+    document.querySelector('[data-profile-editor]')?.addEventListener('close', () => {
+      document.querySelector('[data-edit-profile]')?.setAttribute('aria-expanded', 'false');
+    });
 
     document.querySelector('[data-reset-profile]')?.addEventListener('click', async () => {
       const confirmed = await window.CV_GAMES_DIALOG.confirm({
@@ -389,7 +531,8 @@
       renderProfileIdentity();
       setEditorOpen(false);
       renderDashboard();
-      setText('[data-profile-status]', 'Perfil e conquistas locais foram redefinidos.');
+      const pageStatus = document.querySelector('[data-profile-page-status]');
+      if (pageStatus) { pageStatus.textContent = 'Perfil e conquistas locais foram redefinidos.'; pageStatus.hidden = false; }
       refreshOwnerAccount();
     });
 

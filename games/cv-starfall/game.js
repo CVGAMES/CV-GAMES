@@ -21,6 +21,14 @@
     'aurora', 'training', 'aegis', 'chronos', 'tempest', 'flashblade',
     'redshift', 'eclipse', 'saurion', 'megumi', 'flamestorm'
   ]);
+  const storeRouletteShipIds = Object.freeze(['aegis', 'chronos', 'tempest', 'flashblade']);
+  const storeShipMeta = Object.freeze({
+    aegis:{model:'CV–07',rarity:'LENDÁRIA',className:'legendary',accent:'#ffc735'},
+    chronos:{model:'CV–12',rarity:'ÉPICA',className:'epic',accent:'#d456ff'},
+    tempest:{model:'CV–15',rarity:'ÉPICA',className:'epic',accent:'#9b62ff'},
+    flashblade:{model:'CV–18',rarity:'RARA',className:'rare',accent:'#53f2ff'}
+  });
+  const inGameShipVisualScales = Object.freeze({ aegis:1.25, chronos:1.25, tempest:1.25, flashblade:1.25, redshift:1.25, saurion:1.25, flamestorm:1.06 });
   const achievementStoragePrefix = 'cv-games-cv-starfall-achievements:';
   const nicknameSettingsPrefix = 'cv-games-cv-starfall-settings-v1:';
   const missionCheckpointPrefix = 'cv-games-cv-starfall-checkpoint-v1:';
@@ -28,14 +36,29 @@
   const nicknameCompletedWavePrefix = 'cv-games-cv-starfall-completed-wave:';
   const nicknameSettingsMigrationKey = 'cv-games-cv-starfall-settings-migrated-v2';
   const defaultDamageCounterPosition = Object.freeze({ x: .89, y: .53 });
-  const defaultNicknameSettings = Object.freeze({ damageCounterEnabled: true, eclipseSkipVideo: false, selectedShip: '', unlockedSecretShips: [] });
-  const mahoragaFormWaveLimit = 5;
+  const defaultNicknameSettings = Object.freeze({ damageCounterEnabled: true, eclipseSkipVideo: false, selectedShip: '', unlockedSecretShips: [], unlockedStoreShips: [] });
+  const mahoragaFormWaveLimit = 10;
   const mahoragaFormCooldownDuration = 45;
   const favoritesKey = 'cv-games-favorites';
   const eclipseSprite = new Image();
   eclipseSprite.src = new URL('eclipse-ship.png', document.baseURI).href;
   const auroraShipSprite = new Image();
   auroraShipSprite.src = new URL('aurora-ship.png', document.baseURI).href;
+  const showcaseShipSpriteFiles = Object.freeze({
+    saurion:'tigrum-ship.png', chronos:'chronos-ship.png', aegis:'aegis-ship.png',
+    tempest:'tempest-ship.png', flashblade:'flashblade-ship.png', redshift:'bastiao-rubro-ship.png'
+  });
+  const rankShipSpriteFiles = Object.freeze({
+    aurora:'aurora-ship.png', training:'ferrum-ship.png', ...showcaseShipSpriteFiles,
+    eclipse:'eclipse-ship.png', 'saurion-primal':'saurion-frame-1.png',
+    megumi:'umbra-ship.png', flamestorm:'flamestorm-icon.png', vulture:'vulture-ship.png'
+  });
+  const showcaseShipSprites = Object.fromEntries(Object.entries(showcaseShipSpriteFiles).map(([id, file]) => {
+    const image = new Image();
+    image.addEventListener('load', () => { if (state.mode !== 'playing') draw(performance.now()); });
+    image.src = new URL(file, document.baseURI).href;
+    return [id, image];
+  }));
   const ferrumShipSprite = new Image();
   ferrumShipSprite.src = new URL('ferrum-ship.png?v=2', document.baseURI).href;
   const ferrumArmoredSprite = new Image();
@@ -65,6 +88,9 @@
   mahoragaAdaptationIcon.src = new URL('mahoraga-adaptation-icon.png', document.baseURI).href;
   mahoragaAdaptationIcon.className = 'starfall-adaptation-skill-icon';
   mahoragaAdaptationIcon.alt = '';
+  const mahoragaMaxRevealFiles = Array.from({ length:5 }, (_, index) => 'mahoraga-max-' + (index + 1) + '.png');
+  const flameStormMenuSprite = new Image();
+  flameStormMenuSprite.src = new URL('flamestorm-icon.png', document.baseURI).href;
   const flameStormNormalSprite = new Image();
   flameStormNormalSprite.src = new URL('flamestorm-ship-normal.jpeg', document.baseURI).href;
   const flameStormBlazedSprite = new Image();
@@ -102,28 +128,33 @@
   const ui = {
     ferrumMeter: $('[data-ferrum-meter]'), ferrumPlates: document.querySelectorAll('[data-ferrum-plate]'),
     ferrumReadout: $('[data-ferrum-readout]'), ferrumUlt: $('[data-ferrum-ult]'),
-    stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
+    stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
     wave: $('[data-wave]'), score: $('[data-score]'), lives: $('[data-lives]'), shields: $('[data-shields]'), healthFill: $('[data-health-fill]'), best: $('[data-best]'), overlayBest: $('[data-overlay-best]'),
     zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
     skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
-    shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
-    damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), saurionSummonPicker: $('[data-saurion-summon-picker]'), saurionSummonPickerSkill: $('[data-saurion-picker-skill]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
+    shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
+    damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), saurionSummonPicker: $('[data-saurion-summon-picker]'), saurionSummonPickerSkill: $('[data-saurion-picker-skill]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
     deviceTypeIndicators: [], adminTools: null, adminClearWave: null, adminToggleBuffs: null, adminToggleCooldown: null, achievementsModal: $('[data-achievements-modal]'), achievementsList: $('[data-achievements-list]'), achievementsCount: $('[data-achievement-count]'), dailyStart: $('[data-start-daily]'), dailyRecord: $('[data-daily-record]'),
     dailySummaryModal: $('[data-daily-summary-modal]'), dailySummaryStart: $('[data-start-daily-again]'), dailySummaryDate: $('[data-daily-summary-date]'), dailySummaryResult: $('[data-daily-summary-result]'), dailySummaryRecord: $('[data-daily-summary-record]'), dailySummaryDetails: $('[data-daily-summary-details]'), runSummary: $('[data-run-summary]'), joystick: $('[data-joystick]'), joystickNub: $('[data-joystick-nub]'), controlHint: $('[data-control-hint]'),
     rankList: $('[data-rank-list]'), rankStatus: $('[data-rank-status]'), rankAdminPanel: $('[data-rank-admin]'), rankAdminReset: $('[data-rank-reset]'), rankAdminStatus: $('[data-rank-admin-status]'), rankDialog: $('[data-rank-dialog]'), rankDialogTitle: $('[data-rank-dialog-title]'), rankDialogKicker: $('[data-rank-dialog-kicker]'), rankDialogSummary: $('[data-rank-dialog-summary]'), rankDetailOverview: $('[data-rank-detail-overview]'), rankDetailSections: $('[data-rank-detail-sections]'), authorizedPilots: $('[data-authorized-pilots]'), authorizedPilotList: $('[data-authorized-pilot-list]'), copyAuthorizedPilots: $('[data-copy-authorized-pilots]'), authorizedPilotsStatus: $('[data-authorized-pilots-status]'), vultureScrapHud: $('[data-vulture-scrap-hud]'), vultureScrapCount: $('[data-vulture-scrap-count]'), vultureScrapFill: $('[data-vulture-scrap-fill]'), vultureScrapLabel: $('[data-vulture-scrap-label]'), vultureChargeMeter: $('[data-vulture-charge-meter]'), vultureChargeLabel: $('[data-vulture-charge-label]')
   };
+  ui.pauseMenu = $('[data-pause-menu]');
   let rankAdminSessionActive = false;
   let rankAdminBusy = false;
+  let latestLeaderboardRows = [];
   let pendingSaurionSummonKey = '';
   ui.prismWheel = $('[data-prism-wheel]');
   ui.prismRankNotice = $('[data-prism-rank-notice]');
   ui.checkpointModal = $('[data-checkpoint-modal]');
   ui.checkpointSummary = $('[data-checkpoint-summary]');
-  ui.pilotNicknameModal = $('[data-pilot-nickname-modal]');
-  ui.pilotNicknameForm = $('[data-pilot-nickname-form]');
-  ui.pilotNicknameInput = $('[data-pilot-nickname-input]');
-  ui.pilotNicknameFeedback = $('[data-pilot-nickname-feedback]');
-  ui.pilotNicknameConfirm = $('[data-confirm-pilot-nickname]');
+  ui.runResultModal = $('[data-run-result-modal]');
+  ui.runResultTitle = $('[data-run-result-title]');
+  ui.runResultStatus = $('[data-run-result-status]');
+  ui.runResultCopy = $('[data-run-result-copy]');
+  ui.runResultStats = $('[data-run-result-stats]');
+  ui.playerIdentityModal = $('[data-player-identity-modal]');
+  ui.playerIdentityContinue = $('[data-player-continue]');
+  ui.playerIdentityLogin = $('[data-player-login]');
   ui.prismAbilityList = $('[data-prism-ability-list]');
   ui.prismWheelStatus = $('[data-prism-wheel-status]');
   ui.prismSelectWrap = $('[data-prism-select-wrap]');
@@ -134,7 +165,9 @@
     coins: $('[data-championship-coins]'), resetCountdown: $('[data-daily-reset-countdown]'), progressCount: $('[data-championship-progress-count]'), progressBar: $('[data-championship-progress-bar]'),
     bonus: $('[data-championship-bonus]'), start: $('[data-start-championship-run]'), spin: $('[data-spin-championship]'), spinBundle: $('[data-spin-championship-bundle]'),
     wheel: $('[data-championship-wheel]'), prizeArt: $('[data-championship-prize-art]'), prizeName: $('[data-championship-prize-name]'), prizeDetail: $('[data-championship-prize-detail]'), prizeRarity: $('[data-championship-prize-rarity]'), result: $('[data-championship-result]'),
-    rank: $('[data-championship-rank]'), sync: $('[data-championship-sync]'), classicDaily: $('[data-start-classic-daily]')
+    rank: $('[data-championship-rank]'), sync: $('[data-championship-sync]'), classicDaily: $('[data-start-classic-daily]'),
+    completeBanner: $('[data-daily-complete]'), dailyProgress: $('[data-daily-progress]'), dailyProgressTitle: $('[data-daily-progress-title]'), dailyProgressCopy: $('[data-daily-progress-copy]'),
+    dailyProgressFill: $('[data-daily-progress-fill]'), dailyRewardTotal: $('[data-daily-reward-total]'), dailyMissionTotal: $('[data-daily-mission-total]'), dailyRewardCopy: $('[data-daily-reward-copy]'), dailyLoginButton: $('[data-claim-daily-login]'), dailyLoginStatus: $('[data-daily-login-status]')
   };
   const skins = [
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
@@ -148,8 +181,8 @@
     { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'adm', 'yago k'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
     { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 40, cooldownQ: 40, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['educvv dev1', 'educvv dev', 'yago k'], description: 'Nave especial verde. E e Q invocam dinossauros diferentes do arsenal; cada habilidade tem sua própria recarga de 40 segundos e as duas criaturas podem ficar em campo ao mesmo tempo.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, ownerOnly: true, description: 'Nave secreta da conta educvv. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
-    { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 14, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E cria um escudo por 3 segundos que reduz até 70% do dano. Cinco impactos do mesmo tipo concedem resistência a essa categoria por cinco ondas; cada tipo se adapta separadamente até 55%. Repetir um tipo já adaptado fortalece temporariamente o dano.' },
-    { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'felype j'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura cinco ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
+    { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 14, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
+    { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'felype j'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
     { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['storm', 'educvv dev', 'educvv dev1'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
     { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
   ];
@@ -170,8 +203,8 @@
     eclipse: { e:'A Expansão de Domínio inicia com uma abertura cinematográfica e transforma a arena em um santuário. Os cortes cobrem a área por 10 segundos; a nave fica invulnerável durante o efeito e por alguns segundos ao final. Se for ativado durante o Paradoxo, os cortes são reforçados por 3 segundos nos inimigos atingidos pelo Q: +15% contra inimigos comuns e +8% contra chefes. O Q continua ativo normalmente.', q:'Paradoxo Absoluto abre uma distorção espacial que cobre a arena inteira. Inimigos em toda a tela ficam cada vez mais lentos e sofrem pulsos que interrompem movimento e ataques por breves instantes. Quando o campo colapsa, todos os alvos marcados recebem uma Sentença: o dano aumenta conforme o tempo que cada um permaneceu na distorção. Se usar E antes do fim, o Santuário fortalece os cortes por 3 segundos nos alvos atingidos pelo Q sem encerrar o campo; ele continua e aplica a Sentença no fim normal. Melhorias ampliam ainda mais o alcance e a duração, reforçam a supressão e o golpe final, ou reduzem a recarga.' },
     saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.' },
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
-    mahoraga: { e:'Adaptação Divina · escudo de 3s que reduz até 70% do dano recebido. Cada impacto preenche um dos 8 segmentos da roda. Cinco golpes iguais adaptam a nave contra aquele tipo por cinco ondas; cada categoria se adapta separadamente e evolui até 55%. Repetir uma adaptação concede dano extra temporário. Recarga de 14s.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
-    megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura cinco ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
+    mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Se repetir um tipo dominado, a recarga do E zera. Recarga normal: 14s.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
+    megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
     flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
     'saurion-primal': { e:'Chamado Primal · escolha um dinossauro entre oito aliados. O E tem recarga própria de 40 segundos e pode coexistir com uma criatura diferente invocada pelo Q.', q:'Arsenal Jurássico · escolha outro dinossauro do arsenal, com ataques e funções próprios. O Q tem recarga própria de 40 segundos; a mesma espécie não pode ocupar Q e E ao mesmo tempo.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
@@ -203,7 +236,9 @@
   let prismaAccountAuthorized = false;
   let accountUnlockedShipIds = new Set();
   let accountShipProgressLoaded = false;
+  let accountShipLoadRevision = 0;
   let accountShipWriteChain = Promise.resolve();
+  let shipSelectionRevision = 0;
   let settingsSyncChain = Promise.resolve();
   let nicknameSettingsLoadPromise = Promise.resolve();
   let settingsMutationRevision = 0;
@@ -225,17 +260,26 @@
   ];
   const bossTypes = {
     aurora: { name: 'Aurora', color: '#7df7e8', attackCooldown: 1.02 },
-    meteor: { name: 'Colosso de Cinzas', color: '#ff925f', attackCooldown:1.1 },
+    meteor: { name: 'Colosso de Cinzas', color: '#ff925f', attackCooldown:.94 },
     drone: { name: 'Mãe de Enxame', color: '#ff5fa4', attackCooldown:.76 },
-    brute: { name: 'Titã Âmbar', color: '#ffcf69', attackCooldown:1.1 },
-    hunter: { name: 'Espectro Roxo', color: '#b68aff', attackCooldown:.92 },
-    prism: { name: 'Prisma Rebote', color: '#71eaff', attackCooldown:.86 },
-    storm: { name: 'Arconte de Íons', color: '#67e8ff', attackCooldown:1.02 },
+    brute: { name: 'Titã Âmbar', color: '#ffcf69', attackCooldown:.94 },
+    hunter: { name: 'Espectro Roxo', color: '#b68aff', attackCooldown:.78 },
+    prism: { name: 'Prisma Rebote', color: '#71eaff', attackCooldown:.73 },
+    storm: { name: 'Arconte de Íons', color: '#67e8ff', attackCooldown:.88 },
     mine: { name: 'Semeador de Minas', color: '#ffad68', attackCooldown:1.42 },
-    lancer: { name: 'Lança Solar', color: '#ffe27a', attackCooldown:.94 },
-    mirror: { name: 'Espelho Fraturado', color: '#d0a0ff', attackCooldown:1.12 },
-    rift: { name: 'Rasgo Dimensional', color: '#ff79cf', attackCooldown:1.02 }
+    lancer: { name: 'Lança Solar', color: '#ffe27a', attackCooldown:.8 },
+    mirror: { name: 'Espelho Fraturado', color: '#d0a0ff', attackCooldown:.95 },
+    rift: { name: 'Rasgo Dimensional', color: '#ff79cf', attackCooldown:.84 },
+    vulture: { name: 'Vulture · Devoradora de Estrelas', color: '#ff7133', attackCooldown:2.05 }
   };
+  const buffedBossTypes = new Set(['meteor', 'brute', 'hunter', 'prism', 'storm', 'lancer', 'mirror']);
+  const isBuffedBossType = (type) => buffedBossTypes.has(type);
+  const mineBossPhaseProfiles = [
+    { shotCount:2, fragmentCount:4, shellRadius:11, blastRadius:78, fuse:1.48, fragmentSpeed:154, fragmentDamage:1 },
+    { shotCount:3, fragmentCount:6, shellRadius:12.5, blastRadius:90, fuse:1.42, fragmentSpeed:170, fragmentDamage:1 },
+    { shotCount:4, fragmentCount:8, shellRadius:14, blastRadius:104, fuse:1.36, fragmentSpeed:188, fragmentDamage:1 },
+    { shotCount:4, fragmentCount:10, shellRadius:15.5, blastRadius:118, fuse:1.3, fragmentSpeed:206, fragmentDamage:2 }
+  ];
   const auroraBossDefaults = Object.freeze({ eCooldown:22, eRadius:360, qCooldown:24, qDuration:7, qTargets:8, qPulseInterval:.78, qPulseDamage:1.8, eOpeningDelay:2.8, qOpeningDelay:4.8 });
   function detectMobileDevice() {
     const handheldAgent = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -262,7 +306,7 @@
     damageCounterEnabled: initialNicknameSettings.damageCounterEnabled, damageCounterPosition: initialNicknameSettings.damageCounterPosition, damageCounterTotal: 0, damageCounterLastHit: 0, damageCounterIdle: 0, damageCounterPopups: [], damageCounterEditing: false, damageCounterDragging: false, damageCounterEditStart: null, damageCounterEditorHadMenu: false, trainingDamageRemainder: 0,
     eclipseSkipVideoEnabled: initialNicknameSettings.eclipseSkipVideo,
     shipEWasCooling: false, shipQWasCooling: false, shipQChargeCount: null,
-    mahoragaParryWindow: 0, mahoragaParryCooldown: 0, mahoragaShieldHitCooldown: 0, mahoragaResistanceType: '', mahoragaResistanceUntilWave: 0, mahoragaResistancePower: 0, mahoragaCycleStartWave: 1, mahoragaWheelSegments: 0, mahoragaWheelReady: false, mahoragaAdaptationVisualTime: 0, mahoragaSlashCooldown: 0, mahoragaSlashCooldownBonus: 0, mahoragaProgress: {}, mahoragaAdaptationLevels: {}, mahoragaAdaptationWaves: {}, mahoragaDamageRemainders: {}, mahoragaLastType: '', mahoragaDuplicateBuffTime: 0, mahoragaDuplicateBuffBonus: 0, mahoragaReviveUsed: false,
+    mahoragaParryWindow: 0, mahoragaParryCooldown: 0, mahoragaShieldHitCooldown: 0, mahoragaResistanceType: '', mahoragaResistanceUntilWave: 0, mahoragaResistancePower: 0, mahoragaCycleStartWave: 1, mahoragaWheelSegments: 0, mahoragaWheelReady: false, mahoragaAdaptationVisualTime: 0, mahoragaSlashCooldown: 0, mahoragaSlashCooldownBonus: 0, mahoragaProgress: {}, mahoragaAdaptationLevels: {}, mahoragaAdaptationWaves: {}, mahoragaSpecialAdaptations: {}, mahoragaMaxRevealShown: {}, mahoragaDamageRemainders: {}, mahoragaLastType: '', mahoragaDuplicateBuffTime: 0, mahoragaDuplicateBuffBonus: 0, mahoragaReviveUsed: false,
     megumiTechnique:'rabbits', megumiSummonCooldown:0, megumiTransformed:false, megumiFormWavesRemaining:0, megumiSummonPhase:'idle', megumiTransformSource:'', megumiCloakTime:0, megumiCloakLastX:0, megumiCloakLastY:0, megumiRabbits:[],
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
@@ -272,10 +316,10 @@
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
     mode: 'intro', lastTime: 0, raf: 0, width: 800, height: 560, dpr: 1,
-    score: 0, best: readBest(), bestCompletedWave: readBestWave(), wave: 1, lives: 3, maxLives: 6, shields: 0, tempShields: 0, invulnerable: 0, elapsed: 0, missionStartedAt: 0, waveStartedAt: 0, waveEndedAt: 0,
+    score: 0, best: readBest(), bestCompletedWave: readBestWave(), wave: 1, lives: 3, maxLives: 6, shields: 0, tempShields: 0, invulnerable: 0, elapsed: 0, missionStartedAt: 0, missionEndedAt: 0, waveStartedAt: 0, waveEndedAt: 0,
     shotCooldown: 0, waveGrace: 0, enemySpawn: 0, powerSpawn: 0, waveKills: 0,
     enemiesRequired: 6, bossWave: false, bossSpawned: false, miniBossTimer: 0, miniBossSpawned: false,
-    keys: new Set(), bullets: [], enemyBullets: [], enemies: [], particles: [], pickups: [], stars: [], effects: [],
+    keys: new Set(), bullets: [], enemyBullets: [], enemies: [], particles: [], pickups: [], stars: [], effects: [], vultureBurstResolving: false, vultureBurstParticleBudget: 0, deferHudUpdates: false,
     selectedSkin: readSkin(initialNicknameSettings.selectedShip), controlMode: adaptControlMode(initialNicknameSettings.controlMode), savedControlMode: initialNicknameSettings.controlMode, performanceMode: initialNicknameSettings.performanceMode, preferencesConfigured: initialNicknameSettings.setupComplete, mobileSizing: detectedMobileDevice, upgrades: {}, abilityCooldown: 0, abilityBaseCooldown: 0, abilityPower: 1, adminNoCooldown: false, adminBuffsActive: false, automaticFireEnabled: true,
     slowTime: 0, lastBossType: '', magnet: 105, pierce: 0, critChance: 0, armorChance: 0, regenLevel: 0, regenTimer: 24, drones: 0, droneCooldown: 0,
     blastRadius: 0, bossDamageBonus: 0, bonusShots: 0, lowHullBoost: 0, salvageHeal: 0, singularityRadius: 300, singularityDuration: 7, tempestTideCooldown: 0, tempestTideRadiusBonus: 0, tempestTideForceBonus: 0, reflectTime: 0, reflectContacts: new Set(), reflectDamageBonus: 0, reflectDurationBonus: 0, redshiftPerimeter: null, redshiftPerimeterCooldown: 0, redshiftPerimeterDurationBonus: 0, redshiftPerimeterDamageBonus: 0, redshiftPerimeterRangeBonus: 0, flashTrail: null, flashTrailCooldown: 0, flashTrailDurationBonus: 0, flashTrailDamageBonus: 0, flashTrailDensity: 0, flashTrailContacts: new Set(), eclipseTime: 0, eclipsePhase: 'idle', eclipseCutTimer: 0, eclipseDurationBonus: 0, eclipseCutBonus: 0, eclipseCutDamage: 0, eclipseHitCooldowns: [], eclipseImpactCooldown: 0, eclipseParadox: null, eclipseParadoxCooldown: 0, eclipseParadoxDurationBonus: 0, eclipseParadoxRadiusBonus: 0, eclipseParadoxSuppressBonus: 0, eclipseParadoxDamageBonus: 0, eclipseParadoxCooldownBonus: 0, dinoRoarBonus: 0, dinoRoarRangeBonus: 0, dinoRoarCharges: 2, dinoRoarRecharge: 0, dinoStampedeCharges: 3, dinoStampedeRecharge: 0, dinoStampedeExtra: 0, dinoStampedeDamageBonus: 0, endlessDamage: 0, endlessSpeed: 0,
@@ -301,6 +345,7 @@
   } catch { /* A escolha padrão continua disponível. */ }
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const mobileSize = (value) => value * (state.mobileSizing ? mobileEntityScale : 1);
+  const combatVisualScale = () => !state.mobileSizing && state.missionStartedAt > 0 ? 1.2 : 1;
   function randomUnit(stream = 'combat') {
     if (!state.dailyChallenge || !state.randomStreams) return Math.random();
     let value = (state.randomStreams[stream] + 0x6D2B79F5) >>> 0;
@@ -348,15 +393,15 @@
     return Math.min(12, Math.floor(investedLevels / 5));
   }
   function lateWavePressure() { return Math.max(0, state.wave - 40); }
-  function enemyWaveHpScale() { return 1 + lateWavePressure() * .026; }
-  function enemyWaveSpeedScale() { return 1 + lateWavePressure() * .002; }
-  function enemyWaveProjectileScale() { return 1 + lateWavePressure() * .006; }
+  function enemyWaveHpScale() { return 1 + lateWavePressure() * .012; }
+  function enemyWaveSpeedScale() { return 1 + lateWavePressure() * .0015; }
+  function enemyWaveProjectileScale() { return 1 + lateWavePressure() * .0045; }
   function enemyWaveFireRateScale() { return Math.max(.52, 1 - lateWavePressure() * .006); }
-  function enemyWaveDamageScale() { return 1 + lateWavePressure() * .026; }
-  function wavePickupChance() { return Math.max(.12, 1 - lateWavePressure() * .014); }
-  function enemyUpgradeHpScale() { return 1 + enemyUpgradeLevel() * .022; }
-  function enemyUpgradeSpeedScale() { return 1 + enemyUpgradeLevel() * .006; }
-  function enemyUpgradeAttackScale() { return 1 + enemyUpgradeLevel() * .008; }
+  function enemyWaveDamageScale() { return 1 + lateWavePressure() * .02; }
+  function wavePickupChance() { return Math.max(.18, 1 - lateWavePressure() * .01); }
+  function enemyUpgradeHpScale() { return 1 + enemyUpgradeLevel() * .012; }
+  function enemyUpgradeSpeedScale() { return 1 + enemyUpgradeLevel() * .004; }
+  function enemyUpgradeAttackScale() { return 1 + enemyUpgradeLevel() * .006; }
   function enemyUpgradeFireRateScale() { return Math.max(.88, 1 - enemyUpgradeLevel() * .01); }
   const upgradeList = [
     { id:'damage', icon:'✹', name:'Núcleo de impacto', description:'Aumenta moderadamente o dano por disparo.', max:8, available:()=>state.player.damage<2.35&&upgradeLevel('damage')<8, apply:()=>{state.player.damage=Math.min(2.35,state.player.damage+.17);} },
@@ -480,15 +525,33 @@
     return true;
   }
 
-  function readBest() { try { return Math.max(0, Number(localStorage.getItem(bestKey)) || 0); } catch { return 0; } }
-  function readBestWave() { try { return Math.max(0, Number(localStorage.getItem(bestWaveKey)) || 0); } catch { return 0; } }
-  let selectedPilotNickname = '';
-  let pendingPilotNicknameAction = null;
-  let pendingUnauthorizedNickname = '';
+  function profileProgressStorageKey(key, nickname = profileNickname()) {
+    return `${key}:${encodeURIComponent(normalizeRankNickname(nickname) || 'jogador')}`;
+  }
+  function readProfileProgress(key) {
+    try {
+      const scopedKey = profileProgressStorageKey(key);
+      const saved = localStorage.getItem(scopedKey);
+      if (saved !== null) return Math.max(0, Number(saved) || 0);
+      // Mantém o progresso antigo da conta principal; outros perfis começam separados.
+      if (profileNickname() === 'educvv') {
+        const legacy = Math.max(0, Number(localStorage.getItem(key)) || 0);
+        if (legacy) localStorage.setItem(scopedKey, String(legacy));
+        return legacy;
+      }
+      return 0;
+    } catch { return 0; }
+  }
+  function readBest() { return readProfileProgress(bestKey); }
+  function readBestWave() { return readProfileProgress(bestWaveKey); }
+  const playerModeChoiceKey = 'cv-starfall-player-mode-choice';
+  let playerIdentityChoiceConfirmed = false;
+  let pendingPlayerIdentityAction = null;
   let testProfileSessionShipUnlocks = new Set();
-  const starfallPilotNicknameKey = 'cv-games-cv-starfall-pilot-nickname';
+  let lastHandledProfileNickname = profileNickname();
+  let profileTransitionRevision = 0;
   function profileNickname() { return normalizeRankNickname(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || ''); }
-  function rankNickname() { return normalizeRankNickname(selectedPilotNickname || profileNickname()); }
+  function rankNickname() { return normalizeRankNickname(profileNickname()); }
   function isTestProfile(nickname = rankNickname()) { return normalizeRankNickname(nickname) === 'teste'; }
   function isScoreAdminProfile() { return profileNickname() === 'poder'; }
   function isGenericPlayerProfile() { return !profileNickname() || profileNickname() === 'jogador'; }
@@ -502,93 +565,52 @@
     if (normalized === 'educvv' && profileNickname() !== 'educvv') return false;
     return Boolean(normalized && allowed.includes(normalized));
   }
-  function readSavedPilotNickname() {
-    try { return normalizeRankNickname(localStorage.getItem(starfallPilotNicknameKey) || ''); } catch { return ''; }
+  function hasConfirmedPlayerMode() {
+    if (!isGenericPlayerProfile()) return true;
+    try { playerIdentityChoiceConfirmed = sessionStorage.getItem(playerModeChoiceKey) === 'jogador'; } catch { /* A escolha continua nesta sessão. */ }
+    return playerIdentityChoiceConfirmed;
   }
-  function updatePilotNicknameFeedback() {
-    if (!ui.pilotNicknameInput || !ui.pilotNicknameFeedback) return false;
-    const nickname = normalizeRankNickname(ui.pilotNicknameInput.value);
-    pendingUnauthorizedNickname = '';
-    ui.pilotNicknameConfirm.textContent = 'CONFIRMAR NICK';
-    if (!nickname) {
-      ui.pilotNicknameFeedback.className = 'starfall-pilot-nickname-feedback is-empty';
-      ui.pilotNicknameFeedback.textContent = 'Digite o nome, apelido ou nick que vai usar.';
-      return false;
-    }
-    if (isAuthorizedPilotNickname(nickname)) {
-      ui.pilotNicknameFeedback.className = 'starfall-pilot-nickname-feedback is-authorized';
-      ui.pilotNicknameFeedback.textContent = '✓ NICK AUTORIZADO · sua pontuação pode entrar no TOP 10.';
-      return true;
-    }
-    ui.pilotNicknameFeedback.className = 'starfall-pilot-nickname-feedback is-unauthorized';
-    ui.pilotNicknameFeedback.textContent = 'Esse nick pode jogar normalmente; ele não está autorizado para o TOP 10.';
-    return false;
+  function playerIdentityIsReady() {
+    return !isGenericPlayerProfile() || hasConfirmedPlayerMode();
   }
-  function requestPilotNickname(action) {
-    if (!isGenericPlayerProfile() || !ui.pilotNicknameModal || !ui.pilotNicknameForm) {
-      selectedPilotNickname = profileNickname();
-      action?.();
-      return;
-    }
-    pendingPilotNicknameAction = action;
-    ui.pilotNicknameInput.value = readSavedPilotNickname();
-    updatePilotNicknameFeedback();
-    ui.pilotNicknameModal.hidden = false;
-    syncAudioVisibility();
-    ui.pilotNicknameInput.focus();
-  }
-  function closePilotNicknamePrompt() {
-    if (ui.pilotNicknameModal) ui.pilotNicknameModal.hidden = true;
-    pendingPilotNicknameAction = null;
-    pendingUnauthorizedNickname = '';
+  function closePlayerIdentityChoice() {
+    if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    pendingPlayerIdentityAction = null;
     syncAudioVisibility();
     ui.start?.focus({ preventScroll:true });
   }
-  async function confirmPilotNickname(event) {
-    event.preventDefault();
-    const nickname = normalizeRankNickname(ui.pilotNicknameInput?.value);
-    if (!nickname) {
-      updatePilotNicknameFeedback();
-      ui.pilotNicknameInput?.focus();
-      return;
+  function requestPlayerIdentity(action) {
+    if (playerIdentityIsReady()) {
+      action?.();
+      return true;
     }
-    const authorized = isAuthorizedPilotNickname(nickname);
-    if (!authorized && pendingUnauthorizedNickname !== nickname) {
-      pendingUnauthorizedNickname = nickname;
-      ui.pilotNicknameFeedback.className = 'starfall-pilot-nickname-feedback is-unauthorized';
-      ui.pilotNicknameFeedback.textContent = 'Confirme para continuar: este nick não é autorizado e sua pontuação não será enviada ao ranking.';
-      ui.pilotNicknameConfirm.textContent = 'CONTINUAR SEM RANK';
-      return;
+    if (!ui.playerIdentityModal) {
+      action?.();
+      return true;
     }
-    const profileApi = window.CV_GAMES_PROFILE;
-    const enteredNickname = profileApi?.sanitizeNickname?.(ui.pilotNicknameInput.value)
-      || String(ui.pilotNicknameInput.value || '').replace(/\s+/g, ' ').trim();
-    selectedPilotNickname = nickname;
-    try { localStorage.setItem(starfallPilotNicknameKey, nickname); } catch { /* O nick continua nesta sessão. */ }
-    ui.pilotNicknameConfirm.disabled = true;
-    ui.pilotNicknameConfirm.textContent = 'SALVANDO PERFIL…';
-    ui.pilotNicknameFeedback.className = authorized
-      ? 'starfall-pilot-nickname-feedback is-authorized'
-      : 'starfall-pilot-nickname-feedback is-unauthorized';
-    ui.pilotNicknameFeedback.textContent = 'Salvando o nick no perfil e carregando as preferências do Starfall…';
-    try {
-      if (profileApi?.saveProfile) {
-        const currentProfile = profileApi.getProfile?.() || {};
-        profileApi.saveProfile({ ...currentProfile, nickname:enteredNickname });
-        selectedPilotNickname = '';
-        await nicknameSettingsLoadPromise;
-      }
-      if (ui.rankStatus) ui.rankStatus.textContent = authorized
-        ? '✓ Nick autorizado para o TOP 10: ' + displayRankNickname(nickname) + '.'
-        : 'Nick ' + displayRankNickname(nickname) + ' não autorizado; esta pontuação não será enviada ao ranking.';
-      pendingPilotNicknameAction = null;
-      pendingUnauthorizedNickname = '';
-      returnToMenu();
-      if (ui.status) ui.status.textContent = 'Nick salvo. Escolha sua nave e inicie a missão quando quiser.';
-    } finally {
-      ui.pilotNicknameConfirm.disabled = false;
-      ui.pilotNicknameConfirm.textContent = 'CONFIRMAR NICK';
-    }
+    pendingPlayerIdentityAction = action;
+    ui.playerIdentityModal.hidden = false;
+    syncAudioVisibility();
+    ui.playerIdentityContinue?.focus();
+    return false;
+  }
+  function continueAsPlayer() {
+    if (!isGenericPlayerProfile()) { closePlayerIdentityChoice(); return; }
+    playerIdentityChoiceConfirmed = true;
+    try { sessionStorage.setItem(playerModeChoiceKey, 'jogador'); } catch { /* A escolha permanece até fechar a página. */ }
+    const action = pendingPlayerIdentityAction;
+    pendingPlayerIdentityAction = null;
+    if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    syncAudioVisibility();
+    action?.();
+  }
+  function openProfileFromIdentityChoice() {
+    if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    pendingPlayerIdentityAction = null;
+    syncAudioVisibility();
+    const profileHub = window.CV_STARFALL_PROFILE_HUB;
+    if (profileHub?.openForIdentityChoice) profileHub.openForIdentityChoice();
+    else $('[data-profile-hub-button]')?.click();
   }
   function rankBestWaveKey(nickname = profileNickname()) { return nicknameRankBestWavePrefix + encodeURIComponent(nickname || 'jogador'); }
   function readNicknameRankBestWave(nickname = profileNickname()) {
@@ -642,7 +664,7 @@
       megumiTransformed:state.megumiTransformed,
       megumiFormWavesRemaining:state.megumiFormWavesRemaining,
       megumiSummonCooldown:state.megumiSummonCooldown,
-      mahoraga:{ cycleStartWave:state.mahoragaCycleStartWave, progress:{ ...state.mahoragaProgress }, adaptationLevels:{ ...state.mahoragaAdaptationLevels }, adaptationWaves:{ ...state.mahoragaAdaptationWaves }, damageRemainders:{ ...state.mahoragaDamageRemainders }, lastType:state.mahoragaLastType, wheelSegments:state.mahoragaWheelSegments, wheelReady:state.mahoragaWheelReady, resistanceType:state.mahoragaResistanceType, resistanceUntilWave:state.mahoragaResistanceUntilWave, resistancePower:state.mahoragaResistancePower, duplicateBuffTime:state.mahoragaDuplicateBuffTime, duplicateBuffBonus:state.mahoragaDuplicateBuffBonus, reviveUsed:state.mahoragaReviveUsed },
+      mahoraga:{ cycleStartWave:state.mahoragaCycleStartWave, progress:{ ...state.mahoragaProgress }, adaptationLevels:{ ...state.mahoragaAdaptationLevels }, adaptationWaves:{ ...state.mahoragaAdaptationWaves }, specialAdaptations:{ ...state.mahoragaSpecialAdaptations }, maxRevealShown:{ ...state.mahoragaMaxRevealShown }, damageRemainders:{ ...state.mahoragaDamageRemainders }, lastType:state.mahoragaLastType, wheelSegments:state.mahoragaWheelSegments, wheelReady:state.mahoragaWheelReady, resistanceType:state.mahoragaResistanceType, resistanceUntilWave:state.mahoragaResistanceUntilWave, resistancePower:state.mahoragaResistancePower, duplicateBuffTime:state.mahoragaDuplicateBuffTime, duplicateBuffBonus:state.mahoragaDuplicateBuffBonus, reviveUsed:state.mahoragaReviveUsed },
       player:{ xRatio:state.width ? state.player.x / state.width : .5, yRatio:state.height ? state.player.y / state.height : .78,
         speed:state.player.speed, damage:state.player.damage, fireRate:state.player.fireRate, spread:state.player.spread,
         angle:state.player.angle, moveAngle:state.player.moveAngle }
@@ -734,9 +756,9 @@
         : `Missões diárias do campeonato começam em ${championshipLocalDateTime(championshipStartAt)}.`;
   }
   const championshipMissions = Object.freeze([
-    { id:'kills', title:'Derrube 10 inimigos', detail:'Destrua inimigos durante uma missão do campeonato.', target:10, unit:'inimigos', reward:25 },
-    { id:'waves', title:'Complete 3 ondas', detail:'Conclua ondas inteiras. Cada nova onda conta uma vez.', target:3, unit:'ondas', reward:35 },
-    { id:'score', title:'Marque 5.000 pontos', detail:'Some pontos derrotando inimigos e chefes.', target:5000, unit:'pontos', reward:40 }
+    { id:'kills', title:'Derrube 10 inimigos', detail:'Elimine inimigos em suas partidas.', target:10, unit:'inimigos', reward:25 },
+    { id:'waves', title:'Complete 3 ondas', detail:'Conclua ondas completas em suas partidas.', target:3, unit:'ondas', reward:35 },
+    { id:'score', title:'Marque 5.000 pontos', detail:'Some pontos ao derrotar inimigos e chefes.', target:5000, unit:'pontos', reward:40 }
   ]);
   function championshipIsOpenNow(now = Date.now()) { return now >= championshipStartAt && now < championshipEndAt; }
   function championshipAccessOpen(now = Date.now()) { return isTestProfile() || championshipIsOpenNow(now); }
@@ -754,7 +776,13 @@
     const value = (type) => Number(parts.find((part) => part.type === type)?.value) || 0;
     return Date.UTC(value('year'), value('month') - 1, value('day') + 1, 3);
   }
+  function dailyResetClock(now = Date.now()) {
+    const seconds = Math.max(0, Math.ceil((nextDailyResetAt(now) - now) / 1000));
+    const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60), rest = seconds % 60;
+    return [hours, minutes, rest].map((value) => String(value).padStart(2, '0')).join(' : ');
+  }
   function championshipProgressKey(nickname = rankNickname()) { return championshipProgressPrefix + encodeURIComponent(nickname || 'jogador'); }
+  let championshipProgressLoadRevision = 0;
   function emptyChampionshipProgress(nickname = rankNickname()) {
     return { nickname:nickname || 'jogador', missionDate:saoPauloDateKey(), kills:0, waves:0, score:0, claimed:[], cvCoins:0, unlockedShips:[], bonusDate:'' };
   }
@@ -774,6 +802,7 @@
         score:Math.max(0, Math.min(5000, Math.floor(Number(saved.score) || 0))),
         cvCoins:Math.max(0, Math.min(10000000, Math.floor(Math.max(Number(savedCoins) || 0, Number(walletCoins) || 0)))),
         claimed:Array.isArray(saved.claimed) ? saved.claimed.filter((id) => championshipMissions.some((mission) => mission.id === id)) : [],
+        dailyLoginDate:typeof saved.dailyLoginDate === 'string' ? saved.dailyLoginDate : '',
         unlockedShips:isTestProfile(nickname) ? [] : Array.isArray(saved.unlockedShips) ? saved.unlockedShips.filter((id) => championshipRewardShipIds.includes(id)) : []
       };
     } catch { return fallback; }
@@ -793,9 +822,19 @@
     if (isTestProfile(nickname)) { testProfileSessionShipUnlocks = new Set(safeIds); return true; }
     try { localStorage.setItem(campaignShipUnlockKey(nickname), JSON.stringify(safeIds)); return true; } catch { return false; }
   }
+  function isMissingStoreShipUnlocksColumn(error) {
+    return Boolean(error && (error.code === '42703' || error.code === 'PGRST204'
+      || /unlocked_store_ships/i.test(String(error.message || error.details || ''))));
+  }
   let championshipProgress = readChampionshipProgress();
   let championshipCloudSaveTimer = 0;
   let championshipCloudReady = false;
+  let dailyLoginClaimInProgress = false;
+  let storeRouletteBusy = false;
+  let storeRouletteResults = [];
+  let storeRouletteResultIndex = 0;
+  let storeRouletteCost = 0;
+  let storeRouletteSelectedId = 'aegis';
   function applyChampionshipProfileBonus(progress) {
     const nickname = normalizeRankNickname(progress.nickname || rankNickname());
     const hasProfileShip = skins.some((skin) => Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(nickname));
@@ -860,22 +899,31 @@
     try {
       const headers = await championshipHeaders(config, nickname);
       const response = await fetch(base + '?on_conflict=nickname', { method:'POST', headers:Object.assign({}, headers, { 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal' }), body:JSON.stringify(row), keepalive:true });
-      if (!response.ok && championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; sincronização do campeonato indisponível.';
+      if (!response.ok && championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; sincronização das missões indisponível.';
     } catch { if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; sem conexão com o campeonato.'; }
   }
   async function loadChampionshipProgress() {
     const nickname = rankNickname() || 'jogador';
+    const loadRevision = ++championshipProgressLoadRevision;
+    const isCurrentLoad = () => loadRevision === championshipProgressLoadRevision
+      && normalizeRankNickname(rankNickname() || 'jogador') === normalizeRankNickname(nickname);
+    await window.CV_GAMES_WALLET?.waitUntilReady?.(nickname);
+    if (!isCurrentLoad()) return;
     championshipProgress = readChampionshipProgress(nickname);
     resetChampionshipDailyProgress(championshipProgress);
     const config = supabaseConfig();
-    const authorized = await championshipPilotNickname();
+    const authorizedCandidate = await championshipPilotNickname();
+    if (!isCurrentLoad()) return;
+    const authorized = normalizeRankNickname(authorizedCandidate) === normalizeRankNickname(nickname) ? authorizedCandidate : '';
     championshipCloudReady = Boolean(config && authorized);
     if (config && authorized) {
       const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress?select=nickname,mission_date,kills,waves,score,claimed,tickets,cv_coins,unlocked_ships,bonus_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
       try {
         const response = await fetch(base, { headers:supabaseHeaders(config) });
+        if (!isCurrentLoad()) return;
         if (response.ok) {
           const remote = (await response.json())[0];
+          if (!isCurrentLoad()) return;
           if (remote) {
             const localDate = championshipProgress.missionDate;
             const remoteDate = String(remote.mission_date || '');
@@ -893,10 +941,11 @@
             };
             saveCampaignShipUnlocks(championshipProgress.unlockedShips, authorized);
           }
-          if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso sincronizado para este apelido.';
-        } else if (championshipUi.sync) championshipUi.sync.textContent = 'Migração do campeonato pendente; usando progresso deste aparelho.';
-      } catch { if (championshipUi.sync) championshipUi.sync.textContent = 'Sem conexão; usando progresso deste aparelho.'; }
-    } else if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; o nick não publica no placar.';
+          if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso das missões sincronizado.';
+        } else if (championshipUi.sync) championshipUi.sync.textContent = 'Usando o progresso das missões salvo neste aparelho.';
+      } catch { if (championshipUi.sync) championshipUi.sync.textContent = 'Sem conexão; usando o progresso salvo neste aparelho.'; }
+    } else if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso das missões salvo neste aparelho.';
+    if (!isCurrentLoad()) return;
     resetChampionshipDailyProgress(championshipProgress);
     writeChampionshipProgressLocal();
     renderSkinPicker(); updateEquippedShip(); updateHud();
@@ -913,7 +962,12 @@
     art.className = className;
     art.style.setProperty('--skin-color', skin.color);
     art.setAttribute('aria-hidden', 'true');
-    art.innerHTML = hangarShipSvg(skin);
+    if (showcaseShipSpriteFiles[skin.id]) {
+      const image = document.createElement('img');
+      image.className = 'starfall-championship-ship-image starfall-showcase-ship-image';
+      image.src = showcaseShipSpriteFiles[skin.id]; image.alt = ''; image.loading = 'lazy';
+      art.append(image);
+    } else art.innerHTML = hangarShipSvg(skin);
     return art;
   }
   function setChampionshipPrize(skin, revealed = false) {
@@ -967,7 +1021,23 @@
       requestAnimationFrame(() => { rotor.style.transform = `rotate(${stopAt}deg)`; });
     }
   }
+  function updateDailyClaimNotice() {
+    const loginClaimedToday = championshipProgress.dailyLoginDate === saoPauloDateKey();
+    const claimed = Array.isArray(championshipProgress.claimed) ? championshipProgress.claimed : [];
+    const hasUnclaimedMission = championshipMissions.some((mission) =>
+      !claimed.includes(mission.id) && (Number(championshipProgress[mission.id]) || 0) >= mission.target
+    );
+    const hasRewardToClaim = !loginClaimedToday || hasUnclaimedMission;
+    document.querySelectorAll('[data-daily-claim-notice]').forEach((notice) => { notice.hidden = !hasRewardToClaim; });
+    document.querySelectorAll('[data-start-daily], [data-hub-open-daily]').forEach((button) => {
+      button.classList.toggle('has-daily-claim', hasRewardToClaim);
+      const label = button.matches('[data-start-daily]') ? 'Abrir missões diárias' : 'Ganhar CV Coins nas missões diárias';
+      button.setAttribute('aria-label', hasRewardToClaim ? label + ' — há recompensa para resgatar' : label);
+    });
+  }
+
   function renderChampionshipMenu() {
+    updateDailyClaimNotice();
     if (!championshipUi.modal || !championshipUi.missions) return;
     const now = Date.now();
     const testProfile = isTestProfile(championshipProgress.nickname);
@@ -983,6 +1053,7 @@
     const hasBonus = applyChampionshipProfileBonus(championshipProgress);
     if (championshipUi.bonus) championshipUi.bonus.textContent = testProfile ? 'Perfil de teste: CV Coins infinitas; desbloqueios da roleta duram apenas até atualizar a página.' : hasBonus ? 'Bônus de perfil: +1 inimigo, +1 onda e +250 pontos de progresso por dia.' : 'As mesmas missões e recompensas ficam disponíveis para todos os pilotos.';
     const completedCount = championshipMissions.filter((mission) => championshipProgress.claimed.includes(mission.id)).length;
+    if (championshipUi.completeBanner) championshipUi.completeBanner.hidden = completedCount !== championshipMissions.length;
     const coinBalance = window.CV_GAMES_WALLET
       ? window.CV_GAMES_WALLET.getBalance(championshipProgress.nickname)
       : Math.max(0, Number(championshipProgress.cvCoins) || 0);
@@ -990,21 +1061,97 @@
     if (championshipUi.coins) championshipUi.coins.textContent = coinBalance.toLocaleString('pt-BR');
     if (championshipUi.progressCount) championshipUi.progressCount.textContent = `${completedCount}/${championshipMissions.length}`;
     if (championshipUi.progressBar) { championshipUi.progressBar.max = championshipMissions.length; championshipUi.progressBar.value = completedCount; }
-    if (championshipUi.resetCountdown) championshipUi.resetCountdown.textContent = championshipCountdown(nextDailyResetAt(now), now);
-    championshipUi.missions.replaceChildren(...championshipMissions.map((mission) => {
+    if (championshipUi.dailyProgress) championshipUi.dailyProgress.classList.toggle('all-complete', completedCount === championshipMissions.length);
+    if (championshipUi.dailyProgressTitle) championshipUi.dailyProgressTitle.textContent = completedCount === championshipMissions.length ? 'Todas as missões concluídas!' : 'Seu progresso diário';
+    if (championshipUi.dailyProgressCopy) championshipUi.dailyProgressCopy.textContent = completedCount === championshipMissions.length ? 'Excelente trabalho, piloto. Objetivos do dia concluídos!' : 'Cada objetivo é um passo para a vitória. Vamos, piloto!';
+    if (championshipUi.dailyProgressFill) championshipUi.dailyProgressFill.style.width = (completedCount / championshipMissions.length * 100) + '%';
+    if (championshipUi.dailyProgressFill && championshipUi.dailyProgressFill.parentElement) championshipUi.dailyProgressFill.parentElement.setAttribute('aria-valuenow', String(completedCount));
+    const loginClaimedToday = championshipProgress.dailyLoginDate === saoPauloDateKey();
+    const dailyRewardsTotal = championshipMissions.reduce((sum, mission) => sum + mission.reward, 0) + (loginClaimedToday ? 100 : 0);
+    if (championshipUi.dailyRewardTotal) championshipUi.dailyRewardTotal.textContent = dailyRewardsTotal.toLocaleString('pt-BR');
+    if (championshipUi.dailyRewardCopy) championshipUi.dailyRewardCopy.textContent = 'Missões diárias + bônus do login.';
+    if (championshipUi.dailyLoginButton) { championshipUi.dailyLoginButton.disabled = loginClaimedToday; championshipUi.dailyLoginButton.textContent = loginClaimedToday ? 'RESGATADO' : 'RESGATAR'; championshipUi.dailyLoginButton.setAttribute('aria-label', loginClaimedToday ? 'Login diário já resgatado hoje' : 'Resgatar 100 CV Coins do login diário'); championshipUi.dailyLoginButton.closest('.daily-hud-login-card')?.classList.toggle('is-claimed', loginClaimedToday); }
+    if (championshipUi.dailyLoginStatus) championshipUi.dailyLoginStatus.textContent = loginClaimedToday ? 'Resgatado hoje · volta em ' + dailyResetClock(now) : 'Disponível para resgate hoje';
+    if (championshipUi.dailyMissionTotal) championshipUi.dailyMissionTotal.textContent = String(championshipMissions.length).padStart(2, '0') + ' MISSÕES DISPONÍVEIS';
+    if (championshipUi.resetCountdown) championshipUi.resetCountdown.textContent = dailyResetClock(now);
+    const categoryById = { kills:'COMBATE', waves:'SOBREVIVÊNCIA', score:'PONTUAÇÃO' };
+    const iconById = {
+      kills:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
+      waves:'<path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+      score:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>'
+    };
+    championshipUi.missions.replaceChildren(...championshipMissions.map((mission, index) => {
       const progress = Math.min(mission.target, Number(championshipProgress[mission.id]) || 0);
       const claimed = championshipProgress.claimed.includes(mission.id);
+      const completed = progress >= mission.target;
+      const percent = Math.max(0, Math.min(100, progress / mission.target * 100));
       const card = document.createElement('article');
-      card.className = 'starfall-championship-mission' + (claimed ? ' is-complete' : '');
-      const title = document.createElement('strong'); title.textContent = mission.title;
-      const detail = document.createElement('small'); detail.textContent = testProfile ? 'Conte em qualquer partida do perfil de teste.' : mission.detail;
-      const meter = document.createElement('progress'); meter.max = mission.target; meter.value = progress; meter.setAttribute('aria-label', `${mission.title}: ${progress} de ${mission.target}`);
-      const label = document.createElement('span'); label.textContent = claimed ? `✓ concluída · +${mission.reward} CV Coins` : `${progress.toLocaleString('pt-BR')} / ${mission.target.toLocaleString('pt-BR')} ${mission.unit}`;
-      const reward = document.createElement('span'); reward.className = 'starfall-championship-mission-reward';
+      card.className = 'starfall-daily-mission-card mission-' + mission.id + (claimed ? ' is-complete' : '');
+      card.setAttribute('aria-label', mission.title + '. ' + progress.toLocaleString('pt-BR') + ' de ' + mission.target.toLocaleString('pt-BR') + ' ' + mission.unit + (completed ? '. Concluída.' : ''));
+      const top = document.createElement('div'); top.className = 'daily-mission-card-top';
+      const number = document.createElement('span'); number.className = 'daily-mission-number'; number.textContent = String(index + 1).padStart(2, '0') + ' / SYS+';
+      const status = document.createElement('span'); status.className = 'daily-mission-status' + (completed ? ' is-done' : '');
+      const statusMark = document.createElement('i'); statusMark.setAttribute('aria-hidden', 'true');
+      status.append(statusMark, document.createTextNode(completed ? 'CONCLUÍDA' : 'EM ANDAMENTO'));
+      top.append(number, status);
+
+      const categoryRow = document.createElement('div'); categoryRow.className = 'daily-mission-category-row';
+      const categoryIcon = document.createElement('span'); categoryIcon.className = 'daily-mission-category-icon'; categoryIcon.setAttribute('aria-hidden', 'true');
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor'); icon.setAttribute('stroke-width', '1.7'); icon.setAttribute('stroke-linecap', 'round'); icon.setAttribute('stroke-linejoin', 'round'); icon.innerHTML = iconById[mission.id] || iconById.score;
+      categoryIcon.append(icon);
+      const category = document.createElement('span'); category.className = 'daily-mission-category'; category.textContent = categoryById[mission.id] || 'OBJETIVO';
+      categoryRow.append(categoryIcon, category);
+
+      const copy = document.createElement('div'); copy.className = 'daily-mission-card-copy';
+      const title = document.createElement('h3'); title.textContent = mission.title + '.';
+      const detail = document.createElement('p'); detail.textContent = testProfile ? 'Conte em qualquer partida do perfil de teste.' : mission.detail;
+      copy.append(title, detail);
+
+      const meter = document.createElement('div'); meter.className = 'daily-mission-progress';
+      const caption = document.createElement('div'); caption.className = 'daily-mission-progress-caption';
+      const progressLabel = document.createElement('span'); progressLabel.textContent = 'PROGRESSO';
+      const progressValue = document.createElement('strong'); progressValue.textContent = progress.toLocaleString('pt-BR') + ' / ' + mission.target.toLocaleString('pt-BR') + ' ' + mission.unit;
+      caption.append(progressLabel, progressValue);
+      const track = document.createElement('div'); track.className = 'daily-mission-meter-track'; track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', 'Progresso: ' + mission.title); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', String(mission.target)); track.setAttribute('aria-valuenow', String(progress));
+      const fill = document.createElement('span'); fill.style.width = percent + '%'; track.append(fill);
+      meter.append(caption, track);
+
+      const reward = document.createElement('div'); reward.className = 'daily-mission-reward';
+      const rewardDetails = document.createElement('div'); rewardDetails.className = 'daily-mission-reward-copy';
+      const rewardLabel = document.createElement('span'); rewardLabel.className = 'daily-mission-reward-label';
       const coin = document.createElement('img'); coin.src = '../../img/cv-coin.png'; coin.alt = '';
-      const amount = document.createElement('span'); amount.textContent = `+${mission.reward}`;
-      reward.append(coin, amount);
-      card.append(title, detail, meter, label, reward);
+      const rewardText = document.createElement('span'); rewardText.textContent = 'RECOMPENSA'; rewardLabel.append(coin, rewardText);
+      const amount = document.createElement('strong'); amount.textContent = '+' + mission.reward + ' ';
+      const currency = document.createElement('small'); currency.textContent = 'CV Coins'; amount.append(currency);
+      rewardDetails.append(rewardLabel, amount);
+      if (completed && !claimed) {
+        const action = document.createElement('button'); action.className = 'daily-mission-action is-claimable'; action.type = 'button'; action.textContent = 'RESGATAR';
+        action.addEventListener('click', async () => {
+          if (championshipProgress.claimed.includes(mission.id) || (Number(championshipProgress[mission.id]) || 0) < mission.target) return;
+          action.disabled = true;
+          const nickname = championshipProgress.nickname || rankNickname() || 'jogador';
+          const wallet = window.CV_GAMES_WALLET;
+          await wallet?.waitUntilReady?.(nickname);
+          if (profileNickname() !== normalizeRankNickname(nickname)
+            || championshipProgress.claimed.includes(mission.id)
+            || (Number(championshipProgress[mission.id]) || 0) < mission.target) return;
+          const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
+          const nextBalance = wallet?.addCoins ? wallet.addCoins(mission.reward, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + mission.reward);
+          if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
+          championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : currentBalance;
+          championshipProgress.claimed.push(mission.id);
+          scheduleChampionshipCloudSave();
+          renderChampionshipMenu();
+          toast('MISSÃO DIÁRIA RESGATADA · +' + mission.reward + ' CV COINS');
+        });
+        reward.append(rewardDetails, action);
+      } else {
+        const action = document.createElement('span'); action.className = 'daily-mission-action' + (claimed ? ' is-received' : ' is-locked'); action.textContent = claimed ? 'RECEBIDA' : 'BLOQUEADA';
+        reward.append(rewardDetails, action);
+      }
+      const corner = document.createElement('i'); corner.className = 'daily-mission-corner'; corner.setAttribute('aria-hidden', 'true');
+      card.append(top, categoryRow, copy, meter, reward, corner);
       return card;
     }));
     if (championshipUi.start) {
@@ -1029,8 +1176,33 @@
     renderChampionshipWheel(pool);
     if (pool.length && !championshipUi.prizeRarity?.textContent.includes('DESBLOQUEADA')) setChampionshipPrize(pool[0]);
   }
+  async function claimDailyLoginReward() {
+    if (!playerIdentityIsReady()) { requestPlayerIdentity(() => claimDailyLoginReward()); return; }
+    if (dailyLoginClaimInProgress) return;
+    dailyLoginClaimInProgress = true;
+    try {
+      const nickname = rankNickname() || 'jogador';
+      await window.CV_GAMES_WALLET?.waitUntilReady?.(nickname);
+      if (profileNickname() !== nickname) return;
+      if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
+      resetChampionshipDailyProgress(championshipProgress);
+      const today = saoPauloDateKey();
+      if (championshipProgress.dailyLoginDate === today) { renderChampionshipMenu(); return; }
+      const wallet = window.CV_GAMES_WALLET;
+      const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
+      const nextBalance = wallet?.addCoins ? wallet.addCoins(100, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + 100);
+      if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
+      championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
+      championshipProgress.dailyLoginDate = today;
+      scheduleChampionshipCloudSave();
+      renderChampionshipMenu();
+      toast('LOGIN DIÁRIO RESGATADO · +100 CV COINS');
+    } finally {
+      dailyLoginClaimInProgress = false;
+    }
+  }
   function updateChampionshipMission(metric, amount) {
-    if ((!state.championshipRun && !isTestProfile()) || !championshipAccessOpen()) return;
+    if (!['playing', 'upgrade'].includes(state.mode)) return;
     resetChampionshipDailyProgress(championshipProgress);
     const mission = championshipMissions.find((item) => item.id === metric);
     if (!mission || !Number.isFinite(Number(amount))) return;
@@ -1065,10 +1237,10 @@
     if (currentSkin().id === 'prisma') { toast('A PRISMA REAL NÃO CONTA NO CAMPEONATO · EQUIPE OUTRA NAVE'); return; }
     if (championshipUi.modal) championshipUi.modal.hidden = true;
     syncAudioVisibility();
-    if (isGenericPlayerProfile() && !selectedPilotNickname) requestPilotNickname(() => openMissionSetup(false, true));
-    else openMissionSetup(false, true);
+    requestPlayerIdentity(() => openMissionSetup(false, true));
   }
   async function spinChampionshipWheel(drawAll = false) {
+    if (!playerIdentityIsReady()) { requestPlayerIdentity(() => { void spinChampionshipWheel(drawAll); }); return; }
     if (!championshipAccessOpen() || !championshipUi.wheel || championshipUi.wheel.dataset.spinning) return;
     const remaining = championshipRewardPool();
     if (!remaining.length) { renderChampionshipMenu(); return; }
@@ -1076,6 +1248,8 @@
     const price = drawAll ? Math.ceil(drawCount * 45) : 50;
     const nickname = rankNickname() || championshipProgress.nickname;
     const wallet = window.CV_GAMES_WALLET;
+    await wallet?.waitUntilReady?.(nickname);
+    if (profileNickname() !== nickname) return;
     const balance = wallet ? wallet.getBalance(nickname) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
     if (balance < price) { toast(`SALDO INSUFICIENTE · PRECISA DE ${price} CV COINS`); return; }
     if (wallet && !wallet.spendCoins(price, nickname)) { toast(`SALDO INSUFICIENTE · PRECISA DE ${price} CV COINS`); return; }
@@ -1100,6 +1274,7 @@
         championshipProgress.unlockedShips = [...new Set([...(championshipProgress.unlockedShips || []), chosen.id])];
         saveCampaignShipUnlocks(unlocked, championshipProgress.nickname);
       }
+      if (championshipProgress.nickname === 'educvv' && accountShipProgressLoaded) accountUnlockedShipIds.add(chosen.id);
       winners.push(chosen);
       if (draw + 1 < drawCount && remaining.length) {
         renderChampionshipWheel(remaining, null, true);
@@ -1115,6 +1290,8 @@
       ? `${lastWinner.name} foi liberada e saiu da roleta. Custo: ${price} CV Coins.`
       : `${winners.length} naves liberadas sem repetição: ${winners.map((skin) => skin.name).join(', ')}. Custo: ${price} CV Coins.`;
     scheduleChampionshipCloudSave();
+    await saveNicknameSettings();
+    if (nickname === 'educvv' && accountShipProgressLoaded) await persistAccountShipProgress();
   }
   async function refreshChampionshipRanking() {
     if (!championshipUi.rank) return;
@@ -1193,6 +1370,57 @@
     syncAudioVisibility();
     ui.dailySummaryModal.querySelector('[data-close-daily-summary]')?.focus();
   }
+  function formatRunSummaryClock(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--';
+  }
+  function showRunSummary(run, newRecord, championshipRun) {
+    if (!ui.runResultModal || !ui.runResultStats) return;
+    const buff = run.buff_summary || {};
+    if (ui.runResultTitle) ui.runResultTitle.textContent = championshipRun ? 'RODADA ENCERRADA' : 'MISSÃO ENCERRADA';
+    if (ui.runResultStatus) ui.runResultStatus.textContent = newRecord ? 'NOVO RECORDE!' : championshipRun ? 'RESULTADO DO CAMPEONATO' : 'RELATÓRIO DA PARTIDA';
+    if (ui.runResultCopy) ui.runResultCopy.textContent = `Você alcançou a onda ${run.wave}, fez ${Number(run.score).toLocaleString('pt-BR')} pontos e sobreviveu por ${formatTime(run.elapsed_seconds)}.`;
+    const stats = [
+      ['Onda alcançada', String(run.wave)],
+      ['Pontuação', `${Number(run.score).toLocaleString('pt-BR')} pontos`],
+      ['Tempo de partida', formatTime(run.elapsed_seconds)],
+      ['Nave utilizada', run.ship_name || 'Nave'],
+      ['Melhorias coletadas', String(buff.melhorias ?? 0)],
+      ['Dano final', String(buff.dano ?? '1')],
+      ['Velocidade final', String(buff.velocidade ?? 0)],
+      ['Vidas máximas', String(buff.vida_maxima ?? 3)],
+      ['Início da missão', formatRunSummaryClock(buff.mission_started_at)],
+      ['Fim da missão', formatRunSummaryClock(buff.mission_ended_at)]
+    ];
+    ui.runResultStats.replaceChildren();
+    stats.forEach(([label, value]) => {
+      const item = document.createElement('div'); item.className = 'starfall-daily-summary-stat';
+      const name = document.createElement('span'); name.textContent = label;
+      const resultText = document.createElement('strong'); resultText.textContent = value;
+      item.append(name, resultText); ui.runResultStats.append(item);
+    });
+    ui.runResultModal.hidden = false;
+    syncAudioVisibility();
+    ui.runResultModal.querySelector('[data-close-run-result]')?.focus();
+  }
+  function closeRunSummary() {
+    if (!ui.runResultModal) return;
+    ui.runResultModal.hidden = true;
+    if (state.mode === 'gameover') {
+      setMode('intro');
+      if (ui.title) ui.title.textContent = 'CV STARFALL';
+      if (ui.copy) ui.copy.textContent = 'Escolha sua nave e prepare-se para a missão.';
+      if (ui.status) ui.status.textContent = 'Pronto para a missão.';
+      if (ui.runSummary) { ui.runSummary.hidden = true; ui.runSummary.replaceChildren(); }
+    }
+    syncAudioVisibility();
+    ui.start?.focus({ preventScroll:true });
+  }
+  function replayRunSummary() {
+    if (ui.runResultModal) ui.runResultModal.hidden = true;
+    syncAudioVisibility();
+    beginMissionFlow();
+  }
   function closeDailySummary() {
     if (!ui.dailySummaryModal) return;
     ui.dailySummaryModal.hidden = true;
@@ -1206,7 +1434,6 @@
       setMode('intro');
       ui.title.textContent = 'O céu está caindo.';
       ui.copy.textContent = 'Desvie dos meteoros, destrua os drones e sobreviva. A cada onda, escolha uma melhoria para sua nave.';
-      ui.start.textContent = '▶ INICIAR MISSÃO';
       ui.status.textContent = 'Pronto para a missão.';
     }
     ui.dailyStart?.focus();
@@ -1243,6 +1470,23 @@
     return definition.metric === 'abilityShips' ? (Array.isArray(value) ? value.length : 0) : Math.max(0, Number(value) || 0);
   }
   function achievementTarget(definition) { return definition.id === 'ability-collector' ? abilityShipsTarget() : definition.target; }
+  const achievementIconNames = Object.freeze({
+    'first-flight': 'rocket',
+    'guardian-hunter': 'invader',
+    'clean-orbit': 'shield',
+    'daily-pilot': 'planet',
+    'planet-hopper': 'planet',
+    'star-legend': 'comet',
+    'ability-collector': 'shield'
+  });
+  const achievementIconSvgs = Object.freeze({
+    rocket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 2 5 6 5 10l-2 3H9l-2-3c0-4 2-8 5-10Z" fill="#e8f1ff" stroke="#14308a" stroke-width="1.2"/><circle cx="12" cy="9.5" r="2" fill="#2f8cff" stroke="#14308a"/><path d="M7 12 4 16l4-1M17 12l3 4-4-1" fill="#ff5a6e" stroke="#14308a" stroke-width="1"/><path d="M10 16c0 3 2 6 2 6s2-3 2-6" fill="#ffb347"/></svg>',
+    invader: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14v7h-2v3h-3v-2h-4v2H7v-3H5V8Zm2-3h2v3H7V5Zm8 0h2v3h-2V5ZM2 10h3v4H2v-4Zm17 0h3v4h-3v-4Z" fill="#9b5cff" stroke="#3a1a8a" stroke-width=".8"/><rect x="8" y="10" width="2.2" height="2.4" fill="#ffe34d"/><rect x="13.8" y="10" width="2.2" height="2.4" fill="#ffe34d"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5v6c0 5 3.2 8.4 7.5 10.5 4.3-2.1 7.5-5.5 7.5-10.5V5L12 2.5Z" fill="#2f8cff" stroke="#c9e4ff" stroke-width="1.3"/><path d="M12 2.5V21.5c-4.3-2.1-7.5-5.5-7.5-10.5V5L12 2.5Z" fill="#7cc4ff" opacity=".85"/></svg>',
+    planet: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10.5" ry="3.6" fill="none" stroke="#ffcf6b" stroke-width="1.5" transform="rotate(-20 12 12)"/><circle cx="12" cy="12" r="6" fill="#ff9d2e" stroke="#8a4200" stroke-width="1"/><path d="M7 11c3 1 7 0 10-2" stroke="#ffd18a" stroke-width="1.2" fill="none"/><path d="M3 15c6 2.5 14-1 18-6" stroke="#ffcf6b" stroke-width="1.5" fill="none"/></svg>',
+    comet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C12 4 6 10 4 20c6-3 14-8 16-17Z" fill="#2f9bff" stroke="#bfe3ff" stroke-width="1"/><path d="M20 3c-6 3-10 8-12 13" stroke="#e6f6ff" stroke-width="1.3" fill="none"/><path d="M5 5v3M3.5 6.5h3M19 15v3M17.5 16.5h3" stroke="#e6f6ff" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#cfd8e6" stroke-width="2.2"/><rect x="5" y="10" width="14" height="11" rx="1.5" fill="#f0a21c" stroke="#7a4400" stroke-width="1"/><circle cx="12" cy="14.5" r="1.6" fill="#3a2000"/><path d="M12 15v3" stroke="#3a2000" stroke-width="1.6"/></svg>'
+  });
   function reconcileAbilityCollectorAchievement() {
     const definition = starfallAchievements.find((item) => item.id === 'ability-collector');
     if (!definition || !state.achievementProgress) return;
@@ -1256,19 +1500,39 @@
     if (!state.achievementProgress) state.achievementProgress = readAchievementProgress();
     const unlockedCount = starfallAchievements.filter((item) => achievementValue(item) >= achievementTarget(item)).length;
     if (ui.achievementsCount) ui.achievementsCount.textContent = `${unlockedCount}/${starfallAchievements.length}`;
+    const unlockedLabel = $('[data-achievements-unlocked]');
+    const totalLabel = $('[data-achievements-total]');
+    const countLabel = $('[data-achievements-count-label]');
+    if (unlockedLabel) unlockedLabel.textContent = String(unlockedCount);
+    if (totalLabel) totalLabel.textContent = String(starfallAchievements.length);
+    if (countLabel) countLabel.setAttribute('aria-label', `${unlockedCount} de ${starfallAchievements.length} desbloqueadas`);
     if (!ui.achievementsList) return;
     ui.achievementsList.replaceChildren();
-    starfallAchievements.forEach((definition) => {
+    starfallAchievements.forEach((definition, index) => {
       const target = achievementTarget(definition);
       const value = Math.min(target, achievementValue(definition));
       const unlocked = value >= target;
-      const card = document.createElement('article'); card.className = 'starfall-achievement' + (unlocked ? ' is-unlocked' : '');
-      const icon = document.createElement('span'); icon.className = 'starfall-achievement-icon'; icon.setAttribute('aria-hidden', 'true'); icon.textContent = unlocked ? definition.icon : '🔒';
-      const body = document.createElement('span'); body.className = 'starfall-achievement-copy';
-      const title = document.createElement('strong'); title.textContent = definition.title;
-      const description = document.createElement('small'); description.textContent = definition.description;
-      const progress = document.createElement('span'); progress.className = 'starfall-achievement-progress'; progress.textContent = unlocked ? 'Conquista desbloqueada' : `${value}/${target} ${definition.unit}`;
-      body.append(title, description, progress); card.append(icon, body); ui.achievementsList.append(card);
+      const card = document.createElement('li');
+      card.className = `ach-card ${unlocked ? 'is-done' : 'is-locked'}${index === starfallAchievements.length - 1 && starfallAchievements.length % 2 === 1 ? ' is-wide' : ''}`;
+      const icon = document.createElement('span'); icon.className = 'ach-icon'; icon.setAttribute('aria-hidden', 'true');
+      const iconName = unlocked ? (achievementIconNames[definition.id] || 'comet') : 'lock';
+      icon.innerHTML = achievementIconSvgs[iconName];
+      const body = document.createElement('span'); body.className = 'ach-text';
+      const title = document.createElement('h3'); title.textContent = definition.title;
+      const description = document.createElement('p'); description.textContent = definition.description;
+      body.append(title, description);
+      if (unlocked) {
+        const status = document.createElement('span'); status.className = 'ach-status'; status.textContent = 'Conquista desbloqueada'; body.append(status);
+      } else {
+        const progress = document.createElement('span'); progress.className = 'ach-progress';
+        const amount = document.createElement('b'); amount.textContent = `${value}/${target}`;
+        progress.append(amount, document.createTextNode(` ${definition.unit}`));
+        const bar = document.createElement('span'); bar.className = 'ach-bar'; bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', `Progresso: ${definition.title}`); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(target)); bar.setAttribute('aria-valuenow', String(value));
+        const fill = document.createElement('i'); fill.style.width = `${target > 0 ? Math.min(100, Math.round(value / target * 100)) : 0}%`; bar.append(fill);
+        body.append(progress, bar);
+      }
+      card.append(icon, body); ui.achievementsList.append(card);
     });
   }
   function recordAchievementEvent(eventName, value) {
@@ -1296,8 +1560,8 @@
   function hasDeveloperPerks() { return isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun && state.adminNoCooldown; }
   function shipCooldownSummary(skin) {
     if (skin.id === 'training') return 'G Aríete · 4 placas · 5 Q + 3 E · sem recarga';
-    if (skin.id === 'mahoraga') return 'E: escudo 3s, −70% · adapta tipos diferentes por 5 ondas, até −55%';
-    if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 5 ondas +1 vida · recarga 45s';
+    if (skin.id === 'mahoraga') return 'E: redução 89% por 3s · adapta após 3 impactos · até 70% normal / 80% especial';
+    if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
     if (skin.id === 'saurion-primal') return 'E 40s · Q 40s · até 2 dinossauros diferentes por 22s';
@@ -1351,7 +1615,10 @@
   function validControlMode(mode) { return ['keys','touch','analog'].includes(mode); }
   function adaptControlMode(mode) { return detectedMobileDevice && mode === 'keys' ? 'analog' : validControlMode(mode) ? mode : defaultControlMode(); }
   function readControlMode() { try { const mode=localStorage.getItem(controlModeKey); return validControlMode(mode)?mode:defaultControlMode(); } catch { return defaultControlMode(); } }
-  function readPerformanceMode() { try { return localStorage.getItem(performanceModeKey) === 'light' ? 'light' : 'normal'; } catch { return 'normal'; } }
+  function readPerformanceMode() {
+    try { return localStorage.getItem(performanceModeKey) === 'light' ? 'light' : 'normal'; }
+    catch { return 'normal'; }
+  }
   function currentSkin() {
     if (state.megumiTransformed && ['megumi','prisma'].includes(state.megumiTransformSource)) return skins.find((skin) => skin.id === 'mahoraga');
     if (state.prismDispatchSkinId) {
@@ -1406,8 +1673,8 @@
   function prismCooldownDuration() {
     return Math.max(18, Math.min(state.abilityBaseCooldown || 28, 28 - state.prismCooldownBonus * 2));
   }
-  function saveBest() { try { localStorage.setItem(bestKey, String(state.best)); } catch { /* Recorde mantido nesta sessão. */ } }
-  function saveBestWave() { try { localStorage.setItem(bestWaveKey, String(state.bestCompletedWave)); } catch { /* Desbloqueios mantidos nesta sessão. */ } }
+  function saveBest() { try { localStorage.setItem(profileProgressStorageKey(bestKey), String(state.best)); } catch { /* Recorde mantido nesta sessão. */ } }
+  function saveBestWave() { try { localStorage.setItem(profileProgressStorageKey(bestWaveKey), String(state.bestCompletedWave)); } catch { /* Desbloqueios mantidos nesta sessão. */ } }
   function unlockedShipsAtWave(bestWave) {
     const result = new Set(['aurora']);
     skins.forEach((skin) => {
@@ -1433,10 +1700,12 @@
     renderSkinPicker(); updateEquippedShip(); updateHud();
   }
   async function persistAccountShipProgress() {
-    if (!accountShipProgressLoaded || !window.CV_GAMES_AUTH?.client) return;
+    const nicknameAtQueue = profileNickname();
+    if (nicknameAtQueue !== 'educvv' || !accountShipProgressLoaded || !window.CV_GAMES_AUTH?.client) return;
     accountShipWriteChain = accountShipWriteChain.then(async () => {
+      if (profileNickname() !== nicknameAtQueue) return;
       const session = await window.CV_GAMES_AUTH.getOwnerSession();
-      if (!session?.user?.id) return;
+      if (profileNickname() !== nicknameAtQueue || !session?.user?.id) return;
       accountUnlockedShipIds = new Set([...accountUnlockedShipIds, ...unlockedShipsAtWave(Math.max(readBestWave(), state.bestCompletedWave))]);
       if (hasSecretShipAccess(skins.find((skin) => skin.id === 'flamestorm'))) accountUnlockedShipIds.add('flamestorm');
       const unlockedCodes = [...accountUnlockedShipIds].filter((id) => {
@@ -1456,17 +1725,29 @@
     return accountShipWriteChain;
   }
   async function loadAccountShipProgress() {
+    const profileAtLoad = profileNickname();
+    const loadRevision = ++accountShipLoadRevision;
+    const isCurrentLoad = () => loadRevision === accountShipLoadRevision && profileAtLoad === profileNickname();
+    if (profileAtLoad !== 'educvv') {
+      accountUnlockedShipIds = new Set();
+      accountShipProgressLoaded = false;
+      prismaAccountAuthorized = false;
+      return;
+    }
+    const selectionRevisionAtLoad = shipSelectionRevision;
     const auth = window.CV_GAMES_AUTH;
     if (!auth?.client) { clearAccountShipProgress(); return; }
     let session;
     try { session = await auth.getOwnerSession(); } catch { session = null; }
+    if (!isCurrentLoad()) return;
     if (!session?.user?.id) { clearAccountShipProgress(); return; }
-    prismaAccountAuthorized = profileNickname() === 'educvv';
+    prismaAccountAuthorized = true;
     try {
       const { data, error } = await auth.client.from('starfall_profiles')
         .select('unlocked_ships,selected_ship,best_completed_wave')
         .eq('user_id', session.user.id).maybeSingle();
       if (error) throw error;
+      if (!isCurrentLoad()) return;
       const cloudIds = new Set((data?.unlocked_ships || []).map((code) => shipIdByCode[Number(code)]).filter((id) => {
         const ship = skins.find((skin) => skin.id === id);
         return ship && !ship.hiddenFromHangar && (!ship.ownerOnly || hasSecretShipAccess(ship)) && (!ship.profileRestricted || hasSecretShipAccess(ship));
@@ -1480,13 +1761,17 @@
       const rawCloudSelected = data ? shipIdByCode[Number(data.selected_ship)] : '';
       const cloudSelected = rawCloudSelected === 'mahoraga' ? 'megumi' : rawCloudSelected;
       const localSelected = state.selectedSkin;
-      state.selectedSkin = cloudSelected && (accountUnlockedShipIds.has(cloudSelected) || cloudSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')))
+      const localSelectionChangedDuringLoad = shipSelectionRevision !== selectionRevisionAtLoad
+        && (accountUnlockedShipIds.has(localSelected) || localSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')));
+      state.selectedSkin = localSelectionChangedDuringLoad ? localSelected
+        : cloudSelected && (accountUnlockedShipIds.has(cloudSelected) || cloudSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')))
         ? cloudSelected
         : accountUnlockedShipIds.has(localSelected) || localSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')) ? localSelected : 'aurora';
       try { localStorage.setItem('cv-games-cv-starfall-skin', state.selectedSkin); } catch { /* A escolha vale nesta sessão. */ }
       renderSkinPicker(); updateEquippedShip(); updateHud();
       await persistAccountShipProgress();
     } catch {
+      if (!isCurrentLoad()) return;
       accountUnlockedShipIds = new Set();
       accountShipProgressLoaded = false;
       state.bestCompletedWave = readBestWave();
@@ -1542,11 +1827,39 @@
       : skin.shape === 'prism' ? '<span class="starfall-equipped-icon starfall-prism-icon" aria-hidden="true">◇</span>'
       : skin.shape === 'megumi' ? '<span class="starfall-equipped-icon starfall-umbra-icon" aria-hidden="true"><img src="umbra-ship.png" alt=""></span>'
       : skin.shape === 'flamestorm' ? '<span class="starfall-equipped-icon starfall-flamestorm-icon" aria-hidden="true"><img src="flamestorm-icon.png" alt=""></span>'
-      : skin.shape === 'vulture' ? '<span class="starfall-equipped-icon starfall-vulture-icon" aria-hidden="true"><img src="vulture-ship.png" alt=""></span>'
+      : skin.shape === 'vulture' ? '<span class="starfall-equipped-icon starfall-vulture-icon" aria-hidden="true"><img src="vulture-hangar-selection.png" alt=""></span>'
       : skin.shape === 'mahoraga' ? '<span class="starfall-equipped-icon starfall-mahoraga-sprite" aria-hidden="true"><img src="mahoraga-ship.png" alt=""></span>'
       : skin.shape === 'reflector' ? '<span class="starfall-equipped-icon starfall-redshift-icon" aria-hidden="true">' + bastiaoShipSvg(skin.color,skin.accent) + '</span>'
       : '<svg class="starfall-equipped-icon' + (skin.shape === 'mahoraga' ? ' starfall-mahoraga-icon' : skin.shape === 'megumi' ? ' starfall-megumi-icon' : skin.shape === 'training' ? ' starfall-training-icon' : '') + '" viewBox="0 0 40 40" aria-hidden="true"><path d="' + silhouettes[skin.shape] + '" fill="' + skin.color + '" stroke="' + skin.accent + '" stroke-width="1.5"/><ellipse cx="20" cy="19" rx="3.3" ry="6" fill="#f1ffff"/><path d="M15 31 L20 38 L25 31" fill="' + skin.accent + '"/>' + (skin.shape === 'ring' ? '<ellipse cx="20" cy="21" rx="17" ry="8" fill="none" stroke="' + skin.accent + '" stroke-width="1.2"/>' : skin.shape === 'reflector' ? '<path d="M3 17 Q20 1 37 17" fill="none" stroke="' + skin.accent + '" stroke-width="2"/>' : skin.shape === 'mahoraga' ? '<circle cx="20" cy="5" r="5" fill="#2b343e" stroke="#e4c477" stroke-width="1.2"/><path d="M20 0V10M15 5H25M16.5 1.5L23.5 8.5M23.5 1.5L16.5 8.5" stroke="#f4ecdb" stroke-width=".9"/><circle cx="20" cy="5" r="1.5" fill="#e4c477"/>' : skin.shape === 'megumi' ? '<circle cx="20" cy="5" r="5" fill="#211a2f" stroke="#c4b2e8" stroke-width="1"/><path d="M20 0V10M15 5H25M16.5 1.5L23.5 8.5M23.5 1.5L16.5 8.5" stroke="#eee6ff" stroke-width=".7"/><circle cx="20" cy="5" r="1.5" fill="#c4b2e8"/>' : '') + '</svg>';
     ui.equippedShip.innerHTML = equippedIcon + '<span><strong>Nave equipada: ' + skin.name + '</strong><small>' + (skin.noAbilities ? 'Casco reforçado · ' : skin.ability + ' · ') + shipCooldownSummary(skin) + '</small></span>';
+    const showcaseFile = showcaseShipSpriteFiles[skin.id];
+    if (showcaseFile) {
+      const icon = ui.equippedShip.querySelector('.starfall-equipped-icon');
+      if (icon) {
+        const showcaseIcon = document.createElement('span');
+        showcaseIcon.className = 'starfall-equipped-icon starfall-showcase-equipped-icon';
+        showcaseIcon.setAttribute('aria-hidden', 'true');
+        const image = document.createElement('img');
+        image.className = 'starfall-showcase-ship-image'; image.src = showcaseFile; image.alt = '';
+        showcaseIcon.append(image);
+        icon.replaceWith(showcaseIcon);
+      }
+    }
+    const hubShipIcon = ui.equippedShip.querySelector('.starfall-equipped-icon');
+    if (ui.hubShipVisual) {
+      const previewIcon = hubShipIcon ? hubShipIcon.cloneNode(true) : document.createTextNode('✦');
+      if (skin.id === 'aurora') {
+        const previewImage = previewIcon.querySelector?.('img');
+        if (previewImage) previewImage.src = 'hub-aurora.png';
+      }
+      ui.hubShipVisual.replaceChildren(previewIcon);
+      ui.hubShipVisual.setAttribute('aria-label', 'Nave equipada: ' + skin.name);
+    }
+    const hubShipName = $('[data-hub-ship-name]');
+    if (hubShipName) hubShipName.textContent = skin.name.toUpperCase();
+    ui.panel?.style.setProperty('--hub-ship-accent', skin.color || '#45c8ff');
+    const hubPilotName = $('[data-hub-pilot-name]');
+    if (hubPilotName) hubPilotName.textContent = profileNickname() || 'Pronto para voar';
     updateEclipseSkipOption();
     updateAbilityButton();
     updateAuroraUltHud();
@@ -1578,6 +1891,7 @@
       eclipseSkipVideo: typeof saved?.eclipseSkipVideo === 'boolean' ? saved.eclipseSkipVideo : defaultNicknameSettings.eclipseSkipVideo,
       selectedShip: synchronizedShipId(saved?.selectedShip),
       unlockedSecretShips: synchronizedSpecialShipIds(saved?.unlockedSecretShips),
+      unlockedStoreShips: !isTestProfile(nickname) && Array.isArray(saved?.unlockedStoreShips) ? [...new Set(saved.unlockedStoreShips.filter((id) => storeRouletteShipIds.includes(id)))] : [],
       damageCounterPosition: normalizeDamageCounterPosition(saved?.damageCounterPosition),
       controlMode: validControlMode(saved?.controlMode) ? saved.controlMode : defaultControlMode(),
       performanceMode: ['normal','light'].includes(saved?.performanceMode) ? saved.performanceMode : 'normal',
@@ -1610,6 +1924,7 @@
         eclipseSkipVideo: state.eclipseSkipVideoEnabled,
         selectedShip: synchronizedShipId(state.selectedSkin),
         unlockedSecretShips: synchronizedSpecialShipIds([...secretShipUnlocks]),
+        unlockedStoreShips: isTestProfile(nickname) ? [] : [...readCampaignShipUnlocks(nickname)].filter((id) => storeRouletteShipIds.includes(id)),
         damageCounterPosition: normalizeDamageCounterPosition(state.damageCounterPosition),
         controlMode: state.savedControlMode,
         performanceMode: state.performanceMode,
@@ -1620,13 +1935,20 @@
       localStorage.setItem(profileSetupStorageKey(nickname), String(state.preferencesConfigured));
     } catch { /* As escolhas continuam valendo nesta sessão. */ }
   }
-  function applyNicknameShipSettings(nickname, selectedShip, unlockedShips) {
+  function applyNicknameShipSettings(nickname, selectedShip, unlockedShips, unlockedStoreShips = []) {
     const remoteUnlocks = synchronizedSpecialShipIds(unlockedShips);
     const mergedUnlocks = new Set([...secretShipUnlocks, ...remoteUnlocks]);
     if (mergedUnlocks.size !== secretShipUnlocks.size) {
       secretShipUnlocks = mergedUnlocks;
       saveSecretShipUnlocks(nickname);
     }
+    const storeUnlocks = new Set(readCampaignShipUnlocks(nickname));
+    if (!isTestProfile(nickname)) {
+      (Array.isArray(unlockedStoreShips) ? unlockedStoreShips : []).forEach((id) => {
+        if (storeRouletteShipIds.includes(id)) storeUnlocks.add(id);
+      });
+    }
+    saveCampaignShipUnlocks(storeUnlocks, nickname);
     const id = synchronizedShipId(selectedShip);
     const skin = skins.find((item) => item.id === id);
     if (!skin || !skinUnlocked(skin)) return;
@@ -1663,6 +1985,7 @@
     const selectedShip = synchronizedShipId(state.selectedSkin);
     if (selectedShip) payload.selected_ship = selectedShip;
     payload.unlocked_special_ships = synchronizedSpecialShipIds([...secretShipUnlocks]);
+    payload.unlocked_store_ships = isTestProfile(normalizedNickname) ? [] : [...readCampaignShipUnlocks(normalizedNickname)].filter((id) => storeRouletteShipIds.includes(id));
     writeNicknameSettingsLocally(nickname);
     if (!settingsNicknameIsAllowed(normalizedNickname) || !window.CV_GAMES_AUTH?.client) {
       updateSettingsSyncStatus('Preferências salvas neste aparelho.');
@@ -1672,11 +1995,18 @@
     settingsSyncChain = settingsSyncChain.then(async () => {
       const auth = window.CV_GAMES_AUTH;
       if (normalizedNickname === 'educvv' && !(await auth.getOwnerSession())?.user?.id) throw new Error('A conta educvv precisa estar conectada.');
+      if (normalizedNickname === 'poder' && !(await auth.getPowerSession())?.user?.id) throw new Error('A conta Poder precisa estar conectada.');
       let { error } = await auth.client.from('starfall_settings').upsert(payload, { onConflict:'nickname' });
+      if (error && isMissingStoreShipUnlocksColumn(error)) {
+        const withoutStoreUnlocks = { ...payload };
+        delete withoutStoreUnlocks.unlocked_store_ships;
+        ({ error } = await auth.client.from('starfall_settings').upsert(withoutStoreUnlocks, { onConflict:'nickname' }));
+      }
       if (error && isMissingShipSettingsColumns(error)) {
         const legacyPayload = { ...payload };
         delete legacyPayload.selected_ship;
         delete legacyPayload.unlocked_special_ships;
+        delete legacyPayload.unlocked_store_ships;
         ({ error } = await auth.client.from('starfall_settings').upsert(legacyPayload, { onConflict:'nickname' }));
       }
       if (error) throw error;
@@ -1698,7 +2028,7 @@
     state.controlMode = adaptControlMode(local.controlMode);
     state.performanceMode = local.performanceMode;
     state.preferencesConfigured = local.setupComplete;
-    applyNicknameShipSettings(nickname, local.selectedShip, local.unlockedSecretShips);
+    applyNicknameShipSettings(nickname, local.selectedShip, local.unlockedSecretShips, local.unlockedStoreShips);
     updateEclipseSkipOption(); updateAbilityButton(); updateControlUI(); updatePerformanceModeUI();
     const localParticleLimit = particleLimit();
     if (state.particles.length > localParticleLimit) state.particles.splice(0, state.particles.length - localParticleLimit);
@@ -1710,9 +2040,15 @@
     }
     try {
       if (normalizedNickname === 'educvv' && !(await window.CV_GAMES_AUTH.getOwnerSession())?.user?.id) return;
+      if (normalizedNickname === 'poder' && !(await window.CV_GAMES_AUTH.getPowerSession())?.user?.id) return;
       let { data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships')
+        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships')
         .eq('nickname', normalizedNickname).maybeSingle();
+      if (error && isMissingStoreShipUnlocksColumn(error)) {
+        ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships')
+          .eq('nickname', normalizedNickname).maybeSingle());
+      }
       if (error && isMissingShipSettingsColumns(error)) {
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
           .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete')
@@ -1721,7 +2057,7 @@
       if (error) throw error;
       if (profileNickname() !== normalizedNickname || settingsMutationRevision !== revision) return;
       if (!data) { saveNicknameSettings(); return; }
-      applyNicknameShipSettings(nickname, data.selected_ship, data.unlocked_special_ships);
+      applyNicknameShipSettings(nickname, data.selected_ship, data.unlocked_special_ships, data.unlocked_store_ships);
       state.damageCounterEnabled = Boolean(data.damage_counter_enabled);
       state.eclipseSkipVideoEnabled = Boolean(data.eclipse_skip_video);
       state.damageCounterPosition = normalizeDamageCounterPosition({ x:data.damage_counter_x, y:data.damage_counter_y });
@@ -1754,7 +2090,15 @@
     updateFerrumHud();
     document.body.dataset.cvStarfallState = mode;
     document.documentElement.classList.toggle('cv-game-active', ['playing', 'paused', 'upgrade', 'gameover'].includes(mode));
-    ui.overlay.hidden = !['intro', 'gameover', 'paused'].includes(mode);
+    const showGameHud = ['playing', 'upgrade'].includes(mode);
+    document.querySelectorAll('.starfall-hud, .starfall-controls, .starfall-status').forEach((element) => { element.hidden = !showGameHud; });
+    ui.overlay.hidden = !['intro', 'gameover'].includes(mode);
+    if (ui.pauseMenu) ui.pauseMenu.hidden = mode !== 'paused';
+    const audioDestination = ['intro', 'gameover'].includes(mode) ? ui.hubAudioSlot : ui.controls;
+    if (ui.audio && audioDestination && ui.audio.parentElement !== audioDestination) audioDestination.append(ui.audio);
+    if (ui.hubHome) ui.hubHome.hidden = mode === 'paused';
+    if (ui.hubPaused) ui.hubPaused.hidden = mode !== 'paused';
+    if (!['intro', 'gameover'].includes(mode)) document.querySelectorAll('[data-hub-rank-panel], [data-hub-store-panel]').forEach((panel) => { panel.hidden = true; });
     const menuActions = [ui.dailyStart, ui.dailyRecord, ui.overlay?.querySelector('[data-open-ships]'), ui.overlay?.querySelector('[data-open-achievements]')];
     menuActions.forEach((item) => { if (item) item.hidden = mode === 'paused'; });
     const menuExit = ui.overlay?.querySelector('[data-exit-from-menu]');
@@ -1929,7 +2273,7 @@
       ui.mahoragaReturn.hidden = !active;
       ui.mahoragaReturn.disabled = !active;
       ui.mahoragaReturn.setAttribute('aria-pressed', String(active));
-      ui.mahoragaReturn.setAttribute('aria-label', active ? 'Voltar para a nave normal antes do limite de cinco ondas · tecla G' : 'Voltar para a nave normal');
+      ui.mahoragaReturn.setAttribute('aria-label', active ? 'Voltar para a nave normal antes do limite de dez ondas · tecla G' : 'Voltar para a nave normal');
     }
   }
   function updateAbilityButton() {
@@ -1941,10 +2285,10 @@
       if (showMahoragaReadout) {
         const type = state.mahoragaLastType;
         const progress = type ? state.mahoragaProgress[type] || 0 : 0;
-        const adaptations = activeMahoragaAdaptations().map((adaptedType) => mahoragaAttackName(adaptedType) + ' −' + Math.round(mahoragaResistanceFor(adaptedType) * 100) + '% · O' + (state.mahoragaAdaptationWaves[adaptedType] + 4)).join(' | ');
+        const adaptations = activeMahoragaAdaptations().map((adaptedType) => mahoragaAttackName(adaptedType) + ' −' + Math.round(mahoragaResistanceFor(adaptedType) * 100) + '% · O' + (state.mahoragaAdaptationWaves[adaptedType] + mahoragaFormWaveLimit - 1)).join(' | ');
         const resistance = adaptations ? ' · ADAPTADO: ' + adaptations : '';
-        const shield = state.mahoragaParryWindow > 0 ? ' · ESCUDO −70% ' + Math.ceil(state.mahoragaParryWindow) + 's' : '';
-        const progressCopy = type ? ' · ' + mahoragaAttackName(type) + ' ' + progress + '/5' : '';
+        const shield = state.mahoragaParryWindow > 0 ? ' · ESCUDO −89% ' + Math.ceil(state.mahoragaParryWindow) + 's' : '';
+        const progressCopy = type ? ' · ' + mahoragaAttackName(type) + ' ' + progress + '/3' : '';
         const wheel = state.mahoragaWheelReady ? 'RODA COMPLETA · PRÓXIMO E ESPECIAL' : 'RODA ' + state.mahoragaWheelSegments + '/8';
         const duplicateBuff = state.mahoragaDuplicateBuffTime > 0 ? ' · DANO +' + Math.round(state.mahoragaDuplicateBuffBonus * 100) + '% ' + Math.ceil(state.mahoragaDuplicateBuffTime) + 's' : '';
         const copy = wheel + progressCopy + resistance + shield + duplicateBuff;
@@ -2051,7 +2395,7 @@
       } else {
       ui.ability.textContent = isMegumi ? megumiE.icon : isVulture ? '⌖' : '✦';
       }
-       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: escudo por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos, reduz 70% do dano' : ready ? 'Ativar Adaptação Divina · escudo de 3 segundos e redução de 70% do dano · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' ativo · ' + Math.ceil(saurionESummon.life) + 's' : ready ? 'Escolher dinossauro para o espaço E · recarga própria de 40s' : 'Chamado Primal recarrega em ' + Math.ceil(state.saurionSummonCooldownE) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
+       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' ativo · ' + Math.ceil(saurionESummon.life) + 's' : ready ? 'Escolher dinossauro para o espaço E · recarga própria de 40s' : 'Chamado Primal recarrega em ' + Math.ceil(state.saurionSummonCooldownE) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
       const eCountdown = isAurora && auroraRepulseWindow
         ? '↯'
         : isMegumi
@@ -2070,7 +2414,7 @@
         ui.abilityCooldown.hidden = !eCountdown;
       }
       ui.ability.classList.toggle('is-counting', Boolean(eCountdown));
-      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Escudo de 3s, −70% dano; adapta tipos diferentes por cinco ondas até 55%, com reforço temporário ao repetir uma adaptação. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E escolhe uma criatura e tem recarga independente de 40s; ela pode ficar em campo junto de outra espécie invocada pelo Q. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
+      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E escolhe uma criatura e tem recarga independente de 40s; ela pode ficar em campo junto de outra espécie invocada pelo Q. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
       if (isAurora && auroraRepulseWindow) {
         ui.ability.title = 'E duplo · toque novamente agora para empurrar inimigos e redirecionar tiros; sem dano direto.';
         ui.ability.setAttribute('aria-label', 'E duplo disponível · empurrar inimigos e redirecionar tiros por até ' + Math.ceil((AURORA_E_DOUBLE_TAP_MS - (performance.now() - state.auroraEFirstTapAt)) / 1000 * 10) / 10 + ' segundos');
@@ -2163,7 +2507,7 @@
         : isPrimalSaurion ? 'Escolher dinossauro para o espaço Q · recarga própria de 40s; pode coexistir com uma espécie diferente no E'
         : isMegumi && state.megumiSummonPhase === 'cinematic' ? 'Ritual do Guardião em andamento'
         : isMegumi && !qReady ? 'Ritual do Guardião recarregando: ' + Math.ceil(qCooldown) + ' segundos'
-        : isMegumi ? 'Invocar o Guardião · tecla Q · cutscene e transformação por 5 ondas com uma vida extra · recarga de 45s depois que ela termina'
+        : isMegumi ? 'Invocar o Guardião · tecla Q · cutscene e transformação por 10 ondas com uma vida extra · recarga de 45s depois que ela termina'
         : qActive && isAurora ? 'Elo Estelar ativo por mais ' + Math.ceil(state.auroraLink.life) + ' segundos · até ' + auroraLinkTargets + ' alvos · cada vida perdida causa 2 de dano aos alvos vinculados'
         : qActive && isAegis ? 'Órbitas Sentinelas protegem a nave por mais ' + Math.ceil(state.aegisOrbit.life) + ' segundos · ' + aegisOrbitRemaining + ' fragmentos restantes'
         : qActive && isEclipse ? 'Paradoxo Absoluto ativo por mais ' + Math.ceil(state.eclipseParadox.life) + ' segundos · campo continua ativo · E reforça os cortes por 3 segundos'
@@ -2181,7 +2525,7 @@
        ui.eclipseQ.title = isVulture ? vultureCollapsePhase ? 'Colapso final: inimigos são puxados e suprimidos durante 6s; Q retorna após a explosão' : vulturePowerPhase ? 'Forma Ascendente por 10s: Q usa carga equivalente a 8 sucatas e recarrega em 2s · E também fica ampliado · depois há o campo final de 6s' : vultureComboReady ? 'Q novamente em até ' + (VULTURE_Q_DOUBLE_TAP_MS / 1000).toFixed(2).replace('.', ',') + 's: o míssil soma a energia do primeiro Q e consome toda a sucata atual' : state.vultureScrap >= 8 ? 'Q dispara o míssil carregado: consome 8 sucatas e soma energia acumulada · segure Q absorve 3 sucatas e recupera 1 escudo · G: forma ativa 10s + campo final 6s · sobrecarga em ' + Math.ceil(state.vultureOverloadCountdown) + 's' : 'Q dispara o míssil com energia acumulada · toque Q duas vezes em até 0,75s para consumir a sucata disponível e somar 2,5 de dano por peça (até +20) · segure Q por meio segundo absorve 3 sucatas e recupera 1 escudo · recarga ' + vulturePulseCooldownDuration() + 's'
         : isSaurion ? 'Investida do Tigre · Q · três cargas; projéteis de energia em forma de tigre perseguem e atingem inimigos · recarga de ' + dinoStampedeCooldownDuration() + 's por carga'
          : isPrimalSaurion ? 'Arsenal Jurássico · Q · escolha um dinossauro; pode coexistir com uma espécie diferente invocada pelo E · recarga própria 40s'
-        : isMegumi ? 'Ritual do Guardião · Q · cutscene de invocação · forma Mahoraga por cinco ondas com uma vida extra · recarga de 45s depois que termina'
+        : isMegumi ? 'Ritual do Guardião · Q · cutscene de invocação · forma Mahoraga por dez ondas com uma vida extra · recarga de 45s depois que termina'
         : isFlameStorm ? 'Vórtice Carmesim · Q · invulnerabilidade, atração, absorção de tiros e supressão de chefes por 5s · recarga de ' + flameStormVortexCooldownDuration() + 's'
         : isMahoraga ? 'Espada da Exterminação · Q · onda de corte atravessa a tela e destrói tiros no trajeto · até oito alvos, 20 de dano no primeiro e 10 nos seguintes; chefes recebem 72% do dano · marca aumenta o próximo golpe em 10% · recarga ' + mahoragaSlashCooldownDuration() + 's'
         : isAurora ? 'Elo Estelar · Q · pulsos a cada 0,78s · até ' + auroraLinkTargets + ' alvos · cada vida perdida pela nave causa 2 de dano aos alvos conectados · dano do pulso ' + auroraLinkDamage.toFixed(1).replace('.', ',') + ' · duração ' + auroraLinkTime + 's · recarga ' + auroraLinkCooldown + 's'
@@ -2330,7 +2674,7 @@
   function closeSecretShipUnlock() {
     if (ui.secretUnlockDialog?.open) ui.secretUnlockDialog.close();
     pendingSecretShipId = null;
-    if (ui.shipModal && !ui.shipModal.hidden) ui.skinPicker?.querySelector('.starfall-skin-card.is-secret')?.focus();
+    if (ui.shipModal && !ui.shipModal.hidden) (ui.skinPicker?.querySelector('[data-ship-access]') || ui.skinPicker?.querySelector('.ss-equip'))?.focus();
   }
   async function submitSecretShipUnlock(event) {
     event.preventDefault();
@@ -2343,6 +2687,7 @@
   }
   function openShipDetails(skin) {
     if (!ui.shipDetailsDialog || !ui.shipDetailsList) return;
+    renderShipArt(ui.shipDetailsArt, skin);
     if (ui.saurionDinosOpen) {
       ui.saurionDinosOpen.hidden = skin.id !== 'saurion-primal';
       ui.saurionDinosOpen.setAttribute('aria-expanded', 'false');
@@ -2350,7 +2695,7 @@
     if (ui.saurionDinoCatalog) ui.saurionDinoCatalog.hidden = true;
     if (ui.saurionDinoInfo) ui.saurionDinoInfo.hidden = true;
     if (skin.noAbilities) {
-      ui.shipDetailsKicker.textContent = 'NAVE DE TREINO · DOSSIÊ DO CASCO';
+      ui.shipDetailsKicker.textContent = 'COMUM'; ui.shipDetailsKicker.className = 'ss-rarity r-common';
       ui.shipDetailsTitle.textContent = skin.name;
       ui.shipDetailsSummary.textContent = 'Forma do Aríete no G · 5 investidas Q · 3 usos E · habilidades sem recarga por tempo.';
       ui.shipDetailsList.replaceChildren();
@@ -2375,7 +2720,7 @@
       else ui.shipDetailsDialog.setAttribute('open', '');
       return;
     }
-    ui.shipDetailsKicker.textContent = skin.secret ? 'NAVE SECRETA · DOSSIÊ DE HABILIDADES' : 'DOSSIÊ DE HABILIDADES';
+    ui.shipDetailsKicker.textContent = shipRarity(skin)[0]; ui.shipDetailsKicker.className = 'ss-rarity ' + shipRarity(skin)[1];
     ui.shipDetailsTitle.textContent = skin.name;
     ui.shipDetailsSummary.textContent = skin.id === 'vulture'
       ? 'E: Dobra Espacial · Q: Míssil Gravitacional e absorção · G: Devoradora de Estrelas'
@@ -2446,103 +2791,236 @@
       ui.saurionDinoList.append(button);
     }
   }
+  let shipPreviewId = '';
+  let shipPreviewDirection = 'next';
+  function getHangarShips() {
+    return [...skins].filter((skin) => !skin.hiddenFromHangar && (!skin.profileRestricted || skinUnlocked(skin)))
+      .sort((a, b) => Number(Boolean(a.ownerOnly)) - Number(Boolean(b.ownerOnly)));
+  }
+  function shipRarity(skin) {
+    if (skin.secret || skin.profileRestricted || skin.ownerOnly) return ['LENDÁRIA', 'r-legend'];
+    if (skin.unlockWave >= 30) return ['ÉPICA', 'r-epic'];
+    if (skin.unlockWave) return ['RARA', 'r-rare'];
+    return ['COMUM', 'r-common'];
+  }
+  function buildShipArt(skin, options = {}) {
+    const art = document.createElement('span');
+    art.className = 'ss-ship';
+    if (options.locked) art.classList.add('is-locked');
+    if (skin.id === 'prisma') {
+      art.classList.add('ss-ship-glyph');
+      art.textContent = options.concealed ? '?' : '◇';
+      return art;
+    }
+    const sources = {
+      aurora: 'aurora-hangar-selection.png', training: 'ferrum-ship.png', saurion: 'tigrum-q-roar.png',
+      'saurion-primal': 'saurion-frame-1.png', eclipse: 'eclipse-ship.png', megumi: 'umbra-ship.png',
+      flamestorm: 'flamestorm-icon.png', vulture: 'vulture-hangar-selection.png', mahoraga: 'mahoraga-ship.png',
+      ...showcaseShipSpriteFiles
+    };
+    const source = sources[skin.id];
+    if (source) {
+      const image = document.createElement('img');
+      image.src = source; image.alt = ''; image.draggable = false; image.decoding = 'async';
+      if (showcaseShipSpriteFiles[skin.id]) image.classList.add('starfall-showcase-ship-image');
+      if (skin.id === 'aegis') image.classList.add('starfall-aegis-selection-image');
+      if (skin.id === 'saurion') image.classList.add('starfall-saurion-selection-image');
+      if (skin.id === 'flamestorm') image.classList.add('starfall-flamestorm-selection-image');
+      if (skin.id === 'vulture') image.classList.add('starfall-vulture-selection-image');
+      if (skin.id === 'aurora') image.classList.add('starfall-aurora-selection-image');
+      if (skin.id === 'training') art.classList.add('starfall-ferrum-selection');
+      art.append(image);
+    } else if (skin.shape === 'reflector') {
+      art.classList.add('ss-ship-generated');
+      art.innerHTML = bastiaoShipSvg(skin.color, skin.accent);
+    } else {
+      art.classList.add('ss-ship-generated');
+      art.innerHTML = hangarShipSvg(skin);
+    }
+    return art;
+  }
+  function renderShipArt(target, skin) {
+    if (target && skin) target.replaceChildren(buildShipArt(skin));
+  }
+  function shipStats(skin) {
+    const training = skin.id === 'training';
+    return [
+      { name:'VIDA', value:'3', level:10, color:'#ff5d7a' },
+      { name:'VELOCIDADE', value:training ? '234' : '260', level:training ? 9 : 10, color:'#4fe0ff' },
+      { name:'DANO', value:'1', level:10, color:'#ffb02e' },
+      { name:'DEFESA', value:training ? '50%' : '0%', level:training ? 5 : 0, color:'#6fa8ff' }
+    ];
+  }
+  function renderShipStats(target, skin) {
+    const panel = document.createElement('aside');
+    panel.className = 'ss-stats';
+    panel.setAttribute('aria-label', 'Atributos iniciais da nave');
+    const title = document.createElement('h4'); title.textContent = 'ATRIBUTOS INICIAIS'; panel.append(title);
+    for (const stat of shipStats(skin)) {
+      const row = document.createElement('div'); row.className = 'ss-stat'; row.style.setProperty('--c', stat.color);
+      const top = document.createElement('div'); top.className = 'ss-stat-top';
+      const icon = document.createElement('span'); icon.className = 'ss-stat-icon'; icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = stat.name === 'VIDA' ? '♥' : stat.name === 'VELOCIDADE' ? '➤' : stat.name === 'DANO' ? '✦' : '⬡';
+      const label = document.createElement('span'); label.textContent = stat.name;
+      const value = document.createElement('b'); value.textContent = stat.value; top.append(icon, label, value);
+      const segments = document.createElement('div'); segments.className = 'ss-seg';
+      segments.setAttribute('role', 'img'); segments.setAttribute('aria-label', stat.name + ': ' + stat.value);
+      for (let index = 0; index < 10; index += 1) {
+        const segment = document.createElement('i'); if (index < stat.level) segment.classList.add('on'); segments.append(segment);
+      }
+      row.append(top, segments); panel.append(row);
+    }
+    const note = document.createElement('p');
+    note.className = 'ss-stat-note';
+    note.textContent = 'Valores iniciais da missão: 3 vidas, velocidade 260 e dano 1. Ferrum tem velocidade 234 e recebe 50% menos dano.';
+    panel.append(note); target.append(panel);
+  }
+  function equipHangarShip(skin) {
+    if (!skin) return;
+    if (['playing', 'upgrade'].includes(state.mode)) {
+      toast('Volte ao menu para trocar de nave.');
+      return;
+    }
+    if (!skinUnlocked(skin)) {
+      toast('Esta nave ainda está bloqueada para este perfil.');
+      renderSkinPicker();
+      return;
+    }
+    state.selectedSkin = skin.id;
+    shipSelectionRevision += 1;
+    try { localStorage.setItem('cv-games-cv-starfall-skin', skin.id); } catch { /* A escolha vale para esta sessão. */ }
+    saveNicknameSettings(); updateEquippedShip(); updateControlUI(); persistAccountShipProgress();
+    ui.copy.textContent = skin.id === 'prisma'
+      ? 'Prisma Real equipada: nave especial de teste. As missões com ela não são enviadas ao Top 10; seus recordes continuam salvos neste aparelho.'
+      : skin.id === 'megumi' ? 'Umbra equipada: nave secreta elegível para o ranking do CV STARFALL.'
+      : skin.noAbilities ? 'Ferrum equipada · G libera 5 investidas Q e 3 usos E, sem recarga por tempo. Buffs podem ampliar a coleta, a cadência de tiro, a carga do G e o alcance do Q.'
+      : 'Cada nave tem habilidades especiais. Use E e Q para ativá-las; abra Naves e Habilidades para conhecer os poderes e melhorias.';
+    closeShips();
+    if (skin.id === 'prisma' && ui.prismRankNotice) {
+      const kicker = ui.prismRankNotice.querySelector('.starfall-kicker');
+      const icon = ui.prismRankNotice.querySelector('.starfall-prism-rank-notice-icon');
+      const heading = ui.prismRankNotice.querySelector('#prism-rank-notice-title');
+      const copy = ui.prismRankNotice.querySelector('#prism-rank-notice-copy');
+      if (kicker) kicker.textContent = 'PRISMA REAL · NAVE ESPECIAL';
+      if (icon) icon.textContent = '◇';
+      if (heading) heading.textContent = 'Esta nave não conta no Top 10';
+      if (copy) copy.textContent = 'Missões jogadas com a Prisma Real não são enviadas ao placar público. Seu resultado continua salvo localmente neste aparelho.';
+      ui.prismRankNotice.hidden = false; syncAudioVisibility();
+      ui.prismRankNotice.querySelector('[data-close-prism-rank-notice]')?.focus();
+    }
+  }
   function renderSkinPicker() {
     if (!ui.skinPicker) return;
+    const pickerSkins = getHangarShips();
+    if (!pickerSkins.length) return;
+    if (!pickerSkins.some((skin) => skin.id === shipPreviewId)) {
+      shipPreviewId = pickerSkins.some((skin) => skin.id === state.selectedSkin) ? state.selectedSkin : pickerSkins[0].id;
+    }
+    const selectedIndex = pickerSkins.findIndex((skin) => skin.id === shipPreviewId);
+    const skin = pickerSkins[selectedIndex];
+    const unlocked = skinUnlocked(skin);
+    const concealed = Boolean(skin.ownerOnly && !unlocked);
+    const [rarity, rarityClass] = shipRarity(skin);
     ui.skinPicker.replaceChildren();
-    const pickerSkins = [...skins].sort((a, b) => Number(Boolean(a.ownerOnly)) - Number(Boolean(b.ownerOnly)));
-    pickerSkins.forEach((skin) => {
-      if (skin.hiddenFromHangar) return;
-      if (skin.profileRestricted && !skinUnlocked(skin)) return;
-      const unlocked = skinUnlocked(skin);
-      const concealed = Boolean(skin.ownerOnly && !unlocked);
-      const card = document.createElement('article');
-      card.className = 'starfall-skin-card' + (skin.id === state.selectedSkin ? ' is-selected' : '') + (skin.secret ? ' is-secret' : '') + (!unlocked ? ' is-locked' : '');
-      card.style.setProperty('--skin-color', skin.color);
-      const select = document.createElement('button');
-      select.type = 'button';
-      select.className = 'starfall-skin-select';
-      select.setAttribute('aria-pressed', String(skin.id === state.selectedSkin));
-      select.setAttribute('aria-label', concealed ? 'Nave secreta indisponível' : unlocked ? (skin.id === state.selectedSkin ? 'Nave equipada: ' : 'Equipar nave ') + skin.name : skin.ownerOnly ? 'Abrir acesso restrito da nave ' + skin.name : skin.secret ? 'Nave especial bloqueada; use o botão Desbloquear para ' + skin.name : skin.name + ' · desbloqueia na onda ' + skin.unlockWave);
-      select.disabled = !unlocked && !skin.ownerOnly;
-      const icon = document.createElement('span');
-      const usesHangarHull = ['classic','training','shield','ring','wing','blade'].includes(skin.shape);
-      icon.className = 'starfall-skin-icon' + (concealed ? ' starfall-prism-icon is-concealed' : skin.shape === 'eclipse' ? ' starfall-eclipse-sprite' : skin.id === 'aurora' ? ' starfall-aurora-icon' : skin.shape === 'saurion-primal' ? ' starfall-saurion-icon' : skin.shape === 'dino' ? ' starfall-dino-icon starfall-dino-image-wrap' : skin.shape === 'prism' ? ' starfall-prism-icon' : skin.shape === 'training' ? ' starfall-training-icon' : skin.shape === 'mahoraga' ? ' starfall-mahoraga-icon' : skin.shape === 'megumi' ? ' starfall-umbra-icon' : skin.shape === 'reflector' ? ' starfall-redshift-icon' : '') + (usesHangarHull ? ' starfall-hangar-hull-icon' : '');
-      icon.setAttribute('aria-hidden', 'true');
-      if (concealed) icon.textContent = '?';
-      else if (skin.id === 'aurora') { const image = document.createElement('img'); image.src = 'aurora-ship.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'saurion-primal') { const image = document.createElement('img'); image.src = 'saurion-frame-1.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'vulture') { icon.classList.add('starfall-vulture-icon'); const image = document.createElement('img'); image.src = 'vulture-ship.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'dino') { icon.classList.add('starfall-tigrum-icon'); const image = document.createElement('img'); image.src = 'tigrum-q-roar.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'megumi') { const image = document.createElement('img'); image.src = 'umbra-ship.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'flamestorm') { icon.classList.add('starfall-flamestorm-icon'); const image = document.createElement('img'); image.src = 'flamestorm-icon.png'; image.alt = ''; icon.append(image); }
-      else if (skin.shape === 'mahoraga') icon.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 22L31 26L38 30L34 35L30 33L29 40L26 39L24 47L22 39L19 40L18 33L14 35L10 30L17 26Z" fill="#c9d0cf" stroke="#39434c" stroke-width="1.8" stroke-linejoin="round"/><circle cx="24" cy="12" r="9.5" fill="#29333d" stroke="#e4c477" stroke-width="1.8"/><circle cx="24" cy="12" r="6.2" fill="none" stroke="#eee7d8" stroke-width="1"/><path d="M24 4V20M16 12H32M18.4 6.4L29.6 17.6M29.6 6.4L18.4 17.6" fill="none" stroke="#f2ebdc" stroke-width="1.3" stroke-linecap="round"/><g fill="#e4c477" stroke="#f7efdc" stroke-width=".7"><circle cx="24" cy="1.5" r="1.7"/><circle cx="31.4" cy="4.6" r="1.7"/><circle cx="34.5" cy="12" r="1.7"/><circle cx="31.4" cy="19.4" r="1.7"/><circle cx="24" cy="22.5" r="1.7"/><circle cx="16.6" cy="19.4" r="1.7"/><circle cx="13.5" cy="12" r="1.7"/><circle cx="16.6" cy="4.6" r="1.7"/></g></svg>';
-      else if (skin.shape === 'reflector') icon.innerHTML = bastiaoShipSvg(skin.color,skin.accent);
-      else if (usesHangarHull) icon.innerHTML = hangarShipSvg(skin);
-      else if (skin.shape !== 'eclipse') icon.textContent = skin.shape === 'reflector' ? '◈' : skin.shape === 'prism' ? '◇' : skin.shape === 'training' ? '⬢' : skin.shape === 'mahoraga' ? '☸' : skin.shape === 'megumi' ? '影' : '✦';
-      const name = document.createElement('strong'); name.textContent = concealed ? 'NAVE DESCONHECIDA' : skin.name;
-      const primary = document.createElement('span'); primary.className = 'starfall-skin-skill' + (skin.noAbilities ? ' starfall-skin-training-note' : '');
-       if (skin.noAbilities) primary.textContent = 'G · Forma Aríete · Q 5 cargas · E 3 cargas';
-      else primary.innerHTML = '<kbd>E</kbd><span>' + (concealed ? 'SINAL SELADO' : skin.ability) + '</span>';
-      const secondary = skin.noAbilities ? null : document.createElement('span');
-      if (secondary) { secondary.className = 'starfall-skin-skill'; secondary.innerHTML = '<kbd>Q</kbd><span>' + (concealed ? 'SINAL SELADO' : secondaryAbilityNames[skin.id]) + '</span>'; }
-      const status = document.createElement('small');
-      status.className = 'starfall-skin-status';
-      status.textContent = concealed ? 'ACESSO RESTRITO' : unlocked ? skin.id === state.selectedSkin ? skin.id === 'prisma' ? 'EQUIPADA · FORA DO TOP 10' : 'EQUIPADA' : 'EQUIPAR' : skin.secret ? skin.id === 'prisma' ? 'NAVE ESPECIAL · RESTRITA' : 'NAVE ESPECIAL' : 'DESBLOQUEIA NA ONDA ' + skin.unlockWave;
-      select.append(icon, name, primary);
-      if (secondary) select.append(secondary);
-      select.append(status);
-      select.addEventListener('click', () => {
-        if (skin.ownerOnly && !skinUnlocked(skin)) { openSecretShipUnlock(skin.id); return; }
-        if (skin.secret && !skinUnlocked(skin)) return;
-        if (!skinUnlocked(skin) || state.mode === 'playing' || state.mode === 'upgrade') return;
-        state.selectedSkin = skin.id;
-        try { localStorage.setItem('cv-games-cv-starfall-skin', skin.id); } catch { /* A escolha vale para esta sessão. */ }
-        saveNicknameSettings();
-        renderSkinPicker();
-        updateEquippedShip();
-        updateControlUI();
-        persistAccountShipProgress();
-        ui.copy.textContent = skin.id === 'prisma'
-          ? 'Prisma Real equipada: nave especial de teste. As missões com ela não são enviadas ao Top 10; seus recordes continuam salvos neste aparelho.'
-          : skin.id === 'megumi' ? 'Umbra equipada: nave secreta elegível para o ranking do CV STARFALL.'
-          : skin.noAbilities ? 'Ferrum equipada · G libera 5 investidas Q e 3 usos E, sem recarga por tempo. Buffs podem ampliar a coleta, a cadência de tiro, a carga do G e o alcance do Q.'
-            : 'Cada nave tem habilidades especiais. Use E e Q para ativá-las; abra Naves e Habilidades e selecione Ver detalhes para conhecer cada poder.';
-        closeShips();
-        if (skin.id === 'prisma' && ui.prismRankNotice) {
-          const kicker = ui.prismRankNotice.querySelector('.starfall-kicker');
-          const icon = ui.prismRankNotice.querySelector('.starfall-prism-rank-notice-icon');
-          const heading = ui.prismRankNotice.querySelector('#prism-rank-notice-title');
-          const copy = ui.prismRankNotice.querySelector('#prism-rank-notice-copy');
-          if (kicker) kicker.textContent = 'PRISMA REAL · NAVE ESPECIAL';
-          if (icon) icon.textContent = '◇';
-          if (heading) heading.textContent = 'Esta nave não conta no Top 10';
-          if (copy) copy.textContent = 'Missões jogadas com a Prisma Real não são enviadas ao placar público. Seu resultado continua salvo localmente neste aparelho.';
-          ui.prismRankNotice.hidden = false;
-          syncAudioVisibility();
-          ui.prismRankNotice.querySelector('[data-close-prism-rank-notice]')?.focus();
-        }
-      });
-      let specialUnlock = null;
-      if (skin.secret && !skin.profileRestricted && !unlocked && skin.id !== 'prisma') {
-        specialUnlock = document.createElement('button');
-        specialUnlock.type = 'button';
-        specialUnlock.className = 'starfall-special-unlock';
-        specialUnlock.textContent = 'DESBLOQUEAR';
-        specialUnlock.setAttribute('aria-label', 'Desbloquear nave especial ' + skin.name + ' para este perfil');
-        specialUnlock.addEventListener('click', () => {
-          grantSecretShipUnlock(skin.id);
-          ui.status.textContent = skin.name + ' desbloqueada e salva no perfil.';
-        });
-      }
-      const details = document.createElement('button');
-      details.type = 'button'; details.className = 'starfall-skin-details-trigger'; details.textContent = concealed ? 'Arquivo selado' : 'Ver detalhes';
-      details.disabled = concealed;
-      details.setAttribute('aria-label', concealed ? 'Detalhes da nave secreta indisponíveis' : skin.noAbilities ? 'Ver detalhes da nave ' + skin.name : 'Ver detalhes das habilidades da nave ' + skin.name);
-      details.addEventListener('click', () => { if (!concealed) openShipDetails(skin); });
-      card.append(select, details);
-      if (specialUnlock) card.append(specialUnlock);
-      ui.skinPicker.append(card);
+
+    const center = document.createElement('section'); center.className = 'ss-center';
+    const titleRow = document.createElement('div'); titleRow.className = 'ss-title-row';
+    const name = document.createElement('h2'); name.className = 'ss-name';
+    name.textContent = concealed ? 'NAVE DESCONHECIDA' : skin.name.toUpperCase();
+    const rarityBadge = document.createElement('span'); rarityBadge.className = 'ss-rarity ' + rarityClass;
+    rarityBadge.textContent = concealed ? '???' : rarity;
+    const stateLabel = document.createElement('p'); stateLabel.className = 'ss-ship-state';
+    stateLabel.textContent = concealed ? 'ACESSO RESTRITO' : unlocked
+      ? skin.id === state.selectedSkin ? 'NAVE EQUIPADA' : 'DISPONÍVEL PARA EQUIPAR'
+      : skin.secret ? 'NAVE ESPECIAL' : 'DESBLOQUEIO DE CAMPANHA';
+    titleRow.append(rarityBadge, name, stateLabel);
+
+    const stage = document.createElement('div'); stage.className = 'ss-stage';
+    const previous = document.createElement('button'); previous.type = 'button'; previous.className = 'ss-arrow ss-arrow-l';
+    previous.textContent = 'ANTERIOR'; previous.setAttribute('aria-label', 'Mostrar nave anterior');
+    previous.disabled = pickerSkins.length <= 1;
+    previous.addEventListener('click', () => {
+      const previousIndex = (selectedIndex - 1 + pickerSkins.length) % pickerSkins.length;
+      shipPreviewId = pickerSkins[previousIndex].id; shipPreviewDirection = 'prev'; renderSkinPicker();
     });
+    const hologram = document.createElement('div'); hologram.className = 'ss-hologram';
+    hologram.setAttribute('role', 'img');
+    hologram.setAttribute('aria-label', concealed ? 'Nave desconhecida, acesso restrito' : 'Prévia da nave ' + skin.name);
+    const halo = document.createElement('div'); halo.className = 'ss-halo';
+    const ringA = document.createElement('div'); ringA.className = 'ss-ring ss-ring-a';
+    const ringB = document.createElement('div'); ringB.className = 'ss-ring ss-ring-b';
+    const beam = document.createElement('div'); beam.className = 'ss-beam';
+    const platform = document.createElement('div'); platform.className = 'ss-platform'; platform.setAttribute('aria-hidden', 'true');
+    platform.append(document.createElement('i'), document.createElement('i'));
+    const art = buildShipArt(skin, { locked: !unlocked, concealed });
+    art.classList.add(shipPreviewDirection === 'prev' ? 'in-prev' : 'in-next');
+    hologram.append(halo, ringA, ringB, beam, art, platform);
+    if (concealed) {
+      const lock = document.createElement('span'); lock.className = 'ss-lock'; lock.setAttribute('aria-hidden', 'true');
+      lock.innerHTML = '<svg viewBox="0 0 48 48" fill="none"><rect x="9" y="20" width="30" height="23" rx="4" fill="#d7e8ff" stroke="#15274c" stroke-width="3"/><path d="M15 20v-7a9 9 0 0 1 18 0v7" stroke="#d7e8ff" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="30" r="3" fill="#15274c"/><path d="M24 33v4" stroke="#15274c" stroke-width="2.5" stroke-linecap="round"/></svg>';
+      hologram.append(lock);
+    }
+    const next = document.createElement('button'); next.type = 'button'; next.className = 'ss-arrow ss-arrow-r';
+    next.textContent = 'PRÓXIMA'; next.setAttribute('aria-label', 'Mostrar próxima nave');
+    next.disabled = pickerSkins.length <= 1;
+    next.addEventListener('click', () => {
+      const nextIndex = (selectedIndex + 1) % pickerSkins.length;
+      shipPreviewId = pickerSkins[nextIndex].id; shipPreviewDirection = 'next'; renderSkinPicker();
+    });
+    stage.append(previous, hologram, next);
+
+    const dots = document.createElement('nav'); dots.className = 'ss-dots'; dots.setAttribute('aria-label', 'Escolher nave para pré-visualizar');
+    pickerSkins.forEach((item, index) => {
+      const dot = document.createElement('button'); dot.type = 'button';
+      dot.className = index === selectedIndex ? 'on' : '';
+      dot.setAttribute('aria-label', 'Pré-visualizar ' + (item.ownerOnly && !skinUnlocked(item) ? 'nave secreta' : item.name));
+      dot.setAttribute('aria-pressed', String(index === selectedIndex));
+      dot.addEventListener('click', () => {
+        shipPreviewId = item.id; shipPreviewDirection = index >= selectedIndex ? 'next' : 'prev'; renderSkinPicker();
+      });
+      dots.append(dot);
+    });
+
+    const actions = document.createElement('div'); actions.className = 'ss-actions';
+    const equip = document.createElement('button'); equip.type = 'button'; equip.className = 'ss-btn ss-equip';
+    if (concealed) {
+      equip.textContent = 'ACESSO RESTRITO'; equip.setAttribute('data-ship-access', '');
+      equip.setAttribute('aria-label', 'Abrir verificação de acesso para a nave secreta');
+      equip.addEventListener('click', () => openSecretShipUnlock(skin.id));
+    } else if (unlocked) {
+      if (skin.id === state.selectedSkin) {
+        equip.textContent = 'EQUIPADA'; equip.classList.add('is-equipped'); equip.disabled = true;
+      } else {
+        equip.textContent = 'EQUIPAR NAVE'; equip.addEventListener('click', () => equipHangarShip(skin));
+      }
+    } else {
+      equip.textContent = 'BLOQUEADA'; equip.classList.add('is-blocked'); equip.disabled = true;
+    }
+    actions.append(equip);
+    if (skin.secret && !skin.profileRestricted && !unlocked && skin.id !== 'prisma') {
+      const unlock = document.createElement('button'); unlock.type = 'button'; unlock.className = 'ss-btn ss-unlock';
+      unlock.textContent = 'DESBLOQUEAR'; unlock.setAttribute('aria-label', 'Desbloquear nave especial ' + skin.name + ' para este perfil');
+      unlock.addEventListener('click', () => {
+        grantSecretShipUnlock(skin.id);
+        if (ui.status) ui.status.textContent = skin.name + ' desbloqueada e salva no perfil.';
+      });
+      actions.append(unlock);
+    }
+    const details = document.createElement('button'); details.type = 'button'; details.className = 'ss-btn ss-details';
+    details.textContent = 'VER DETALHES'; details.disabled = concealed;
+    details.setAttribute('aria-label', concealed ? 'Detalhes da nave secreta indisponíveis' : 'Ver habilidades, melhorias e detalhes da nave ' + skin.name);
+    details.addEventListener('click', () => { if (!concealed) openShipDetails(skin); });
+    actions.append(details);
+
+    const hint = document.createElement('p'); hint.className = 'ss-hint'; hint.setAttribute('aria-live', 'polite');
+    hint.textContent = concealed ? 'Acesso disponível apenas para o perfil autorizado.'
+      : unlocked ? skin.id === state.selectedSkin ? 'Sua nave está pronta para a próxima missão.'
+      : 'Esta prévia não altera a nave equipada até você selecionar “Equipar nave”.'
+      : skin.secret ? 'Nave especial: use o botão de desbloqueio para adicionar ao hangar.'
+      : 'Desbloqueia ao alcançar a onda ' + skin.unlockWave + '.';
+    center.append(titleRow, stage, dots, actions, hint);
+    ui.skinPicker.append(center); renderShipStats(ui.skinPicker, skin);
+    shipPreviewDirection = 'next';
   }
   function makeStars() {
     const count = state.performanceMode === 'light' ? 34 : 100;
@@ -2588,7 +3066,7 @@
     if (ui.pause) ui.pause.disabled = false;
     if (ui.stop) ui.stop.disabled = false;
     if (ui.megumiCutscene) { ui.megumiCutscene.hidden = true; ui.megumiCutscene.setAttribute('aria-hidden', 'true'); }
-    state.score = 0; state.wave = 1; state.lives = 3; state.maxLives = 6; state.shields = 0; state.tempShields = 0; state.invulnerable = 1.4; state.elapsed = 0; state.missionStartedAt = Date.now(); state.waveStartedAt = state.missionStartedAt; state.waveEndedAt = 0; state.lastRepairUpgradeWave = 0; state.salvageHealsThisWave = 0; state.lastSalvageHealWave = 0;
+    state.score = 0; state.wave = 1; state.lives = 3; state.maxLives = 6; state.shields = 0; state.tempShields = 0; state.invulnerable = 1.4; state.elapsed = 0; state.missionStartedAt = Date.now(); state.missionEndedAt = 0; state.waveStartedAt = state.missionStartedAt; state.waveEndedAt = 0; state.lastRepairUpgradeWave = 0; state.salvageHealsThisWave = 0; state.lastSalvageHealWave = 0;
     state.shotCooldown = 0; state.automaticFireEnabled = true; state.waveGrace = .45; state.enemySpawn = .22; state.powerSpawn = 8; state.waveKills = 0; state.enemyDamageRemainders = {};
     state.enemiesRequired = 9; state.bossWave = false; state.bossSpawned = false; state.miniBossTimer = 0; state.miniBossSpawned = false;
     state.bullets = []; state.enemyBullets = []; state.enemies = []; state.particles = []; state.pickups = []; state.effects = [];
@@ -2598,7 +3076,8 @@
     state.upgrades = {}; state.abilityCooldown = 0; state.abilityBaseCooldown = skin.cooldown; state.abilityPower = 1; state.slowTime = 0; state.adminNoCooldown = isDeveloperProfile(); state.adminBuffsActive = false;
     state.flameStormQCooldown = 0; state.flameStormQIntangible = 0; state.flameStormDash = null;
     state.vultureQCooldown = 0; state.vultureCannonCharge = 0; state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0; state.vultureCloakTime = 0; state.vultureEvolutionTime = 0; state.vultureUltPowerTime = 0; state.vultureUltPhase = 'idle'; state.vultureUltPulseCooldown = 0; state.vultureAbsorbCooldown = 0; state.vultureFoldCharges = 3; state.vultureFoldRecharge = 0; state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false; state.vultureFoldRangeBonus = 0; state.vulturePulseRadiusBonus = 0; state.vulturePulseDamageBonus = 0; state.vultureScrap = 0; state.vultureOverloadCountdown = 0; state.vultureOverloadTime = 0; state.vultureVulnerableTime = 0; state.vultureVulnerableHitCooldown = 0;
-    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
+    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaSpecialAdaptations = {}; state.mahoragaMaxRevealShown = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
+    hideMahoragaMaxReveal();
     if (mahoragaAwakeningTimer) window.clearTimeout(mahoragaAwakeningTimer);
     if (ui.mahoragaAwakening) { ui.mahoragaAwakening.hidden = true; ui.mahoragaAwakening.classList.remove('is-visible'); }
     state.prismDispatchSkinId = ''; state.prismDispatchSlot = ''; state.prismQCooldown = 0; state.prismHorizonAnchor = null; state.prismHorizonWindowBonus = 0; state.prismHorizonDamageBonus = 0; state.prismCoreRangeBonus = 0; state.prismCoreDamageBonus = 0; state.prismCooldownBonus = 0;
@@ -2654,12 +3133,14 @@
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
     state.damageCounterPopups = []; state.damageCounterIdle = 0; state.shipEWasCooling = false; state.shipQWasCooling = false;
-    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
+    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaSpecialAdaptations = {}; state.mahoragaMaxRevealShown = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
     const validMahoragaTypes = new Set(Object.keys(mahoragaAttackNames));
     const restoreMahoragaMap = (source, maximum, allowFractions = false) => Object.fromEntries(Object.entries(source || {}).filter(([type, value]) => validMahoragaTypes.has(type) && Number.isFinite(Number(value)) && Number(value) > 0).map(([type, value]) => [type, allowFractions ? Math.max(0, Math.min(.999, Number(value))) : Math.min(maximum, Math.floor(Number(value)))]));
     state.mahoragaProgress = restoreMahoragaMap(checkpoint.mahoraga?.progress, 4);
     state.mahoragaAdaptationLevels = restoreMahoragaMap(checkpoint.mahoraga?.adaptationLevels, 3);
     state.mahoragaAdaptationWaves = restoreMahoragaMap(checkpoint.mahoraga?.adaptationWaves, Math.max(1, state.wave));
+    state.mahoragaSpecialAdaptations = Object.fromEntries(Object.entries(checkpoint.mahoraga?.specialAdaptations || {}).filter(([type, enabled]) => validMahoragaTypes.has(type) && enabled === true));
+    state.mahoragaMaxRevealShown = Object.fromEntries(Object.entries(checkpoint.mahoraga?.maxRevealShown || {}).filter(([type, shown]) => validMahoragaTypes.has(type) && shown === true));
     state.mahoragaDamageRemainders = restoreMahoragaMap(checkpoint.mahoraga?.damageRemainders, 1, true);
     state.mahoragaLastType = validMahoragaTypes.has(checkpoint.mahoraga?.lastType) ? checkpoint.mahoraga.lastType : '';
     state.mahoragaWheelSegments = Math.min(8, Math.max(0, Math.floor(Number(checkpoint.mahoraga?.wheelSegments) || 0)));
@@ -2667,8 +3148,8 @@
     state.mahoragaResistanceType = validMahoragaTypes.has(checkpoint.mahoraga?.resistanceType) ? checkpoint.mahoraga.resistanceType : '';
     state.mahoragaCycleStartWave = Math.max(1, Math.floor(Number(checkpoint.mahoraga?.cycleStartWave) || state.wave));
     Object.keys(state.mahoragaAdaptationLevels).forEach((type) => {
-      if (state.wave > (state.mahoragaAdaptationWaves[type] || 0) + 4) {
-        delete state.mahoragaAdaptationLevels[type]; delete state.mahoragaAdaptationWaves[type]; delete state.mahoragaDamageRemainders[type]; delete state.mahoragaProgress[type];
+      if (state.wave > (state.mahoragaAdaptationWaves[type] || 0) + mahoragaFormWaveLimit - 1) {
+        delete state.mahoragaAdaptationLevels[type]; delete state.mahoragaAdaptationWaves[type]; delete state.mahoragaSpecialAdaptations[type]; delete state.mahoragaMaxRevealShown[type]; delete state.mahoragaDamageRemainders[type]; delete state.mahoragaProgress[type];
       }
     });
     state.mahoragaDuplicateBuffTime = state.megumiTransformed ? clamp(Number(checkpoint.mahoraga?.duplicateBuffTime) || 0, 0, 10) : 0;
@@ -2702,6 +3183,7 @@
     refreshDeviceSizing();
     cancelAnimationFrame(state.raf);
     if (ui.dailySummaryModal) ui.dailySummaryModal.hidden = true;
+    if (ui.runResultModal) ui.runResultModal.hidden = true;
     syncAudioVisibility();
     state.championshipRun = Boolean(championshipRun && championshipAccessOpen());
     state.championshipBestWave = 0;
@@ -2750,12 +3232,15 @@
     if (state.mode === 'playing') {
       state.keys.clear(); state.pointer.active = false; releaseAnalog();
       setMode('paused'); ui.title.textContent = 'Missão pausada'; ui.copy.textContent = 'Respire fundo. Sua nave está segura por enquanto.';
-      ui.start.textContent = '▶ RETOMAR MISSÃO';
       const saved = saveMissionCheckpoint();
       ui.status.textContent = state.dailyChallenge ? 'Desafio pausado.' : saved ? 'Missão salva neste aparelho. Você pode retomá-la depois.' : 'Jogo pausado.';
       cancelAnimationFrame(state.raf);
+      syncAudioVisibility();
+      ui.pauseMenu?.querySelector('[data-pause-resume]')?.focus();
     } else if (state.mode === 'paused') {
       setMode('playing'); ui.status.textContent = 'Missão retomada.'; state.lastTime = performance.now(); state.raf = requestAnimationFrame(frame);
+      syncAudioVisibility();
+      ui.pause?.focus();
     }
   }
   function createRunRecord(wave = state.wave) {
@@ -2764,6 +3249,8 @@
       wave_started_at:new Date(state.waveStartedAt || Date.now()).toISOString(), wave_ended_at:new Date(state.waveEndedAt || Date.now()).toISOString(), updated_at:new Date().toISOString(),
       ship_id:state.selectedSkin, ship_name:(skins.find((skin) => skin.id === state.selectedSkin) || currentSkin()).name,
       buff_summary: {
+        mission_started_at:new Date(state.missionStartedAt || Date.now()).toISOString(),
+        mission_ended_at:new Date(state.missionEndedAt || Date.now()).toISOString(),
         dano:(state.player.damage * (1 + state.endlessDamage)).toFixed(2), velocidade:Math.round(Math.min(525, state.player.speed + state.endlessSpeed)),
         recarga:state.player.fireRate.toFixed(2) + 's', recarga_habilidade:state.abilityBaseCooldown.toFixed(1) + 's', disparos:state.player.spread + state.bonusShots,
         drones:state.drones, perfuracao:state.pierce, chance_critica:Math.round(state.critChance * 100) + '%',
@@ -2778,7 +3265,7 @@
   function finishGame() {
     if (state.mode === 'gameover') return;
     const championshipRun = state.championshipRun;
-    state.waveEndedAt = Date.now();
+    state.waveEndedAt = Date.now(); state.missionEndedAt = state.waveEndedAt;
     state.megumiTransformed = false; state.megumiFormWavesRemaining = 0; state.megumiTransformSource = ''; state.megumiSummonPhase = 'idle'; state.megumiCloakTime = 0; state.megumiRabbits = []; state.mahoragaAdaptationVisualTime = 0;
     ui.stage?.classList.remove('starfall-megumi-shadow-veil');
     if (ui.megumiFormTimer) ui.megumiFormTimer.hidden = true;
@@ -2795,14 +3282,10 @@
       ? `Desafio de ${formatChallengeDate(state.challengeDate)}: você chegou à onda ${state.wave}, marcou ${state.score} pontos e sobreviveu por ${formatTime(state.elapsed)}.`
       : championshipRun ? `Rodada do campeonato: você concluiu ${completedChampionshipWave} ondas, marcou ${state.score} pontos e sobreviveu por ${formatTime(state.elapsed)}.`
         : `Você chegou à onda ${state.wave}, marcou ${state.score} pontos e sobreviveu por ${formatTime(state.elapsed)}.`;
-    ui.start.textContent = '↻ TENTAR DE NOVO';
     ui.status.textContent = dailyRun ? 'Seu resultado diário foi guardado neste dispositivo.' : championshipRun ? 'A rodada foi encerrada; o resultado do campeonato foi atualizado.' : 'Nave perdida. Uma nova missão pode começar quando quiser.';
+    // O resumo pode mostrar a onda em andamento; o placar normal recebe snapshots apenas ao concluir uma onda em openUpgrade().
     const run = createRunRecord(championshipRun ? Math.max(1, state.championshipBestWave) : state.wave);
-    if (ui.runSummary) {
-      ui.runSummary.hidden = dailyRun;
-      if (dailyRun) ui.runSummary.replaceChildren();
-      else ui.runSummary.textContent = 'Resumo: onda ' + run.wave + ' · ' + formatTime(run.elapsed_seconds) + ' · ' + run.ship_name + ' · dano ' + run.buff_summary.dano + ' · velocidade ' + run.buff_summary.velocidade + ' · vida máxima ' + run.buff_summary.vida_maxima + ' · reparo ' + run.buff_summary.reparo_dest + ' · leque ' + run.buff_summary.disparos + ' · raio plasma ' + run.buff_summary.explosao + ' · dano a chefes ' + run.buff_summary.dano_chefe + (run.buff_summary.buraco_negro ? ' · buraco negro ' + run.buff_summary.buraco_negro + 'px' : '') + ' · melhorias ' + run.buff_summary.melhorias + ' · núcleo adaptativo ' + run.buff_summary.reforco_adaptativo + ' · impulso extra +' + run.buff_summary.impulso_extra;
-    }
+    if (ui.runSummary) { ui.runSummary.hidden = true; ui.runSummary.replaceChildren(); }
     if (dailyRun) {
       const result = saveDailyBest({ ...run, challenge_date: state.challengeDate });
       state.dailyBestScore = result.best?.score || state.dailyBestScore;
@@ -2811,14 +3294,17 @@
       updateDailyChallengeInfo();
       if (ui.rankStatus) ui.rankStatus.textContent = result.isRecord ? 'Novo recorde diário local!' : 'Desafio guardado neste dispositivo';
       showDailySummary(run, result);
-    } else if (championshipRun) {
+    } else {
+      showRunSummary(run, newRecord, championshipRun);
+    }
+    if (championshipRun) {
       if (state.championshipBestWave > 0 && run.ship_id !== 'prisma') queueChampionshipScore(run);
       if (ui.rankStatus) ui.rankStatus.textContent = state.championshipBestWave > 0 ? 'Resultado enviado para o campeonato.' : 'Conclua ao menos uma onda para entrar no placar do campeonato.';
       state.championshipRun = false;
       state.championshipBestWave = 0;
     } else if (run.ship_id === 'prisma') {
       if (ui.rankStatus) ui.rankStatus.textContent = 'Missão com a Prisma Real: não conta para o placar. Seu recorde local foi guardado.';
-    } else queueRunSubmission(run);
+    }
     tone(newRecord ? 520 : 170, .3, newRecord ? 'triangle' : 'sawtooth', .05);
     if (dailyRun && state.skinBeforeDaily) {
       state.selectedSkin = state.skinBeforeDaily;
@@ -2912,7 +3398,7 @@
       state.championshipBestWave = Math.max(state.championshipBestWave, completedWave);
       if (state.selectedSkin !== 'prisma') queueChampionshipScore(createRunRecord(completedWave));
     } else if (!state.dailyChallenge && state.selectedSkin !== 'prisma') queueRunSubmission(createRunRecord(completedWave));
-    if (state.championshipRun || isTestProfile()) updateChampionshipMission('waves', 1);
+    updateChampionshipMission('waves', 1);
     setMode('upgrade');
     state.wave += 1;
     if (state.megumiTransformed) {
@@ -2950,16 +3436,17 @@
   }
   function beginNextWave() {
     state.waveStartedAt = Date.now(); state.waveEndedAt = 0;
-    state.enemiesRequired = 10 + Math.floor(state.wave * 1.75) + Math.floor(state.wave / 10) * 2;
-    state.waveKills = 0; state.bossWave = state.wave % 10 === 0 || state.wave === 15; state.bossSpawned = false;
+    state.enemiesRequired = 9 + Math.floor(state.wave * 1.6) + Math.floor(state.wave / 10);
+    state.waveKills = 0; state.bossWave = state.wave % 10 === 0 || state.wave === 15 || state.wave === 25; state.bossSpawned = false;
     const waveInCycle = state.wave % 10;
     state.miniBossSpawned = false; state.miniBossTimer = !state.bossWave && (waveInCycle === 4 || waveInCycle === 8) ? 3.5 : 0;
     state.enemySpawn = .31; state.waveGrace = .4; state.powerSpawn = 7.5;
     state.waveDamageTaken = false; state.salvageHealsThisWave = 0;
     recordAchievementEvent('wave', state.wave);
     const auroraWave = state.wave === 15;
-    ui.status.textContent = auroraWave ? `Onda ${state.wave}: Aurora se aproxima!` : state.bossWave ? `Onda ${state.wave}: sinal de guardião detectado!` : `Onda ${state.wave}: novos inimigos se aproximam.`;
-    if (state.bossWave && !auroraWave) toast(`GUARDIÃO NA ONDA ${state.wave}`);
+    ui.status.textContent = auroraWave ? 'Onda ' + state.wave + ': Aurora se aproxima!' : state.wave === 25 ? 'Onda 25: Vulture está na rota!' : state.bossWave ? 'Onda ' + state.wave + ': sinal de guardião detectado!' : 'Onda ' + state.wave + ': novos inimigos se aproximam.';
+    if (state.wave === 25) toast('VULTURE SE APROXIMA');
+    if (state.bossWave && !auroraWave && state.wave !== 25) toast(`GUARDIÃO NA ONDA ${state.wave}`);
   }
   function spawnEnemy() {
     const edge = Math.floor(randomUnit('enemy') * 4);
@@ -2974,15 +3461,25 @@
     if (state.wave >= 3 && roll > .66) kind = 'hunter';
     if (state.wave >= 6 && roll > .855) kind = 'brute';
     if (state.wave >= 4 && roll > .985 && !state.enemies.some((enemy) => enemy.kind === 'ricochet' && !enemy.dead)) kind = 'ricochet';
+    const commonBossVariants = [];
+    if (state.wave >= 4) commonBossVariants.push('ionling');
+    if (state.wave >= 6) commonBossVariants.push('prismling');
+    if (state.wave >= 8) commonBossVariants.push('riftling');
+    if (commonBossVariants.length && randomUnit('enemy') < .12) {
+      kind = commonBossVariants[Math.floor(randomUnit('enemy') * commonBossVariants.length)] || commonBossVariants[0];
+    }
     const tier = Math.floor((state.wave - 1) / 10);
-    const multiplier = Math.min(2.45, 1 + (state.wave - 1) * .025 + tier * .08) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale();
-    const hpScale = (1 + tier * .68 + Math.floor((state.wave - 1) / 20) * .36) * enemyUpgradeHpScale() * enemyWaveHpScale();
+    const multiplier = Math.min(2.25, 1 + (state.wave - 1) * .021 + tier * .065) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale();
+    const hpScale = (.62 + tier * .30 + Math.floor((state.wave - 1) / 20) * .12) * enemyUpgradeHpScale() * enemyWaveHpScale();
     const config = {
-      meteor: { r: random(15, 23, 'enemy') + Math.min(8, tier), hp: Math.ceil((2 + Math.floor(state.wave / 8)) * hpScale), speed: random(64, 92, 'enemy') * multiplier, score: 85, color: '#f6a26f' },
-      drone: { r: 16 + Math.min(5, tier), hp: Math.ceil((3 + Math.floor(state.wave / 6)) * hpScale), speed: random(88, 116, 'enemy') * multiplier, score: 145, color: '#ff5fa4', shoot: random(.88, 1.3, 'attack') },
-      hunter: { r: 14 + Math.min(4, tier), hp: Math.ceil((3 + Math.floor(state.wave / 5)) * hpScale), speed: Math.min(280, random(145, 170, 'enemy') * (1 + Math.min(state.wave - 1, 28) * .026)) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(), score: 185, color: '#b68aff' },
-      brute: { r: 26 + Math.min(8, tier * 2), hp: Math.ceil((8 + Math.floor(state.wave / 3)) * hpScale), speed: 49 * multiplier, score: 280, color: '#ffcf69', shoot: 1.55 },
-      ricochet: { r: 17 + Math.min(6, tier), hp: Math.ceil((4 + Math.floor(state.wave / 6)) * hpScale), speed: random(72, 98, 'enemy') * multiplier, score: 210, color: '#71eaff', shoot: random(.95, 1.5, 'attack') }
+      meteor: { r: random(15, 23, 'enemy') + Math.min(8, tier), hp: Math.max(1, Math.round((2 + Math.floor(state.wave / 8)) * hpScale)), speed: random(64, 92, 'enemy') * multiplier, score: 85, color: '#f6a26f' },
+      drone: { r: 16 + Math.min(5, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 6)) * hpScale)), speed: random(88, 116, 'enemy') * multiplier, score: 145, color: '#ff5fa4', shoot: random(.88, 1.3, 'attack') },
+      hunter: { r: 14 + Math.min(4, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 5)) * hpScale)), speed: Math.min(280, random(145, 170, 'enemy') * (1 + Math.min(state.wave - 1, 28) * .021)) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(), score: 185, color: '#b68aff' },
+      brute: { r: 26 + Math.min(8, tier * 2), hp: Math.max(1, Math.round((8 + Math.floor(state.wave / 3)) * hpScale)), speed: 49 * multiplier, score: 280, color: '#ffcf69', shoot: 1.55 },
+      ricochet: { r: 17 + Math.min(6, tier), hp: Math.max(1, Math.round((4 + Math.floor(state.wave / 6)) * hpScale)), speed: random(72, 98, 'enemy') * multiplier, score: 210, color: '#71eaff', shoot: random(.95, 1.5, 'attack') },
+      ionling: { r: 13 + Math.min(4, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 7)) * hpScale)), speed: random(86, 112, 'enemy') * multiplier, score: 170, color: '#67e8ff', shoot: random(1.25, 1.7, 'attack') },
+      prismling: { r: 15 + Math.min(4, tier), hp: Math.max(1, Math.round((4 + Math.floor(state.wave / 6)) * hpScale)), speed: random(68, 92, 'enemy') * multiplier, score: 190, color: '#71eaff', shoot: random(1.35, 1.8, 'attack') },
+      riftling: { r: 13 + Math.min(4, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 6)) * hpScale)), speed: random(96, 124, 'enemy') * multiplier, score: 200, color: '#ff79cf', shoot: random(1.35, 1.75, 'attack') }
     }[kind];
     config.r = mobileSize(config.r);
     state.enemies.push({ ...pos, ...config, kind, maxHp: config.hp, cooldown: config.shoot || 0, spin: random(-2, 2, 'enemy'), angle: random(0, 7, 'enemy'), ramCooldown: 0, hitFlash: 0 });
@@ -2990,7 +3487,8 @@
   function selectBossType(isMini = false) {
     if (!isMini && state.wave === 15) return 'aurora';
     if (!isMini && state.wave === 10) return 'drone';
-    const types = Object.keys(bossTypes).filter((type) => type !== 'aurora');
+    if (!isMini && state.wave === 25) return 'vulture';
+    const types = Object.keys(bossTypes).filter((type) => type !== 'aurora' && (!isMini || type !== 'vulture'));
     const options = state.lastBossType && types.length > 1
       ? types.filter((type) => type !== state.lastBossType)
       : types;
@@ -3006,17 +3504,22 @@
     const tier = Math.floor((state.wave - 1) / 10);
     const hp = isMini
       ? Math.round(Math.min(18, 5 + tier * 2) * enemyUpgradeHpScale())
-      : Math.round((115 + state.wave * 9 + Math.pow(state.wave / 5, 2) * 15 + tier * 55) * .72 * enemyUpgradeHpScale() * enemyWaveHpScale());
+      : Math.round((115 + state.wave * 8 + Math.pow(state.wave / 5, 2) * 10 + tier * 42) * .64 * enemyUpgradeHpScale() * enemyWaveHpScale() * (bossType === 'vulture' ? 1.8 : 1));
     const boss = bossTypes[bossType];
-    const radius = isMini ? random(21, 26, 'boss') : bossType === 'brute' || bossType === 'mine' ? 47 : 40;
+    const radius = isMini ? random(21, 26, 'boss') : bossType === 'brute' || bossType === 'mine' ? 47 : bossType === 'vulture' ? 60 : 40;
     state.enemies.push({
       x: random(state.width * .3, state.width * .7, 'boss'), y: isMini ? -30 : -55,
       r: mobileSize(radius), hp, maxHp: hp,
-      speed: (isMini ? 43 + Math.min(24, tier * 2) : 66 + Math.min(44, tier * 5)) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(),
+      speed: (isMini ? 43 + Math.min(24, tier * 2) : 66 + Math.min(44, tier * 5)) * (isBuffedBossType(bossType) ? 1.18 : 1) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(),
       score: isMini ? 350 + state.wave * 35 : 1900 + state.wave * 180,
       color: boss.color, kind: 'boss', bossType, bossName: (isMini ? 'Mini-chefe ' : '') + boss.name,
-      isMiniBoss: isMini, phase: 1, cooldown: isMini ? 2.25 : .72,
+      isMiniBoss: isMini, phase: 1, cooldown: isMini ? (isBuffedBossType(bossType) ? 1.9 : 2.25) : bossType === 'vulture' ? 1.3 : .72,
       angle: 0, spin: .35, ramCooldown: 0, dashTime: 0, dashCooldown: 2.2, hitFlash: 0,
+      vultureBossCannonCooldown: bossType === 'vulture' ? 3.6 : 0, vultureBossCannonWarning: 0, vultureBossTargetX: 0, vultureBossTargetY: 0, vultureBossCannonEmpowered: false,
+      vultureBossFoldCooldown: bossType === 'vulture' ? 6.2 : 0, vultureBossFoldWarning: 0, vultureBossFoldTargetX: 0, vultureBossFoldTargetY: 0, vultureBossFoldEmpowered: false, vultureBossCloakTime: 0,
+      vultureBossUltUsed: false, vultureBossUltWarning: 0, vultureBossPowerTime: 0, vultureBossEvolved: false,
+      vultureBossFieldWarning: 0, vultureBossFieldTime: 0, vultureBossFieldPulseCooldown: 0, vultureBossFieldX: 0, vultureBossFieldY: 0, vultureBossFieldRadius: 0,
+      vultureBossFinalWarning: 0, vultureBossBlastRadius: 0,
       drift: random(0, Math.PI * 2, 'boss'),
       auroraECooldown: bossType === 'aurora' ? auroraBossDefaults.eOpeningDelay : 0,
       auroraEWarning: 0, auroraEWarningX: 0, auroraEWarningY: 0,
@@ -3043,7 +3546,7 @@
     const recoveryKinds = [];
     if (state.lives < state.maxLives) recoveryKinds.push('repair');
     if (canRestoreShield()) recoveryKinds.push('shield');
-    const recoveryChance = Math.max(.2, .92 - lateWavePressure() * .012);
+    const recoveryChance = Math.max(.28, .92 - lateWavePressure() * .01);
     if (recoveryKinds.length && randomUnit('loot') < recoveryChance) {
       const index = Math.floor(randomUnit('loot') * recoveryKinds.length);
       spawnPickup(enemy.x + mobileSize(13), enemy.y, recoveryKinds[index]);
@@ -3097,11 +3600,16 @@
   }
   function burst(x, y, color, count = 12, power = 100) {
     const lightMode = state.performanceMode === 'light';
-    const particleCount = lightMode ? Math.ceil(count * .45) : count;
+    const requestedCount = lightMode ? Math.ceil(count * .45) : count;
+    const remainingBurstBudget = Math.max(0, 48 - (state.vultureBurstParticleBudget || 0));
+    const particleCount = state.vultureBurstResolving
+      ? Math.min(5, requestedCount, remainingBurstBudget)
+      : requestedCount;
     const maxParticles = particleLimit();
     for (let i = 0; i < particleCount && state.particles.length < maxParticles; i++) {
       const angle = visualRandomUnit() * Math.PI * 2; const speed = visualRandom(power * .25, power);
       state.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: visualRandom(.22, .62), maxLife: .62, r: mobileSize(visualRandom(1.5, 3.5)), color });
+      if (state.vultureBurstResolving) state.vultureBurstParticleBudget++;
     }
   }
   function fire() {
@@ -3184,19 +3692,24 @@
       state.enemyBullets.push({ x: enemy.x, y: enemy.y + enemy.r * .35, vx: Math.cos(a) * scaledSpeed, vy: Math.sin(a) * scaledSpeed, r: mobileSize(r || 5), color: enemy.color, source: enemy, ...extras });
     };
     if (enemy.isMiniBoss) {
-      const speed = Math.min(285, 175 + state.wave * 1.35);
-      if (enemy.bossType === 'prism') {
-        for (let i = -1; i <= 1; i++) shot(angle + i * .24, speed, 5, { bounces: 1, damage: 1 });
+      const speed = Math.min(300, 185 + state.wave * 1.4);
+      if (enemy.bossType === 'meteor') {
+        const start = performance.now() / 1000;
+        for (let i = 0; i < 5; i++) shot(start + i * Math.PI * 2 / 5, speed * .82, 4.5, { damage:1 });
+      } else if (enemy.bossType === 'prism') {
+        for (let i = -2; i <= 2; i++) shot(angle + i * .22, speed, 5, { bounces: 1, damage: 1 });
       } else if (enemy.bossType === 'brute') {
-        for (let i = -1; i <= 1; i++) shot(angle + i * .2, speed * .82, 5, { damage: 1 });
+        for (let i = -2; i <= 2; i++) shot(angle + i * .18, speed * .86, 5.5, { damage: 1 });
       } else if (enemy.bossType === 'storm') {
-        for (let i = -2; i <= 2; i++) shot(angle + i * .25, speed * .9, 4, { damage: 1 });
+        for (let i = -3; i <= 3; i++) shot(angle + i * .22, speed * .9, 4.5, { damage: 1 });
       } else if (enemy.bossType === 'mine') {
         shot(angle, speed * .62, 6, { explosive:true, fuse:1.45, blastRadius:58, damage:1 });
       } else if (enemy.bossType === 'lancer') {
-        shot(angle, speed * 1.38, 5, { damage:1 });
+        for (let i = -1; i <= 1; i++) shot(angle + i * .075, speed * 1.35, 5, { damage:1 });
       } else if (enemy.bossType === 'mirror') {
-        for (let i = -1; i <= 1; i++) shot(angle + i * .3, speed * .92, 4, { bounces:2, damage:1 });
+        for (let i = -2; i <= 2; i++) shot(angle + i * .25, speed * .92, 4.5, { bounces:2, damage:1 });
+      } else if (enemy.bossType === 'hunter') {
+        for (const offset of [-.09, .09]) shot(angle + offset, speed * .86, 5, { homingTime:.8, turnRate:1.65, damage:1 });
       } else if (enemy.bossType === 'rift') {
         shot(angle, speed * .9, 5, { homingTime:1, turnRate:1.8, damage:1 });
       } else {
@@ -3211,50 +3724,76 @@
         shot(angle, Math.min(300, 185 + state.wave * 2), 8, { explosive: true, fuse: 1.25, blastRadius: 66, damage: 1 });
       } else if (enemy.kind === 'drone') {
         const speed = Math.min(360, 210 + state.wave * 2.8);
-        for (let spread = -1; spread <= 1; spread++) shot(angle + spread * .12, speed, 5, { damage: 1 });
+        for (let spread = 0; spread < 2; spread++) shot(angle + (spread - .5) * .12, speed, 5, { damage: 1 });
+      } else if (enemy.kind === 'ionling') {
+        const speed = Math.min(370, 230 + state.wave * 2.4);
+        for (let spread = 0; spread < 2; spread++) shot(angle + (spread - .5) * .2, speed, 4.5, { damage:1 });
+      } else if (enemy.kind === 'prismling') {
+        shot(angle, Math.min(330, 205 + state.wave * 2), 5.5, { bounces:1, damage:1 });
+      } else if (enemy.kind === 'riftling') {
+        shot(angle, Math.min(310, 190 + state.wave * 1.8), 5, { homingTime:.9, turnRate:1.35, damage:1 });
       } else shot(angle, Math.min(360, 210 + state.wave * 2.8), 5, { damage: 1 });
       tone(150, .06, 'sawtooth', .012); return;
     }
     const phase = enemy.phase || 1;
     const speedScale = 1 + (phase - 1) * .12;
     const bossShot = (a, speed, r, extras = {}) => shot(a, speed * speedScale, r, { damage: phase >= 4 ? 3 : phase >= 3 ? 2 : 1, ...extras });
+    const fireMineBossVolley = () => {
+      const profile = mineBossPhaseProfiles[Math.max(0, Math.min(3, phase - 1))];
+      for (let index = 0; index < profile.shotCount; index++) {
+        const offset = index - (profile.shotCount - 1) / 2;
+        bossShot(angle + offset * .27, 132 + state.wave * .42, profile.shellRadius, { explosive:true, fuse:profile.fuse, blastRadius:profile.blastRadius, mineBossShell:true, clusterCount:profile.fragmentCount, fragmentSpeed:profile.fragmentSpeed, fragmentDamage:profile.fragmentDamage });
+      }
+    };
     if (phase >= 4) {
       const now = performance.now() / 1000;
-      if (enemy.bossType === 'aurora') {
+      if (enemy.bossType === 'mine') {
+        fireMineBossVolley();
+      } else if (enemy.bossType === 'aurora') {
         const count = 12;
         for (let i = 0; i < count; i++) bossShot(now * .5 + i * Math.PI * 2 / count, 190 + state.wave * .3, 5, { damage: 3 });
         for (let i = -2; i <= 2; i++) bossShot(angle + i * .14, 270 + state.wave * .4, 5, { damage: 3 });
       } else if (enemy.bossType === 'meteor') {
-        const count = 20;
-        for (let i = 0; i < count; i++) bossShot(now * .7 + i * Math.PI * 2 / count, 172 + state.wave * .35, 6, { damage:3 });
-        for (let i = -1; i <= 1; i++) bossShot(angle + i * .12, 285 + state.wave * .45, 7, { damage:3 });
+        const count = 24;
+        for (let i = 0; i < count; i++) bossShot(now * .7 + i * Math.PI * 2 / count, 182 + state.wave * .4, 6, { damage:3 });
+        for (let i = -2; i <= 2; i++) bossShot(angle + i * .1, 300 + state.wave * .45, 7, { damage:3 });
       } else if (enemy.bossType === 'drone') {
         for (let i = -5; i <= 5; i++) bossShot(angle + i * .13, 276 + state.wave * .45, 5, { damage:3 });
         bossShot(angle - .035, 330 + state.wave * .55, 5, { damage:3 });
         bossShot(angle + .035, 330 + state.wave * .55, 5, { damage:3 });
       } else if (enemy.bossType === 'brute') {
-        for (let i = -4; i <= 4; i++) bossShot(angle + i * .18, 190 + state.wave * .35, i === 0 ? 8 : 6, { damage:3 });
-        for (let i = -1; i <= 1; i++) bossShot(angle + i * .3, 255 + state.wave * .4, 6, { bounces:1, damage:3 });
+        for (let i = -5; i <= 5; i++) bossShot(angle + i * .16, 198 + state.wave * .35, i === 0 ? 9 : 6, { damage:3 });
+        for (let i = -2; i <= 2; i++) bossShot(angle + i * .27, 265 + state.wave * .4, 6, { bounces:2, damage:3 });
       } else if (enemy.bossType === 'hunter') {
-        for (let i = -3; i <= 3; i++) bossShot(angle + i * .075, 305 + state.wave * .6, 6, { damage:3 });
-        bossShot(angle - .22, 265 + state.wave * .5, 5, { damage:3 });
-        bossShot(angle + .22, 265 + state.wave * .5, 5, { damage:3 });
+        for (let i = -4; i <= 4; i++) bossShot(angle + i * .07, 315 + state.wave * .6, 6, { damage:3 });
+        bossShot(angle - .24, 278 + state.wave * .5, 5, { damage:3 });
+        bossShot(angle + .24, 278 + state.wave * .5, 5, { damage:3 });
       } else if (enemy.bossType === 'prism') {
-        const count = 14;
-        for (let i = 0; i < count; i++) bossShot(now * .42 + i * Math.PI * 2 / count, 215 + state.wave * .35, 6, { bounces:2, damage:3 });
+        const count = 18;
+        for (let i = 0; i < count; i++) bossShot(now * .42 + i * Math.PI * 2 / count, 225 + state.wave * .4, 6, { bounces:2, damage:3 });
       } else if (enemy.bossType === 'storm') {
-        const count = 9;
+        const count = 12;
         for (let arm = 0; arm < 2; arm++) for (let i = 0; i < count; i++) {
-          bossShot(now * .58 + arm * Math.PI + i * Math.PI * 2 / count, 190 + state.wave * .35, 5, { damage:3 });
+          bossShot(now * .58 + arm * Math.PI + i * Math.PI * 2 / count, 198 + state.wave * .4, 5, { damage:3 });
         }
       } else if (enemy.bossType === 'mine') {
-        for (let i = -3; i <= 3; i++) bossShot(angle + i * .24, 108 + state.wave * .3, 7, { explosive:true, fuse:1.45, blastRadius:104, damage:3 });
+        fireMineBossVolley();
+      } else if (enemy.bossType === 'vulture') {
+        const count = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? 7 : Math.min(7, 3 + Math.max(0, (enemy.phase || 1) - 1) * 2);
+        for (let i = 0; i < count; i++) {
+          const offset = i - (count - 1) / 2;
+          bossShot(angle + offset * (enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? .13 : .16), (enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? 232 : 188) + state.wave * .42, 5.5, { damage:1 });
+        }
       } else if (enemy.bossType === 'lancer') {
-        for (let i = -3; i <= 3; i++) bossShot(angle + i * .055, 355 + state.wave * .65, 6, { damage:3 });
+        for (let i = -4; i <= 4; i++) bossShot(angle + i * .05, 370 + state.wave * .7, 6, { damage:3 });
       } else if (enemy.bossType === 'mirror') {
-        for (let i = -5; i <= 5; i++) bossShot(angle + Math.sin(now * .8) * .12 + i * .17, 188 + state.wave * .35, 5, { bounces:2, damage:3 });
+        for (let i = -7; i <= 7; i++) bossShot(angle + Math.sin(now * .95) * .14 + i * .145, 198 + state.wave * .4, 5, { bounces:2, damage:3 });
       } else if (enemy.bossType === 'rift') {
-        for (let i = -2; i <= 2; i++) bossShot(angle + i * .16, 190 + state.wave * .35, 6, { homingTime:2.15, turnRate:1.65, damage:3 });
+        const count = 6;
+        for (let index = 0; index < count; index++) {
+          const offset = index - (count - 1) / 2;
+          bossShot(angle + offset * .13, 220 + state.wave * .55, 6, { homingTime:2.6, turnRate:2.2, damage:3 });
+        }
       }
       tone(125, .1, 'sawtooth', .02); return;
     }
@@ -3267,59 +3806,196 @@
       }
     } else if (enemy.bossType === 'meteor') {
       const start = performance.now() / 1000;
-      const count = phase >= 3 ? 15 : phase === 2 ? 12 : 9;
-      for (let i = 0; i < count; i++) bossShot(start + i * Math.PI * 2 / count, 175 + state.wave, 6);
-      if (phase >= 2) bossShot(angle, 290 + state.wave, 7);
+      const count = phase >= 3 ? 18 : phase === 2 ? 15 : 12;
+      for (let i = 0; i < count; i++) bossShot(start + i * Math.PI * 2 / count, 185 + state.wave, 6);
+      if (phase >= 2) for (let i = -1; i <= 1; i++) bossShot(angle + i * .12, 300 + state.wave, 7);
     } else if (enemy.bossType === 'drone') {
       const spread = phase >= 3 ? 4 : phase === 2 ? 3 : 2;
       for (let i = -spread; i <= spread; i++) bossShot(angle + i * .15, 265 + state.wave, 5);
       if (phase >= 3) bossShot(angle - .045, 330 + state.wave, 5);
     } else if (enemy.bossType === 'brute') {
-      for (let i = -2; i <= 2; i++) bossShot(angle + i * .19, 180 + state.wave, i === 0 ? 8 : 6);
-      if (phase >= 3) for (let i = -1; i <= 1; i++) bossShot(angle + i * .28, 270 + state.wave, 6, { bounces: 1 });
+      for (let i = -3; i <= 3; i++) bossShot(angle + i * .17, 190 + state.wave, i === 0 ? 8 : 6);
+      if (phase >= 3) for (let i = -2; i <= 2; i++) bossShot(angle + i * .25, 285 + state.wave, 6, { bounces: 2 });
     } else if (enemy.bossType === 'hunter') {
-      const spread = phase >= 3 ? 2 : phase === 2 ? 1 : 0;
-      for (let i = -spread; i <= spread; i++) bossShot(angle + i * .12, 315 + state.wave, 6);
-      if (phase >= 2) bossShot(angle - .055, 350 + state.wave, 5);
-      if (phase >= 3) bossShot(angle + .055, 350 + state.wave, 5);
+      const spread = phase >= 3 ? 3 : phase === 2 ? 2 : 1;
+      for (let i = -spread; i <= spread; i++) bossShot(angle + i * .11, 325 + state.wave, 6);
+      if (phase >= 2) bossShot(angle - .065, 360 + state.wave, 5);
+      if (phase >= 3) bossShot(angle + .065, 360 + state.wave, 5);
     } else if (enemy.bossType === 'prism') {
-      const count = phase >= 3 ? 8 : phase === 2 ? 6 : 4;
+      const count = phase >= 3 ? 10 : phase === 2 ? 8 : 6;
       const start = performance.now() / 1000;
-      for (let i = 0; i < count; i++) bossShot(start + i * Math.PI * 2 / count, 230 + state.wave, 6, { bounces: 1 });
+      for (let i = 0; i < count; i++) bossShot(start + i * Math.PI * 2 / count, 238 + state.wave, 6, { bounces: phase >= 3 ? 2 : 1 });
+      if (phase >= 2) bossShot(angle, 275 + state.wave, 5, { bounces:2 });
     } else if (enemy.bossType === 'storm') {
-      const count = phase >= 3 ? 7 : phase === 2 ? 6 : 5;
+      const count = phase >= 3 ? 9 : phase === 2 ? 8 : 7;
       const start = performance.now() / 1450 + enemy.drift;
       for (let arm = 0; arm < 2; arm++) for (let i = 0; i < count; i++) {
         bossShot(start + arm * Math.PI + i * Math.PI * 2 / count, 205 + state.wave, 5);
       }
     } else if (enemy.bossType === 'mine') {
-      const count = phase >= 3 ? 5 : phase === 2 ? 4 : 3;
-      const blastRadius = phase >= 3 ? 92 : 76;
-      for (let i = 0; i < count; i++) {
-        const offset = i - (count - 1) / 2;
-        bossShot(angle + offset * .29, 118 + state.wave * .55, 7, { explosive:true, fuse:1.55, blastRadius, damage:phase >= 3 ? 2 : 1 });
-      }
+      fireMineBossVolley();
     } else if (enemy.bossType === 'lancer') {
-      const count = phase >= 3 ? 5 : phase === 2 ? 3 : 1;
+      const count = phase >= 3 ? 7 : phase === 2 ? 5 : 3;
       for (let i = 0; i < count; i++) {
         const offset = i - (count - 1) / 2;
         bossShot(angle + offset * .075, 385 + state.wave * 1.35, 6, { damage:phase >= 3 ? 2 : 1 });
       }
     } else if (enemy.bossType === 'mirror') {
-      const count = phase >= 3 ? 9 : phase === 2 ? 7 : 5;
-      const offset = Math.sin(performance.now() / 430) * .2;
+      const count = phase >= 3 ? 11 : phase === 2 ? 9 : 7;
+      const offset = Math.sin(performance.now() / 390) * .24;
       for (let i = 0; i < count; i++) {
         const spread = i - (count - 1) / 2;
         bossShot(angle + offset + spread * .22, 195 + state.wave, 5, { bounces:phase >= 3 ? 2 : 1 });
       }
     } else if (enemy.bossType === 'rift') {
-      const count = phase >= 3 ? 3 : phase === 2 ? 2 : 1;
+      const count = phase >= 3 ? 4 : phase === 2 ? 3 : 2;
       for (let i = 0; i < count; i++) {
         const offset = i - (count - 1) / 2;
-        bossShot(angle + offset * .2, 205 + state.wave, 6, { homingTime:phase >= 3 ? 2 : 1.6, turnRate:phase >= 3 ? 2.35 : 1.85, damage:phase >= 3 ? 2 : 1 });
+        const homingTime = phase >= 3 ? 2.5 : phase === 2 ? 2.2 : 1.9;
+        const turnRate = phase >= 3 ? 2.8 : phase === 2 ? 2.45 : 2.1;
+        bossShot(angle + offset * .16, 235 + state.wave * 1.1, 6, { homingTime, turnRate, damage:phase >= 3 ? 2 : 1 });
+      }
+    } else if (enemy.bossType === 'vulture') {
+      const evolved = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
+      const spread = evolved ? 3 : phase >= 3 ? 2 : phase === 2 ? 2 : 1;
+      const shotSpeed = evolved ? 245 : phase >= 3 ? 220 : phase === 2 ? 196 : 174;
+      for (let i = -spread; i <= spread; i++) {
+        bossShot(angle + i * (evolved ? .13 : .17), shotSpeed + state.wave * .35, 5.5, { damage:1 });
       }
     }
     tone(150, .06, 'sawtooth', .012);
+  }
+  function updateVultureBossSkills(enemy, dt, slowFactor = 1) {
+    if (enemy.kind !== 'boss' || enemy.isMiniBoss || enemy.bossType !== 'vulture' || state.mode !== 'playing') return;
+    const step = dt * clamp(slowFactor || 1, .12, 1.25);
+    enemy.vultureBossCloakTime = Math.max(0, (enemy.vultureBossCloakTime || 0) - step);
+
+    if (enemy.vultureBossCannonWarning > 0) {
+      enemy.vultureBossCannonWarning = Math.max(0, enemy.vultureBossCannonWarning - step);
+      if (enemy.vultureBossCannonWarning <= 0) {
+        const dx = enemy.vultureBossTargetX - enemy.x, dy = enemy.vultureBossTargetY - enemy.y;
+        const empowered = enemy.vultureBossCannonEmpowered || enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
+        const angle = Math.atan2(dy, dx), speed = (empowered ? 390 : 330) + state.wave * .48;
+        state.enemyBullets.push({
+          x:enemy.x, y:enemy.y + enemy.r * .25, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed,
+          r:mobileSize(empowered ? 9 : 8), color:empowered ? '#ffd16c' : '#ff9a43', source:enemy, damage:1, explosive:true, fuse:empowered ? 1.7 : 1.45,
+          blastRadius:empowered ? 96 : 72, homingTime:empowered ? .82 : .68, turnRate:empowered ? 1.22 : 1.05,
+          vultureBossMissile:true, vultureBossEmpowered:empowered
+        });
+        enemy.vultureBossCannonEmpowered = false;
+        burst(enemy.x, enemy.y, '#ffbd68', 10, 92);
+        tone(160, .18, 'sawtooth', .025);
+      }
+    } else if ((enemy.vultureBossCannonCooldown || 0) > 0) {
+      enemy.vultureBossCannonCooldown = Math.max(0, enemy.vultureBossCannonCooldown - step);
+    } else {
+      enemy.vultureBossTargetX = state.player.x;
+      enemy.vultureBossTargetY = state.player.y;
+      enemy.vultureBossCannonEmpowered = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
+      enemy.vultureBossCannonWarning = 1.25;
+      const phase = enemy.phase || 1;
+      enemy.vultureBossCannonCooldown = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? (phase >= 4 ? 2.9 : 3.4) : phase >= 3 ? 4.7 : phase === 2 ? 5.8 : 7.2;
+      toast('VULTURE CARREGA O MÍSSIL · SAIA DO CÍRCULO');
+    }
+
+    if (enemy.vultureBossFoldWarning > 0) {
+      enemy.vultureBossFoldWarning = Math.max(0, enemy.vultureBossFoldWarning - step);
+      if (enemy.vultureBossFoldWarning <= 0) {
+        const start = { x:enemy.x, y:enemy.y };
+        const end = {
+          x:clamp(enemy.vultureBossFoldTargetX, enemy.r + 12, state.width - enemy.r - 12),
+          y:clamp(enemy.vultureBossFoldTargetY, enemy.r + 12, state.height - enemy.r - 12)
+        };
+        const empowered = enemy.vultureBossFoldEmpowered || enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
+        enemy.vultureBossFoldEmpowered = false;
+        enemy.x = end.x; enemy.y = end.y; enemy.vultureBossCloakTime = empowered ? 1.05 : .82;
+        enemy.cooldown = Math.max(enemy.cooldown || 0, .9);
+        state.effects.push({ type:'vulture-fold', x:start.x, y:start.y, life:.38, total:.38, color:'#ff7133' });
+        state.effects.push({ type:'vulture-fold', x:end.x, y:end.y, life:.42, total:.42, color:'#ffd16c' });
+        state.effects.push({ type:'vulture-fold-strike', x1:start.x, y1:start.y, x2:end.x, y2:end.y, width:mobileSize(empowered ? 25 : 16), life:.34, total:.34 });
+        if (distanceToSegment(state.player, start, end) <= state.player.radius + mobileSize(empowered ? 18 : 10)) damagePlayer(1, 'boss-vulture');
+        burst(start.x, start.y, '#ff7133', 9, 95);
+        burst(end.x, end.y, '#ffd16c', 12, 115);
+      }
+    } else if ((enemy.vultureBossFoldCooldown || 0) > 0) {
+      enemy.vultureBossFoldCooldown = Math.max(0, enemy.vultureBossFoldCooldown - step);
+    } else {
+      const angle = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x);
+      const empowered = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
+      const phase = enemy.phase || 1;
+      const range = empowered ? 150 : phase >= 3 ? 126 : phase === 2 ? 108 : 88;
+      enemy.vultureBossFoldEmpowered = empowered;
+      enemy.vultureBossFoldTargetX = state.player.x + Math.cos(angle) * range;
+      enemy.vultureBossFoldTargetY = state.player.y + Math.sin(angle) * range;
+      enemy.vultureBossFoldWarning = 1.05;
+      enemy.vultureBossFoldCooldown = empowered ? (phase >= 4 ? 2.8 : 3.3) : phase >= 3 ? 4.1 : phase === 2 ? 5.2 : 6.5;
+      toast('VULTURE PREPARA A DOBRA · DESVIE DA LINHA');
+    }
+
+    if (enemy.vultureBossUltWarning > 0) {
+      enemy.vultureBossUltWarning = Math.max(0, enemy.vultureBossUltWarning - step);
+      if (enemy.vultureBossUltWarning <= 0) {
+        enemy.vultureBossEvolved = true;
+        enemy.vultureBossPowerTime = 5.2;
+        enemy.cooldown = Math.min(enemy.cooldown || .5, .45);
+        toast('VULTURE · FORMA ASCENDENTE');
+      }
+    } else if (enemy.vultureBossPowerTime > 0) {
+      enemy.vultureBossPowerTime = Math.max(0, enemy.vultureBossPowerTime - step);
+      if (enemy.vultureBossPowerTime <= 0) {
+        enemy.vultureBossFieldX = enemy.x;
+        enemy.vultureBossFieldY = enemy.y;
+        enemy.vultureBossFieldRadius = Math.min(state.width, state.height) * .62;
+        enemy.vultureBossFieldWarning = 1.4;
+        toast('CAMPO DE ESTASE DA VULTURE · MOVIMENTO REDUZIDO');
+      }
+    } else if (enemy.vultureBossFieldWarning > 0) {
+      enemy.vultureBossFieldWarning = Math.max(0, enemy.vultureBossFieldWarning - step);
+      if (enemy.vultureBossFieldWarning <= 0) {
+        enemy.vultureBossFieldTime = 3.4;
+        enemy.vultureBossFieldPulseCooldown = .5;
+      }
+    } else if (enemy.vultureBossFieldTime > 0) {
+      enemy.vultureBossFieldTime = Math.max(0, enemy.vultureBossFieldTime - step);
+      enemy.vultureBossFieldPulseCooldown = Math.max(0, (enemy.vultureBossFieldPulseCooldown || 0) - step);
+      const field = { x:enemy.vultureBossFieldX, y:enemy.vultureBossFieldY };
+      if (enemy.vultureBossFieldPulseCooldown <= 0 && distance(state.player, field) <= enemy.vultureBossFieldRadius + state.player.radius) {
+        damagePlayer(1, 'boss-vulture');
+        enemy.vultureBossFieldPulseCooldown = 1.2;
+      }
+      if (enemy.vultureBossFieldTime <= 0) {
+        enemy.vultureBossBlastRadius = Math.min(state.width, state.height) * .62;
+        enemy.vultureBossFinalWarning = 1.8;
+        toast('COLAPSO FINAL DA VULTURE · SAIA DO CÍRCULO VERMELHO');
+      }
+    } else if (enemy.vultureBossFinalWarning > 0) {
+      enemy.vultureBossFinalWarning = Math.max(0, enemy.vultureBossFinalWarning - step);
+      if (enemy.vultureBossFinalWarning <= 0) {
+        const field = { x:enemy.vultureBossFieldX, y:enemy.vultureBossFieldY };
+        const radius = enemy.vultureBossBlastRadius || Math.min(state.width, state.height) * .62;
+        state.effects.push({ type:'vulture-ult-burst', x:field.x, y:field.y, radius, life:1.05, total:1.05, bossBurst:true });
+        state.vultureBurstResolving = true;
+        state.vultureBurstParticleBudget = 0;
+        try {
+          for (const target of state.enemies) {
+            if (target === enemy || target.dead || distance(target, field) > radius + target.r) continue;
+            target.dinoStun = Math.max(target.dinoStun || 0, target.kind === 'boss' ? 1.1 : 2.4);
+            damageEnemy(target, target.kind === 'boss' ? 18 : 28, true);
+          }
+        } finally {
+          state.vultureBurstResolving = false;
+          state.vultureBurstParticleBudget = 0;
+        }
+        if (distance(state.player, field) <= radius + state.player.radius) damagePlayer(1, 'boss-vulture');
+        burst(field.x, field.y, '#ffe0a0', 16, 235);
+        burst(field.x, field.y, '#ff7130', 10, 190);
+        toast('COLAPSO FINAL · EXPLOSÃO E PARALISIA');
+      }
+    } else if ((enemy.phase || 1) >= 3 && !enemy.vultureBossUltUsed) {
+      enemy.vultureBossUltUsed = true;
+      enemy.vultureBossUltWarning = 1.55;
+      toast('VULTURE ACUMULA ENERGIA · PREPARE-SE');
+    }
   }
   function updateAuroraBossMovement(enemy, dt, slowFactor) {
     enemy.auroraMoveTimer = Math.max(0, enemy.auroraMoveTimer - dt);
@@ -3594,6 +4270,29 @@
     if (bullet.exploded) return;
     bullet.exploded = true; bullet.dead = true;
     const radius = mobileSize(bullet.blastRadius || 78);
+    if (bullet.vultureBossMissile) state.effects.push({ type:'vulture-impact', x:bullet.x, y:bullet.y, life:.38, total:.38, radius });
+    if (bullet.mineBossShell && bullet.clusterCount > 0) {
+      const count = Math.max(0, Math.min(16, Math.floor(bullet.clusterCount)));
+      const angleOffset = random(0, Math.PI * 2, 'attack');
+      const speed = (bullet.fragmentSpeed || 160) * enemyUpgradeAttackScale() * enemyWaveProjectileScale();
+      state.effects.push({ type:'mine-bomb-explosion', x:bullet.x, y:bullet.y, radius, life:.38, total:.38 });
+      for (let index = 0; index < count; index++) {
+        const angle = angleOffset + index * Math.PI * 2 / count;
+        state.enemyBullets.push({ x:bullet.x, y:bullet.y, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(5.5), color:'#ffd27a', source:bullet.source, damage:bullet.fragmentDamage || 1, mineFragment:true });
+      }
+    }
+    if (bullet.vultureBossEmpowered) {
+      const fragmentCount = 5;
+      const startAngle = random(0, Math.PI * 2, 'attack');
+      for (let index = 0; index < fragmentCount; index++) {
+        const angle = startAngle + index * Math.PI * 2 / fragmentCount;
+        const speed = 142;
+        state.enemyBullets.push({
+          x:bullet.x, y:bullet.y, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed,
+          r:mobileSize(4.5), color:'#ffd16c', source:bullet.source, damage:1, vultureBossFragment:true
+        });
+      }
+    }
     burst(bullet.x, bullet.y, '#ffbd67', 26, 165); burst(bullet.x, bullet.y, '#fff1b4', 13, 105);
     if (!megumiShadowCloakActive() && distance(bullet, state.player) < radius + state.player.radius && state.reflectTime <= 0) damagePlayer(bullet.damage || 2, mahoragaAttackType(bullet));
     state.enemies.forEach((enemy) => { if (!enemy.dead && distance(bullet, enemy) < radius + enemy.r) damageEnemy(enemy, 8 + state.wave * .2, true); });
@@ -3619,8 +4318,8 @@
   }
   let mahoragaAwakeningTimer = 0;
   const mahoragaAttackNames = Object.freeze({
-    projectile:'PROJÉTEIS COMUNS', explosive:'EXPLOSÕES', ricochet:'TIROS RICOCHETE', impact:'COLISÕES',
-    'boss-meteor':'COLOSSO DE CINZAS', 'boss-drone':'MÃE DE ENXAME', 'boss-brute':'TITÃ ÂMBAR', 'boss-hunter':'ESPECTRO ROXO', 'boss-prism':'PRISMA REBOTE',
+    projectile:'PROJÉTEIS COMUNS', explosive:'EXPLOSÕES', ricochet:'TIROS RICOCHETE', impact:'COLISÕES', beam:'FEIXES E LASERS', field:'CAMPOS E ÁREAS', hazard:'PERIGOS DO AMBIENTE',
+    'boss-meteor':'COLOSSO DE CINZAS', 'boss-drone':'MÃE DE ENXAME', 'boss-vulture':'VULTURE', 'boss-brute':'TITÃ ÂMBAR', 'boss-hunter':'ESPECTRO ROXO', 'boss-prism':'PRISMA REBOTE',
     'boss-storm':'ARCONTE DE ÍONS', 'boss-mine':'SEMEADOR DE MINAS', 'boss-lancer':'LANÇA SOLAR', 'boss-mirror':'ESPELHO FRATURADO', 'boss-rift':'RASGO DIMENSIONAL', 'boss-aurora':'AURORA'
   });
   function mahoragaAttackType(attack, fallback = 'projectile') {
@@ -3628,6 +4327,11 @@
     if (source?.kind === 'boss' && source.bossType) return 'boss-' + source.bossType;
     if (attack?.explosive) return 'explosive';
     if (attack?.bounces > 0) return 'ricochet';
+    const kind = String(attack?.damageType || attack?.attackType || attack?.type || source?.damageType || '').toLowerCase();
+    if (['beam','laser','ray','feixe'].includes(kind)) return 'beam';
+    if (['field','zone','area','nova'].includes(kind)) return 'field';
+    if (['hazard','environment','environmental'].includes(kind)) return 'hazard';
+    if (['collision','contact','ram','impact'].includes(kind)) return 'impact';
     return fallback;
   }
   function mahoragaAttackName(type) { return mahoragaAttackNames[type] || 'ATAQUES CÓSMICOS'; }
@@ -3647,55 +4351,134 @@
       ui.mahoragaAwakening.hidden = true;
     }, 2900);
   }
+  let mahoragaMaxRevealTimer = 0;
+  let mahoragaMaxRevealSequence = 0;
+  let mahoragaLastRevealIndex = -1;
+  let mahoragaMaxRevealBusy = false;
+  const mahoragaMaxRevealQueue = [];
+  function hideMahoragaMaxReveal() {
+    mahoragaMaxRevealSequence++;
+    if (mahoragaMaxRevealTimer) window.clearTimeout(mahoragaMaxRevealTimer);
+    mahoragaMaxRevealTimer = 0;
+    mahoragaMaxRevealBusy = false;
+    mahoragaMaxRevealQueue.length = 0;
+    if (ui.mahoragaMaxReveal) { ui.mahoragaMaxReveal.hidden = true; ui.mahoragaMaxReveal.classList.remove('is-visible'); ui.mahoragaMaxReveal.setAttribute('aria-hidden', 'true'); }
+  }
+  function showNextMahoragaMaxReveal() {
+    if (mahoragaMaxRevealBusy || !mahoragaMaxRevealQueue.length || !ui.mahoragaMaxReveal || !ui.mahoragaMaxRevealImage) return;
+    mahoragaMaxRevealBusy = true;
+    const type = mahoragaMaxRevealQueue.shift();
+    const options = mahoragaMaxRevealFiles.map((_, index) => index).filter((index) => index !== mahoragaLastRevealIndex);
+    const chosenIndex = options[Math.floor(visualRandomUnit() * options.length)] ?? 0;
+    mahoragaLastRevealIndex = chosenIndex;
+    const image = ui.mahoragaMaxRevealImage;
+    const sequence = ++mahoragaMaxRevealSequence;
+    let revealStarted = false;
+    const finishReveal = () => {
+      if (sequence !== mahoragaMaxRevealSequence) return;
+      ui.mahoragaMaxReveal.hidden = true;
+      ui.mahoragaMaxReveal.classList.remove('is-visible');
+      ui.mahoragaMaxReveal.setAttribute('aria-hidden', 'true');
+      mahoragaMaxRevealTimer = 0;
+      mahoragaMaxRevealBusy = false;
+      window.setTimeout(showNextMahoragaMaxReveal, 110);
+    };
+    const reveal = () => {
+      if (revealStarted || sequence !== mahoragaMaxRevealSequence || !image.naturalWidth) return;
+      revealStarted = true;
+      ui.mahoragaMaxReveal.hidden = false;
+      ui.mahoragaMaxReveal.setAttribute('aria-hidden', 'false');
+      ui.mahoragaMaxReveal.classList.remove('is-visible');
+      void ui.mahoragaMaxReveal.offsetWidth;
+      ui.mahoragaMaxReveal.classList.add('is-visible');
+      mahoragaMaxRevealTimer = window.setTimeout(finishReveal, 860);
+    };
+    const failReveal = () => {
+      if (sequence !== mahoragaMaxRevealSequence) return;
+      ui.mahoragaMaxReveal.hidden = true;
+      ui.mahoragaMaxReveal.setAttribute('aria-hidden', 'true');
+      mahoragaMaxRevealBusy = false;
+      window.setTimeout(showNextMahoragaMaxReveal, 110);
+    };
+    image.onload = reveal;
+    image.onerror = failReveal;
+    if (ui.mahoragaMaxRevealLabel) ui.mahoragaMaxRevealLabel.textContent = 'ADAPTAÇÃO MÁXIMA · ' + mahoragaAttackName(type);
+    image.src = new URL(mahoragaMaxRevealFiles[chosenIndex], document.baseURI).href;
+    if (image.complete && image.naturalWidth) reveal();
+  }
+  function showMahoragaMaxReveal(type) {
+    if (!ui.mahoragaMaxReveal || !ui.mahoragaMaxRevealImage) return;
+    mahoragaMaxRevealQueue.push(type);
+    showNextMahoragaMaxReveal();
+  }
   function activeMahoragaAdaptations() {
     return Object.keys(state.mahoragaAdaptationLevels).filter((type) => mahoragaAttackNames[type]
       && (state.mahoragaAdaptationLevels[type] || 0) > 0
       && state.mahoragaAdaptationWaves[type] > 0
-      && state.mahoragaAdaptationWaves[type] + 4 >= state.wave);
+      && state.mahoragaAdaptationWaves[type] + mahoragaFormWaveLimit - 1 >= state.wave);
+  }
+  function mahoragaResistanceLevelFor(type) {
+    const attackType = mahoragaAttackNames[type] ? type : 'projectile';
+    const startWave = state.mahoragaAdaptationWaves[attackType] || 0;
+    if (!startWave || state.wave > startWave + mahoragaFormWaveLimit - 1 || !(state.mahoragaAdaptationLevels[attackType] > 0)) return 0;
+    return Math.min(3, Math.max(state.mahoragaAdaptationLevels[attackType], 1 + Math.floor((state.wave - startWave) / 2)));
   }
   function mahoragaResistanceFor(type) {
     const attackType = mahoragaAttackNames[type] ? type : 'projectile';
-    const startWave = state.mahoragaAdaptationWaves[attackType] || 0;
-    if (!startWave || state.wave > startWave + 4 || !(state.mahoragaAdaptationLevels[attackType] > 0)) return 0;
-    const level = Math.min(3, Math.max(state.mahoragaAdaptationLevels[attackType], 1 + Math.floor((state.wave - startWave) / 2)));
-    return [0, .25, .4, .55][level];
+    const level = mahoragaResistanceLevelFor(attackType);
+    if (!level) return 0;
+    const specialResistance = state.mahoragaSpecialAdaptations[attackType] === true;
+    return (specialResistance ? [0, .5, .65, .8] : [0, .4, .55, .7])[level];
   }
   function syncMahoragaResistanceSummary(preferredType = '') {
     const active = activeMahoragaAdaptations();
     const type = active.includes(preferredType) ? preferredType : active.includes(state.mahoragaLastType) ? state.mahoragaLastType : active[active.length - 1] || '';
     state.mahoragaResistanceType = type;
     state.mahoragaResistancePower = type ? mahoragaResistanceFor(type) : 0;
-    state.mahoragaResistanceUntilWave = type ? state.mahoragaAdaptationWaves[type] + 4 : 0;
+    state.mahoragaResistanceUntilWave = type ? state.mahoragaAdaptationWaves[type] + mahoragaFormWaveLimit - 1 : 0;
   }
   function grantMahoragaResistance(type, special = false) {
     const attackType = mahoragaAttackNames[type] ? type : 'projectile';
     const alreadyAdapted = mahoragaResistanceFor(attackType) > 0;
+    const previousLevel = mahoragaResistanceLevelFor(attackType);
     state.mahoragaLastType = attackType;
     state.mahoragaProgress[attackType] = 0;
     if (alreadyAdapted) {
       state.mahoragaDuplicateBuffBonus = Math.min(.6, state.mahoragaDuplicateBuffBonus + .2);
       state.mahoragaDuplicateBuffTime = 10;
+      state.mahoragaParryCooldown = 0;
+      state.mahoragaAdaptationLevels[attackType] = special ? 3 : Math.min(3, previousLevel + 1);
+      if (special) state.mahoragaSpecialAdaptations[attackType] = true;
       syncMahoragaResistanceSummary(attackType);
       const reduction = mahoragaResistanceFor(attackType);
       state.mahoragaAdaptationVisualTime = 3;
       playMahoragaAdaptationSound();
-      showMahoragaAdaptation(attackType, reduction, state.mahoragaAdaptationWaves[attackType] + 4, true);
+      showMahoragaAdaptation(attackType, reduction, state.mahoragaAdaptationWaves[attackType] + mahoragaFormWaveLimit - 1, true);
       state.effects.push({ type:'mahoraga-adaptation', x:state.player.x, y:state.player.y, life:.9, total:.9, color:'#e4c477' });
-      toast('ADAPTAÇÃO REPETIDA · ' + mahoragaAttackName(attackType) + ' MANTIDA · +20% DANO POR 10s');
+      toast('ADAPTAÇÃO REPETIDA · ' + mahoragaAttackName(attackType) + ' · E PRONTO · +20% DANO POR 10s');
       tone(560, .32, 'sawtooth', .05);
+      if (state.mahoragaAdaptationLevels[attackType] >= 3) {
+        state.mahoragaMaxRevealShown[attackType] = true;
+        showMahoragaMaxReveal(attackType);
+      }
       updateHud();
       return { advanced:false, duplicate:true, level:state.mahoragaAdaptationLevels[attackType] || 1 };
     }
-    state.mahoragaAdaptationLevels[attackType] = 1;
+    state.mahoragaAdaptationLevels[attackType] = special ? 3 : 1;
     state.mahoragaAdaptationWaves[attackType] = state.wave;
     state.mahoragaDamageRemainders[attackType] = 0;
+    if (special) state.mahoragaSpecialAdaptations[attackType] = true;
     syncMahoragaResistanceSummary(attackType);
     state.mahoragaAdaptationVisualTime = 3;
     playMahoragaAdaptationSound();
-    showMahoragaAdaptation(attackType, mahoragaResistanceFor(attackType), state.wave + 4, special);
+    showMahoragaAdaptation(attackType, mahoragaResistanceFor(attackType), state.wave + mahoragaFormWaveLimit - 1, special);
     state.effects.push({ type:'mahoraga-adaptation', x:state.player.x, y:state.player.y, life:.9, total:.9, color:'#e4c477' });
-    toast((special ? 'ADAPTAÇÃO ESPECIAL' : 'NOVA ADAPTAÇÃO') + ' · ' + mahoragaAttackName(attackType) + ' · −30% ATÉ ONDA ' + (state.wave + 4));
+    toast((special ? 'ADAPTAÇÃO ESPECIAL' : 'NOVA ADAPTAÇÃO') + ' · ' + mahoragaAttackName(attackType) + ' · −' + Math.round(mahoragaResistanceFor(attackType) * 100) + '% ATÉ ONDA ' + (state.wave + mahoragaFormWaveLimit - 1));
     tone(560, .32, 'sawtooth', .05);
+    if (state.mahoragaAdaptationLevels[attackType] >= 3 && !state.mahoragaMaxRevealShown[attackType]) {
+      state.mahoragaMaxRevealShown[attackType] = true;
+      showMahoragaMaxReveal(attackType);
+    }
     updateHud();
     return { advanced:true, duplicate:false, level:1 };
   }
@@ -3711,6 +4494,8 @@
     state.mahoragaProgress = {};
     state.mahoragaAdaptationLevels = {};
     state.mahoragaAdaptationWaves = {};
+    state.mahoragaSpecialAdaptations = {};
+    state.mahoragaMaxRevealShown = {};
     state.mahoragaDamageRemainders = {};
     state.mahoragaLastType = '';
     state.mahoragaAdaptationVisualTime = 0;
@@ -3722,18 +4507,26 @@
     const oldLevels = { ...state.mahoragaAdaptationLevels };
     Object.keys(state.mahoragaAdaptationLevels).forEach((type) => {
       const startWave = state.mahoragaAdaptationWaves[type] || 0;
-      if (!startWave || state.wave > startWave + 4) {
+      if (!startWave || state.wave > startWave + mahoragaFormWaveLimit - 1) {
         delete state.mahoragaAdaptationLevels[type];
         delete state.mahoragaAdaptationWaves[type];
+        delete state.mahoragaSpecialAdaptations[type];
+        delete state.mahoragaMaxRevealShown[type];
         delete state.mahoragaDamageRemainders[type];
         delete state.mahoragaProgress[type];
         return;
       }
-      state.mahoragaAdaptationLevels[type] = Math.min(3, 1 + Math.floor((state.wave - startWave) / 2));
+      state.mahoragaAdaptationLevels[type] = Math.min(3, Math.max(state.mahoragaAdaptationLevels[type] || 1, 1 + Math.floor((state.wave - startWave) / 2)));
     });
     syncMahoragaResistanceSummary();
-    const advanced = Object.keys(state.mahoragaAdaptationLevels).some((type) => state.mahoragaAdaptationLevels[type] > (oldLevels[type] || 0));
-    if (advanced) toast('ADAPTAÇÕES EVOLUÍRAM · RESISTÊNCIA MÁXIMA DE 55%');
+    const advancedTypes = Object.keys(state.mahoragaAdaptationLevels).filter((type) => state.mahoragaAdaptationLevels[type] > (oldLevels[type] || 0));
+    if (advancedTypes.length) toast('ADAPTAÇÕES EVOLUÍRAM · ATÉ 70% NORMAL / 80% ESPECIAL');
+    for (const type of advancedTypes) {
+      if (state.mahoragaAdaptationLevels[type] >= 3 && !state.mahoragaMaxRevealShown[type]) {
+        state.mahoragaMaxRevealShown[type] = true;
+        showMahoragaMaxReveal(type);
+      }
+    }
     if (Object.keys(oldLevels).length && !activeMahoragaAdaptations().length) toast('ADAPTAÇÕES EXPIRARAM · NOVO CICLO DISPONÍVEL');
   }
   function recordMahoragaHit(type) {
@@ -3747,8 +4540,8 @@
         tone(840, .2, 'triangle', .055);
       }
     }
-    const progress = Math.min(5, (state.mahoragaProgress[attackType] || 0) + 1);
-    if (progress >= 5) {
+    const progress = Math.min(3, (state.mahoragaProgress[attackType] || 0) + 1);
+    if (progress >= 3) {
       state.mahoragaProgress[attackType] = 0;
       advanceMahoragaAdaptation(attackType);
     } else {
@@ -3781,8 +4574,8 @@
     const matchingResistance = isMahoraga && adaptationReduction > 0;
     if (isMahoraga && (mahoragaShieldActive || matchingResistance)) {
       let mitigated = scaledIncomingAmount;
-      const totalReduction = Math.max(mahoragaShieldActive ? .7 : 0, matchingResistance ? adaptationReduction : 0);
-      mitigated *= 1 - Math.min(.7, totalReduction);
+      const totalReduction = Math.max(mahoragaShieldActive ? .89 : 0, matchingResistance ? adaptationReduction : 0);
+      mitigated *= 1 - Math.min(.89, totalReduction);
       mitigated += state.mahoragaDamageRemainders[attackType] || 0;
       remaining = Math.floor(mitigated);
       state.mahoragaDamageRemainders[attackType] = mitigated - remaining;
@@ -3899,7 +4692,7 @@
     updateChampionshipMission('score', earnedScore);
     state.waveKills += enemy.kind === 'boss' ? (enemy.isMiniBoss ? 2 : state.enemiesRequired) : 1;
     burst(enemy.x, enemy.y, enemy.color, enemy.kind === 'boss' ? 44 : 15, enemy.kind === 'boss' ? 220 : 110);
-    const salvageChance = state.salvageHeal * .035 * Math.max(.06, 1 - lateWavePressure() * .015);
+    const salvageChance = state.salvageHeal * .035 * Math.max(.1, 1 - lateWavePressure() * .011);
     const salvageWaveLimit = state.wave > 40 ? 1 : Infinity;
     const salvageCooldownReady = state.wave <= 40 || state.wave - state.lastSalvageHealWave >= 3;
     if (state.salvageHeal > 0 && salvageCooldownReady && state.salvageHealsThisWave < salvageWaveLimit && state.lives < state.maxLives && randomUnit('loot') < salvageChance) { state.lives++; state.salvageHealsThisWave++; state.lastSalvageHealWave = state.wave; toast('DESTROÇOS RECICLADOS · +1 VIDA'); }
@@ -3909,14 +4702,14 @@
       toast(enemy.bossName.toUpperCase() + ' DESTRUÍDO');
     } else if (enemy.isMiniBoss) {
       spawnPickup(enemy.x, enemy.y, 'charge'); toast('MINI-CHEFE DESTRUÍDO');
-    } else if (randomUnit('loot') < Math.max(.006, .1 * Math.max(.06, 1 - lateWavePressure() * .015))) spawnPickup(enemy.x, enemy.y);
+    } else if (randomUnit('loot') < Math.max(.008, .1 * Math.max(.08, 1 - lateWavePressure() * .012))) spawnPickup(enemy.x, enemy.y);
     if (currentSkin().id === 'vulture') {
       const scrapDrops = enemy.kind === 'boss' ? (enemy.isMiniBoss ? 2 : 3) : randomUnit('loot') < Math.max(.1, .2 - lateWavePressure() * .0008) ? 1 : 0;
       for (let index = 0; index < scrapDrops; index++) {
         spawnVultureScrapPickup(enemy.x + random(-mobileSize(26), mobileSize(26), 'loot'), enemy.y + random(-mobileSize(22), mobileSize(22), 'loot'));
       }
     }
-    updateHud();
+    if (!state.deferHudUpdates) updateHud();
   }
   function damageEnemy(enemy, amount, fromAbility, source = 'player') {
     if (!enemy || enemy.dead) return;
@@ -4685,9 +5478,16 @@
     state.vultureFoldRecharge = 0;
     state.vultureQCooldown = 0;
     state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
-    state.effects.push({ type:'vulture-transform', x:state.player.x, y:state.player.y, followPlayer:true, rotation:0, life:2.05, total:2.05 });
-    burst(state.player.x, state.player.y, '#ff8b35', 58, 245);
-    burst(state.player.x, state.player.y, '#ffe0a0', 30, 175);
+    state.effects.push({ type:'vulture-transform', x:state.player.x, y:state.player.y, followPlayer:true, rotation:0, life:2.05, total:2.05, performanceOptimized:true });
+    state.vultureBurstResolving = true;
+    state.vultureBurstParticleBudget = 0;
+    try {
+      burst(state.player.x, state.player.y, '#ff8b35', 58, 245);
+      burst(state.player.x, state.player.y, '#ffe0a0', 30, 175);
+    } finally {
+      state.vultureBurstResolving = false;
+      state.vultureBurstParticleBudget = 0;
+    }
     toast('DEVORADORA DE ESTRELAS · FORMA ASCENDENTE POR 10s');
     tone(86, .58, 'sawtooth', .055);
     recordAchievementEvent('ship-ability', 'vulture');
@@ -4718,13 +5518,22 @@
     const field = state.effects.find((effect) => effect.type === 'vulture-ult-field');
     const origin = field || state.player;
     const radius = Math.min(state.width, state.height) * .62;
-    state.effects.push({ type:'vulture-ult-burst', x:origin.x, y:origin.y, radius, life:1.05, total:1.05 });
-    for (const enemy of state.enemies) {
-      if (enemy.dead || distance(origin, enemy) > radius + enemy.r) continue;
-       damageEnemy(enemy, enemy.kind === 'boss' ? 18 : 28, true);
+    state.effects.push({ type:'vulture-ult-burst', x:origin.x, y:origin.y, radius, life:1.05, total:1.05, performanceOptimized:true });
+    state.vultureBurstResolving = true;
+    state.vultureBurstParticleBudget = 0;
+    state.deferHudUpdates = true;
+    try {
+      for (const enemy of state.enemies) {
+        if (enemy.dead || distance(origin, enemy) > radius + enemy.r) continue;
+        damageEnemy(enemy, enemy.kind === 'boss' ? 18 : 28, true);
+      }
+      burst(origin.x, origin.y, '#ffe0a0', 44, 275);
+      burst(origin.x, origin.y, '#ff7330', 30, 235);
+    } finally {
+      state.vultureBurstResolving = false;
+      state.vultureBurstParticleBudget = 0;
+      state.deferHudUpdates = false;
     }
-    burst(origin.x, origin.y, '#ffe0a0', 44, 275);
-    burst(origin.x, origin.y, '#ff7330', 30, 235);
     toast('DEVORADORA DE ESTRELAS · EXPLOSÃO FINAL');
     tone(72, .46, 'sawtooth', .05);
     updateHud();
@@ -4785,7 +5594,8 @@
     state.mahoragaAdaptationVisualTime = 0;
     resetMahoragaAdaptationCycle();
     state.player.color = originalShip.color; state.player.accent = originalShip.accent; state.player.shape = originalShip.shape;
-    toast(deathReturn ? 'MAHORAGA PROTEGEU SUA ÚLTIMA VIDA · 1 VIDA · RECARGA 45s' : expired ? 'MAHORAGA RECUA · LIMITE DE 5 ONDAS · RECARGA 45s' : 'NAVE NORMAL RESTAURADA · RECARGA 45s');
+    hideMahoragaMaxReveal();
+    toast(deathReturn ? 'MAHORAGA PROTEGEU SUA ÚLTIMA VIDA · 1 VIDA · RECARGA 45s' : expired ? 'MAHORAGA RECUA · LIMITE DE 10 ONDAS · RECARGA 45s' : 'NAVE NORMAL RESTAURADA · RECARGA 45s');
     updateEquippedShip(); updateControlUI(); updateHud();
     return true;
   }
@@ -4820,7 +5630,7 @@
       if (ui.stop) ui.stop.disabled = false;
       burst(state.player.x, state.player.y, '#b99bdd', 38, 210);
       burst(state.player.x, state.player.y, '#f1ecff', 16, 150);
-      toast('MAHORAGA DESPERTO · 5 ONDAS · 1 VIDA EXTRA · G OU BOTÃO PARA VOLTAR');
+      toast('MAHORAGA DESPERTO · 10 ONDAS · 1 VIDA EXTRA · G OU BOTÃO PARA VOLTAR');
       tone(440, .36, 'triangle', .055);
       updateAbilityButton(); updateEquippedShip(); updateControlUI(); updateHud();
       state.lastTime = performance.now();
@@ -4875,7 +5685,8 @@
     if (state.mahoragaParryCooldown > 0) return;
     recordAchievementEvent('ship-ability', 'mahoraga');
     state.mahoragaParryWindow = 3;
-    state.mahoragaParryCooldown = 14;
+    const targetAlreadyAdapted = mahoragaResistanceFor(state.mahoragaLastType || 'projectile') > 0;
+    state.mahoragaParryCooldown = targetAlreadyAdapted ? 0 : 14;
     state.mahoragaAdaptationVisualTime = 3;
     burst(state.player.x, state.player.y, '#f1d38a', 20, 135);
     burst(state.player.x, state.player.y, '#eef3ee', 12, 92);
@@ -4884,11 +5695,12 @@
       const adaptedType = state.mahoragaLastType || 'projectile';
       state.mahoragaWheelReady = false;
       state.mahoragaWheelSegments = 0;
-      advanceMahoragaAdaptation(adaptedType, true);
+      const result = advanceMahoragaAdaptation(adaptedType, true);
+      if (result.duplicate) state.mahoragaParryCooldown = 0;
       specialAdaptation = true;
     }
     updateAbilityButton();
-    toast(specialAdaptation ? 'ADAPTAÇÃO DIVINA · ESCUDO 3s · ' + mahoragaAttackName(state.mahoragaResistanceType) + ' −' + Math.round(state.mahoragaResistancePower * 100) + '% ATÉ ONDA ' + state.mahoragaResistanceUntilWave : 'ADAPTAÇÃO DIVINA · ESCUDO 3s · −70% DE DANO');
+    toast(specialAdaptation ? 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s · ' + mahoragaAttackName(state.mahoragaResistanceType) + ' −' + Math.round(state.mahoragaResistancePower * 100) + '% ATÉ ONDA ' + state.mahoragaResistanceUntilWave : 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s');
     tone(720, .12, 'triangle', .045);
   }
   function playMahoragaAdaptationSound() {
@@ -6352,6 +7164,7 @@
   function update(dt) {
     if (state.megumiSummonPhase === 'cinematic' || state.damageCounterEditing || (ui.saurionSummonPicker && !ui.saurionSummonPicker.hidden)) return;
     state.elapsed += dt;
+    const vultureBossStasisFields = state.enemies.filter((candidate) => !candidate.dead && candidate.kind === 'boss' && candidate.bossType === 'vulture' && candidate.vultureBossFieldTime > 0);
     state.damageCounterIdle = Math.min(3.2, state.damageCounterIdle + dt);
     for (const popup of state.damageCounterPopups) { popup.life -= dt; popup.y -= mobileSize(22) * dt; }
     state.damageCounterPopups = state.damageCounterPopups.filter((popup) => popup.life > 0);
@@ -6441,7 +7254,7 @@
     if (state.eclipsePhase === 'active' && state.eclipseTime <= 0) finishEclipseSpecial();
     if (state.regenLevel > 0 && state.lives < state.maxLives) {
       state.regenTimer -= dt;
-      if (state.regenTimer <= 0) { state.lives++; state.regenTimer = Math.max(16, 32 - state.regenLevel * 4) * (1 + Math.min(2.5, lateWavePressure() * .025)); toast('NANORREPARO +1 VIDA'); updateHud(); }
+      if (state.regenTimer <= 0) { state.lives++; state.regenTimer = Math.max(16, 32 - state.regenLevel * 4) * (1 + Math.min(2, lateWavePressure() * .02)); toast('NANORREPARO +1 VIDA'); updateHud(); }
     }
     let dx = 0; let dy = 0;
     if (state.eclipsePhase === 'active') {
@@ -6484,7 +7297,9 @@
     const hullSpeed = state.lives <= 2 ? 1 + state.lowHullBoost * .12 : 1;
     const flashbladeDash = abilitySourceIs('flashblade') && state.flashTrail?.life > 0;
     const normalMoveSpeed = Math.min(525, state.player.speed + state.endlessSpeed);
-    const moveSpeed = normalMoveSpeed * (flameStormDashActive ? 2.65 : flashbladeDash ? 2.6 : 1);
+    const insideVultureBossStasis = vultureBossStasisFields.some((field) => Math.hypot(state.player.x - field.vultureBossFieldX, state.player.y - field.vultureBossFieldY) <= field.vultureBossFieldRadius + state.player.radius);
+    const vultureBossStasisMoveScale = insideVultureBossStasis ? .54 : 1;
+    const moveSpeed = normalMoveSpeed * (flameStormDashActive ? 2.65 : flashbladeDash ? 2.6 : 1) * vultureBossStasisMoveScale;
     if (state.ferrumRam?.phase === 'dash') {
       advanceFerrumDash(dt);
     } else if (flameStormDashActive) {
@@ -6731,7 +7546,9 @@
           if (enemy.dead) continue;
         }
       }
-      const stunnedByDino = enemy.dinoStun > 0 || enemy.prismStun > 0;
+      const insideVultureBossStasis = vultureBossStasisFields.some((field) => field !== enemy && Math.hypot(enemy.x - field.vultureBossFieldX, enemy.y - field.vultureBossFieldY) <= field.vultureBossFieldRadius + enemy.r);
+      if (insideVultureBossStasis) enemy.dinoStun = Math.max(enemy.dinoStun || 0, .12);
+      const stunnedByDino = enemy.dinoStun > 0 || enemy.prismStun > 0 || insideVultureBossStasis;
       const stunnedByParadox = enemy.eclipseParadoxSuppression > 0;
       if (frozenByEclipse || stunnedByDino || stunnedByParadox) {
         enemy.hitFlash = Math.max(0, (enemy.hitFlash || 0) - dt);
@@ -6743,18 +7560,28 @@
           if (enemy.bossType === 'aurora' && !enemy.isMiniBoss) {
             updateAuroraBossMovement(enemy, dt, enemySlowFactor);
           } else {
-            enemy.drift += dt * enemySlowFactor * (.65 + (enemy.phase || 1) * .12);
+            const vultureBoss = enemy.bossType === 'vulture' && !enemy.isMiniBoss;
+            const enhancedMovement = isBuffedBossType(enemy.bossType) || vultureBoss;
+            const vultureMoveBoost = enemy.vultureBossEvolved ? (enemy.phase >= 4 ? 1.42 : 1.26) : 1;
+            enemy.drift += dt * enemySlowFactor * (vultureBoss ? 1.45 + (enemy.phase || 1) * .23 : .65 + (enemy.phase || 1) * .12) * (enhancedMovement ? 1.28 : 1) * (vultureBoss ? vultureMoveBoost : 1);
           if (enemy.bossType === 'hunter' && !enemy.isMiniBoss && enemy.dashTime > 0 && !insideVultureUlt && !vultureCloakActive()) {
-              enemy.x += Math.cos(angle) * 300 * dt * enemySlowFactor; enemy.y += Math.sin(angle) * 300 * dt * enemySlowFactor; enemy.dashTime -= dt * enemySlowFactor;
+              enemy.x += Math.cos(angle) * 380 * dt * enemySlowFactor; enemy.y += Math.sin(angle) * 380 * dt * enemySlowFactor; enemy.dashTime -= dt * enemySlowFactor;
             } else {
-              const targetY = 112 + Math.sin(enemy.drift * .8) * Math.min(35, state.height * .045);
-              enemy.y += clamp(targetY - enemy.y, -enemy.speed * dt * enemySlowFactor, enemy.speed * dt * enemySlowFactor);
-              const targetX = state.width / 2 + Math.sin(enemy.drift * (enemy.bossType === 'prism' ? 1.7 : 1.1)) * Math.min(state.width * .34, 260);
-              enemy.x += clamp(targetX - enemy.x, -enemy.speed * (1 + (enemy.phase - 1) * .12) * dt * enemySlowFactor, enemy.speed * (1 + (enemy.phase - 1) * .12) * dt * enemySlowFactor);
+              const vultureCenterY = Math.max(enemy.r + 16, state.height * .24);
+              const vultureSwingY = Math.max(0, Math.min(92, state.height * .16, vultureCenterY - enemy.r - 10, state.height - enemy.r - 10 - vultureCenterY));
+              const targetY = vultureBoss
+                ? vultureCenterY + Math.sin(enemy.drift * 2.15) * vultureSwingY
+                : 112 + Math.sin(enemy.drift * (enhancedMovement ? 1.12 : .8)) * Math.min(enhancedMovement ? 54 : 35, state.height * (enhancedMovement ? .065 : .045));
+              const yMoveScale = vultureBoss ? (1.34 + (enemy.phase - 1) * .14) * vultureMoveBoost : 1;
+              enemy.y += clamp(targetY - enemy.y, -enemy.speed * yMoveScale * dt * enemySlowFactor, enemy.speed * yMoveScale * dt * enemySlowFactor);
+              const vultureSwingX = Math.max(0, Math.min(state.width * .42, 340, state.width / 2 - enemy.r - 12));
+              const targetX = state.width / 2 + Math.sin(enemy.drift * (vultureBoss ? 2.05 : enemy.bossType === 'prism' ? 1.8 : enhancedMovement ? 1.42 : 1.1)) * (vultureBoss ? vultureSwingX : Math.min(state.width * .34, 260));
+              const xMoveScale = vultureBoss ? (1.62 + (enemy.phase - 1) * .18) * vultureMoveBoost : 1 + (enemy.phase - 1) * .12;
+              enemy.x += clamp(targetX - enemy.x, -enemy.speed * xMoveScale * dt * enemySlowFactor, enemy.speed * xMoveScale * dt * enemySlowFactor);
               if (enemy.bossType === 'hunter' && !enemy.isMiniBoss && !insideVultureUlt && !vultureCloakActive()) {
-                enemy.x += Math.cos(angle) * 36 * dt * enemySlowFactor;
+                enemy.x += Math.cos(angle) * 48 * dt * enemySlowFactor;
                 enemy.dashCooldown -= dt * enemySlowFactor;
-                if (enemy.dashCooldown <= 0) { enemy.dashTime = .45; enemy.dashCooldown = Math.max(2.1, 3.8 - enemy.phase * .3); toast('INVESTIDA DO ESPECTRO'); }
+                if (enemy.dashCooldown <= 0) { enemy.dashTime = .52; enemy.dashCooldown = Math.max(1.65, 3.1 - enemy.phase * .32); toast('INVESTIDA DO ESPECTRO'); }
               }
             }
           }
@@ -6762,20 +7589,27 @@
           const speed = enemy.kind === 'hunter' || enemy.kind === 'ricochet' ? enemy.speed : enemy.speed * .82;
           enemy.x += Math.cos(angle) * speed * dt * enemySlowFactor; enemy.y += Math.sin(angle) * speed * dt * enemySlowFactor;
         }
-        if (insideVultureUlt || vultureCloakActive()) enemy.cooldown = Math.max(enemy.cooldown || 0, .7);
+        if ((enemy.kind === 'boss' && enemy.bossType === 'vulture' && enemy.vultureBossCloakTime > 0) || insideVultureUlt || vultureCloakActive()) enemy.cooldown = Math.max(enemy.cooldown || 0, .7);
         else if (enemy.cooldown) {
           enemy.cooldown -= dt * enemySlowFactor * (currentSkin().id === 'saurion-primal' && enemy.saurionAttackSlowTime > 0 ? enemy.saurionAttackSlowFactor || .85 : 1);
           if (enemy.cooldown <= 0 && enemy.y > 0 && enemy.y < state.height - 25) {
             enemyFire(enemy);
             const baseCooldown = enemy.kind === 'boss'
-              ? (enemy.isMiniBoss ? random(2.1, 2.7, 'attack') : Math.max(.5, (bossTypes[enemy.bossType]?.attackCooldown || 1.1) * (1 - (enemy.phase - 1) * .1)))
+              ? (enemy.isMiniBoss ? (isBuffedBossType(enemy.bossType) ? random(1.8, 2.35, 'attack') : random(2.1, 2.7, 'attack')) : enemy.bossType === 'vulture' ? (enemy.phase >= 4 ? random(.78, 1.02, 'attack') : enemy.vultureBossEvolved ? random(.98, 1.28, 'attack') : enemy.phase >= 3 ? random(1.18, 1.48, 'attack') : enemy.phase === 2 ? random(1.48, 1.82, 'attack') : random(1.85, 2.3, 'attack')) : Math.max(.5, (bossTypes[enemy.bossType]?.attackCooldown || 1.1) * (1 - (enemy.phase - 1) * .1)))
               : enemy.kind === 'drone' ? random(.88, 1.35, 'attack')
-                : enemy.kind === 'brute' || enemy.kind === 'ricochet' ? random(1.05, 1.55, 'attack') : random(1.45, 2.35, 'attack');
+                : enemy.kind === 'ionling' ? random(1.25, 1.7, 'attack')
+                  : enemy.kind === 'prismling' ? random(1.35, 1.8, 'attack')
+                    : enemy.kind === 'riftling' ? random(1.35, 1.75, 'attack')
+                      : enemy.kind === 'brute' || enemy.kind === 'ricochet' ? random(1.05, 1.55, 'attack') : random(1.45, 2.35, 'attack');
             enemy.cooldown = baseCooldown * enemyUpgradeFireRateScale() * enemyWaveFireRateScale();
           }
         }
       }
+      if (enemy.kind === 'boss' && enemy.bossType === 'vulture' && !enemy.isMiniBoss) {
+        enemy.angle = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x);
+      }
       if (enemy.kind === 'boss' && enemy.bossType === 'aurora' && !insideVultureUlt && !vultureCloakActive()) updateAuroraBossSkills(enemy, dt);
+      if (enemy.kind === 'boss' && enemy.bossType === 'vulture') updateVultureBossSkills(enemy, dt, enemySlowFactor);
       const purpleHunter = enemy.kind === 'hunter';
       const purpleBoss = enemy.kind === 'boss' && enemy.bossType === 'hunter';
       if ((purpleHunter || purpleBoss) && (insideVultureUlt || vultureCloakActive())) {
@@ -6783,17 +7617,17 @@
         enemy.hunterFuseTotal = null;
       } else if (purpleHunter || purpleBoss) {
         const hunterDistance = distance(state.player, enemy);
-        const triggerRadius = mobileSize(purpleBoss ? 266 : 150);
+        const triggerRadius = mobileSize(purpleBoss ? 266 : 128);
         const fuseDuration = purpleBoss ? 1.15 : .72;
         enemy.hunterExplosionCooldown = Math.max(0, (enemy.hunterExplosionCooldown || 0) - dt);
         if (enemy.hunterExplosionCooldown <= 0 && hunterDistance <= triggerRadius) {
           if (enemy.hunterFuse == null) { enemy.hunterFuse = fuseDuration; enemy.hunterFuseTotal = fuseDuration; }
           enemy.hunterFuse -= dt * enemySlowFactor;
           if (enemy.hunterFuse <= 0) {
-            const blastRadius = mobileSize(purpleBoss ? 250 : 170);
+            const blastRadius = mobileSize(purpleBoss ? 250 : 120);
             state.effects.push({ type: 'hunter-explosion', x: enemy.x, y: enemy.y, radius: blastRadius, isBossExplosion: purpleBoss, life: .26, total: .26 });
-            burst(enemy.x, enemy.y, purpleBoss ? '#c07cff' : '#ff583b', purpleBoss ? 52 : 36, purpleBoss ? 330 : 260);
-            burst(enemy.x, enemy.y, purpleBoss ? '#f5d6ff' : '#ffd080', purpleBoss ? 26 : 18, purpleBoss ? 230 : 175);
+            burst(enemy.x, enemy.y, purpleBoss ? '#c07cff' : '#ff583b', purpleBoss ? 52 : 24, purpleBoss ? 330 : 170);
+            burst(enemy.x, enemy.y, purpleBoss ? '#f5d6ff' : '#ffd080', purpleBoss ? 26 : 12, purpleBoss ? 230 : 125);
             if (hunterDistance <= blastRadius + state.player.radius) damagePlayer(purpleBoss ? 3 : 1, mahoragaAttackType(enemy, 'impact'));
             enemy.hunterExplosionCooldown = purpleBoss ? 5.2 : 3.6;
             enemy.hunterFuse = null; enemy.hunterFuseTotal = null;
@@ -7413,6 +8247,7 @@
   }
   function drawShip(x, y, size, skin, angle = -Math.PI / 2, alpha = 1) {
     const ship = skin && typeof skin === 'object' ? skin : currentSkin();
+    size *= combatVisualScale();
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle + Math.PI / 2); ctx.globalAlpha = alpha;
     if (ship.shape === 'vulture') {
       const now = performance.now();
@@ -7451,6 +8286,18 @@
         }
         ctx.restore();
       }
+      ctx.restore();
+      return;
+    }
+    const showcaseSprite = showcaseShipSprites[ship.id];
+    if (showcaseSprite?.complete && showcaseSprite.naturalWidth) {
+      const spriteHeight = size * 4.4;
+      const spriteWidth = spriteHeight * showcaseSprite.naturalWidth / showcaseSprite.naturalHeight;
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowColor = ship.color;
+      ctx.shadowBlur = state.performanceMode === 'light' ? 0 : size * .12;
+      ctx.drawImage(showcaseSprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
       ctx.restore();
       return;
     }
@@ -7610,7 +8457,14 @@
         flame.addColorStop(.2, 'rgba(255,103,42,.96)'); flame.addColorStop(.62, 'rgba(255,39,35,.78)'); flame.addColorStop(1, 'rgba(164,22,40,0)');
         ctx.fillStyle = flame; ctx.beginPath(); ctx.moveTo(side * size * .42 - size * .16, size * 1.1); ctx.quadraticCurveTo(side * size * .42 - size * .25, size * 1.1 + flameLength * .58, side * size * .42, size * 1.1 + flameLength); ctx.quadraticCurveTo(side * size * .42 + size * .25, size * 1.1 + flameLength * .58, side * size * .42 + size * .16, size * 1.1); ctx.closePath(); ctx.fill();
       }
-      if (flameStormNormalSprite.complete && flameStormNormalSprite.naturalWidth) {
+      if (flameStormMenuSprite.complete && flameStormMenuSprite.naturalWidth) {
+        const spriteHeight = size * 3.42, spriteWidth = spriteHeight * flameStormMenuSprite.naturalWidth / flameStormMenuSprite.naturalHeight;
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = ship.color;
+        ctx.shadowBlur = state.performanceMode === 'light' ? 0 : size * .18;
+        ctx.filter = 'saturate(1.05) contrast(1.06)';
+        ctx.drawImage(flameStormMenuSprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+        ctx.restore();
+      } else if (flameStormNormalSprite.complete && flameStormNormalSprite.naturalWidth) {
         const spriteWidth = size * 3.42, spriteHeight = spriteWidth * flameStormNormalSprite.naturalHeight / flameStormNormalSprite.naturalWidth;
         ctx.save(); ctx.rotate(Math.PI / 2); ctx.globalCompositeOperation = 'screen'; ctx.shadowBlur = 0;
         ctx.filter = 'saturate(1.38) brightness(1.2) contrast(1.12)';
@@ -7738,9 +8592,11 @@
     ctx.restore();
   }
   function drawEnemy(enemy) {
-    ctx.save(); ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.angle); ctx.shadowColor = enemy.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : enemy.kind === 'boss' ? 24 : 12; ctx.fillStyle = enemy.color; ctx.strokeStyle = '#ffeef5'; ctx.lineWidth = 1.2;
+    ctx.save(); ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.angle); ctx.scale(combatVisualScale(), combatVisualScale()); ctx.shadowColor = enemy.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : enemy.kind === 'boss' ? 24 : 12; ctx.fillStyle = enemy.color; ctx.strokeStyle = '#ffeef5'; ctx.lineWidth = 1.2;
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora') {
       // Reuses Aurora's player ship sprite, drawn at boss scale after restoring the enemy transform.
+    } else if (enemy.kind === 'boss' && enemy.bossType === 'vulture') {
+      // The Vulture artwork is drawn after restoring the boss transform.
     } else if (enemy.kind === 'boss' && enemy.bossType === 'drone') {
       ctx.beginPath(); ctx.arc(0, 0, enemy.r * .82, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#fff2fa'; ctx.beginPath(); ctx.arc(0, 0, enemy.r * 1.16, 0, Math.PI * 2); ctx.stroke();
@@ -7771,6 +8627,20 @@
       ctx.beginPath(); ctx.arc(0, 0, enemy.r * .82, -.35, Math.PI * 1.55); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, enemy.r * .48, Math.PI * .62, Math.PI * 2.48); ctx.stroke();
       ctx.fillStyle = '#fff1fb'; ctx.beginPath(); ctx.arc(0, 0, enemy.r * .2, 0, Math.PI * 2); ctx.fill();
+    } else if (enemy.kind === 'ionling') {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const r = enemy.r * (i % 2 ? .58 : 1.08); const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#e9fdff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-enemy.r * .38, 0); ctx.lineTo(enemy.r * .38, 0); ctx.moveTo(0, -enemy.r * .38); ctx.lineTo(0, enemy.r * .38); ctx.stroke();
+    } else if (enemy.kind === 'prismling') {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; const x = Math.cos(a) * enemy.r, y = Math.sin(a) * enemy.r; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#f2ffff'; ctx.beginPath(); ctx.moveTo(0, -enemy.r * .58); ctx.lineTo(enemy.r * .42, 0); ctx.lineTo(0, enemy.r * .58); ctx.lineTo(-enemy.r * .42, 0); ctx.closePath(); ctx.stroke();
+    } else if (enemy.kind === 'riftling') {
+      ctx.beginPath(); ctx.ellipse(0, 0, enemy.r * .9, enemy.r * .62, .45, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, enemy.r * .56, enemy.r * .9, -.45, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fff2fb'; ctx.beginPath(); ctx.arc(0, 0, enemy.r * .24, 0, Math.PI * 2); ctx.fill();
     } else if (enemy.kind === 'boss') {
       ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const r = enemy.r * (i % 2 ? .87 : 1.2); const px = Math.cos(a) * r; const py = Math.sin(a) * r; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff3f7'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = enemy.color; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
@@ -7781,7 +8651,73 @@
     ctx.restore();
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora') {
       const auroraSkin = skins.find((skin) => skin.id === 'aurora');
-      drawShip(enemy.x, enemy.y, enemy.r * 1.12, auroraSkin, enemy.angle, 1);
+      const auroraFacingPlayer = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x);
+      drawShip(enemy.x, enemy.y, enemy.r * 1.12, auroraSkin, auroraFacingPlayer, 1);
+    }
+    if (enemy.kind === 'boss' && enemy.bossType === 'vulture') {
+      const sprite = enemy.vultureBossEvolved && vultureEvolutionSprite.complete && vultureEvolutionSprite.naturalWidth ? vultureEvolutionSprite : vultureShipSprite;
+      const spriteHeight = enemy.r * 2.55 * combatVisualScale();
+      const spriteWidth = spriteHeight * (sprite.naturalWidth || .62) / (sprite.naturalHeight || 1);
+      ctx.save(); ctx.translate(enemy.x, enemy.y); ctx.rotate(enemy.angle + Math.PI / 2);
+      ctx.globalAlpha = enemy.vultureBossCloakTime > 0 ? .34 : .96;
+      ctx.globalCompositeOperation = 'screen'; ctx.shadowColor = enemy.vultureBossEvolved ? '#ffd16c' : '#ff7133';
+      ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(enemy.vultureBossEvolved ? 26 : 15);
+      if (sprite.complete && sprite.naturalWidth) ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+      else {
+        ctx.fillStyle = '#24121a'; ctx.strokeStyle = '#ff9b45'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, -enemy.r * 1.3); ctx.lineTo(enemy.r, enemy.r * .55); ctx.lineTo(0, enemy.r * .82); ctx.lineTo(-enemy.r, enemy.r * .55); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+      if (enemy.vultureBossCannonWarning > 0) {
+        const warning = clamp(enemy.vultureBossCannonWarning / 1.25, 0, 1);
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .72 + Math.sin(performance.now() / 55) * .18;
+        ctx.strokeStyle = '#ffb24d'; ctx.shadowColor = '#ff7733'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(15);
+        ctx.lineWidth = mobileSize(2.5); ctx.setLineDash([mobileSize(7), mobileSize(6)]); ctx.lineDashOffset = -performance.now() / 22;
+        ctx.beginPath(); ctx.arc(enemy.vultureBossTargetX, enemy.vultureBossTargetY, mobileSize(enemy.vultureBossCannonEmpowered ? 96 : 72) * (1.1 - warning * .1), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha *= .72; ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.vultureBossTargetX, enemy.vultureBossTargetY); ctx.stroke();
+        ctx.restore();
+      }
+      if (enemy.vultureBossFoldWarning > 0) {
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .72;
+        ctx.strokeStyle = '#ffd16c'; ctx.shadowColor = '#ff7133'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13);
+        ctx.lineWidth = mobileSize(2.4); ctx.setLineDash([mobileSize(8), mobileSize(7)]); ctx.lineDashOffset = -performance.now() / 20;
+        ctx.beginPath(); ctx.moveTo(enemy.x, enemy.y); ctx.lineTo(enemy.vultureBossFoldTargetX, enemy.vultureBossFoldTargetY); ctx.stroke();
+        ctx.setLineDash([]); ctx.beginPath(); ctx.arc(enemy.vultureBossFoldTargetX, enemy.vultureBossFoldTargetY, mobileSize(17), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (enemy.vultureBossUltWarning > 0 || enemy.vultureBossEvolved) {
+        const pulse = .7 + Math.sin(performance.now() / 80) * .2;
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = pulse;
+        ctx.strokeStyle = '#ffe0a0'; ctx.shadowColor = '#ff7133'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(21);
+        ctx.lineWidth = mobileSize(enemy.vultureBossEvolved ? 3 : 2); ctx.setLineDash(enemy.vultureBossEvolved ? [] : [mobileSize(6), mobileSize(6)]);
+        ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.r * 1.55, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (enemy.vultureBossFieldWarning > 0 || enemy.vultureBossFieldTime > 0) {
+        const isWarning = enemy.vultureBossFieldWarning > 0;
+        const fieldRadius = enemy.vultureBossFieldRadius || mobileSize(130);
+        const pulse = .74 + Math.sin(performance.now() / 68) * .18;
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = isWarning ? pulse : .56 + pulse * .24;
+        ctx.fillStyle = 'rgba(255,130,52,.09)'; ctx.beginPath(); ctx.arc(enemy.vultureBossFieldX, enemy.vultureBossFieldY, fieldRadius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffbd63'; ctx.shadowColor = '#ff7133'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(20);
+        ctx.lineWidth = mobileSize(isWarning ? 2.5 : 3); ctx.setLineDash(isWarning ? [mobileSize(8), mobileSize(7)] : []);
+        ctx.lineDashOffset = -performance.now() / 20; ctx.beginPath(); ctx.arc(enemy.vultureBossFieldX, enemy.vultureBossFieldY, fieldRadius, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha *= .7; ctx.shadowBlur = 0; ctx.lineWidth = mobileSize(1.2);
+        ctx.beginPath(); ctx.arc(enemy.vultureBossFieldX, enemy.vultureBossFieldY, fieldRadius * .82, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (enemy.vultureBossFinalWarning > 0) {
+        const radius = enemy.vultureBossBlastRadius || Math.min(state.width, state.height) * .62;
+        const pulse = .7 + Math.sin(performance.now() / 58) * .2;
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = pulse;
+        ctx.strokeStyle = '#ff3f55'; ctx.shadowColor = '#ff173d'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(22);
+        ctx.lineWidth = mobileSize(3.4); ctx.setLineDash([mobileSize(12), mobileSize(8)]); ctx.lineDashOffset = -performance.now() / 18;
+        ctx.beginPath(); ctx.arc(enemy.vultureBossFieldX, enemy.vultureBossFieldY, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha *= .46; ctx.lineWidth = mobileSize(1.5);
+        ctx.beginPath(); ctx.arc(enemy.vultureBossFieldX, enemy.vultureBossFieldY, radius * .96, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     }
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora' && enemy.auroraEWarning > 0) {
       const radius = mobileSize(auroraBossDefaults.eRadius);
@@ -8175,6 +9111,14 @@
     ctx.beginPath(); ctx.arc(field.x, field.y, radius * .48, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
   }
+  function drawVultureGravityShot(x, y, angle, opacity = 1, charged = false, sizeScale = 1) {
+    const size = (value) => mobileSize(value) * sizeScale;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = opacity * (charged ? .9 : .58); ctx.fillStyle = charged ? '#ffb62e' : '#ff7133'; ctx.shadowColor = charged ? '#ffe27a' : '#ff9c38'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : size(charged ? 30 : 14);
+    ctx.beginPath(); ctx.moveTo(size(charged ? 34 : 25), 0); ctx.lineTo(-size(charged ? 18 : 14), -size(charged ? 11 : 7)); ctx.lineTo(-size(10), 0); ctx.lineTo(-size(charged ? 18 : 14), size(charged ? 11 : 7)); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = opacity; ctx.fillStyle = '#fff2cf'; ctx.beginPath(); ctx.arc(0, 0, size(charged ? 9.5 : 5.5), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = opacity * .82; ctx.strokeStyle = '#ffca5c'; ctx.lineWidth = size(charged ? 2.8 : 1.8); ctx.beginPath(); ctx.moveTo(-size(6), 0); ctx.lineTo(-size(charged ? 52 : 29), 0); ctx.stroke(); ctx.restore();
+  }
   function draw(timestamp) {
     ctx.clearRect(0, 0, state.width, state.height);
     const zone = currentZone();
@@ -8183,40 +9127,54 @@
     ctx.strokeStyle = 'rgba(129,160,255,.045)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(state.width / 2, 0); ctx.lineTo(state.width / 2, state.height); ctx.moveTo(0, state.height / 2); ctx.lineTo(state.width, state.height / 2); ctx.stroke();
     drawEclipseParadoxField(timestamp);
     for (const pickup of state.pickups) {
+      const pickupDrawRadius = pickup.r * combatVisualScale();
       if (pickup.kind === 'vulture-scrap') {
         const sprite = vultureScrapSprites[pickup.scrapType];
         ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * .35);
         ctx.shadowColor = '#ff813e'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
-        if (sprite?.complete && sprite.naturalWidth) { const size = mobileSize(30); ctx.drawImage(sprite, -size / 2, -size / 2, size, size); }
-        else { ctx.fillStyle = '#ff813e'; ctx.beginPath(); ctx.arc(0, 0, pickup.r * .72, 0, Math.PI * 2); ctx.fill(); }
+        if (sprite?.complete && sprite.naturalWidth) { const size = mobileSize(30) * combatVisualScale(); ctx.drawImage(sprite, -size / 2, -size / 2, size, size); }
+        else { ctx.fillStyle = '#ff813e'; ctx.beginPath(); ctx.arc(0, 0, pickupDrawRadius * .72, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       } else {
-        const color = pickup.kind === 'repair' ? '#72ffad' : pickup.kind === 'charge' ? '#ffe38a' : '#75bdff'; ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin); ctx.shadowColor = color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(16); ctx.strokeStyle = color; ctx.lineWidth = mobileSize(2); ctx.beginPath(); ctx.moveTo(0, -pickup.r); ctx.lineTo(pickup.r, 0); ctx.lineTo(0, pickup.r); ctx.lineTo(-pickup.r, 0); ctx.closePath(); ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.font = 'bold ' + mobileSize(12) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pickup.kind === 'repair' ? '+' : pickup.kind === 'charge' ? '◷' : '⬡', 0, 0); ctx.restore();
+        const color = pickup.kind === 'repair' ? '#72ffad' : pickup.kind === 'charge' ? '#ffe38a' : '#75bdff'; ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin); ctx.shadowColor = color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(16); ctx.strokeStyle = color; ctx.lineWidth = mobileSize(2) * combatVisualScale(); ctx.beginPath(); ctx.moveTo(0, -pickupDrawRadius); ctx.lineTo(pickupDrawRadius, 0); ctx.lineTo(0, pickupDrawRadius); ctx.lineTo(-pickupDrawRadius, 0); ctx.closePath(); ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.font = 'bold ' + mobileSize(12) * combatVisualScale() + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pickup.kind === 'repair' ? '+' : pickup.kind === 'charge' ? '◷' : '⬡', 0, 0); ctx.restore();
       }
     }
     for (const b of state.bullets) {
+      const displayRadius = b.r * combatVisualScale();
       if (b.vultureEnergyShot) {
         const angle = Math.atan2(b.vy, b.vx);
         ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(angle);
-        const trail = ctx.createLinearGradient(-b.r * 4.2, 0, b.r * .4, 0);
+        const trail = ctx.createLinearGradient(-displayRadius * 4.2, 0, displayRadius * .4, 0);
         trail.addColorStop(0, 'rgba(255,83,35,0)'); trail.addColorStop(.64, 'rgba(255,123,45,.5)'); trail.addColorStop(1, 'rgba(255,225,133,.95)');
-        ctx.strokeStyle = trail; ctx.lineWidth = Math.max(2, b.r * .88); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-b.r * 4.2, 0); ctx.lineTo(0, 0); ctx.stroke();
-        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, b.r * 1.9);
+        ctx.strokeStyle = trail; ctx.lineWidth = Math.max(2, displayRadius * .88); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-displayRadius * 4.2, 0); ctx.lineTo(0, 0); ctx.stroke();
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, displayRadius * 1.9);
         glow.addColorStop(0, '#fffbd8'); glow.addColorStop(.32, b.color); glow.addColorStop(1, 'rgba(255,110,36,0)');
-        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, b.r * 1.9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff9d4'; ctx.beginPath(); ctx.ellipse(0, 0, b.r * .8, b.r * .52, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, displayRadius * 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff9d4'; ctx.beginPath(); ctx.ellipse(0, 0, displayRadius * .8, displayRadius * .52, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         continue;
       }
-      if (b.chronosEchoShot || b.aegisSentinelShot || b.megumiShadowShot || b.megumiRabbitShot) { ctx.strokeStyle = b.megumiShadowShot || b.megumiRabbitShot ? 'rgba(192,168,231,.7)' : b.aegisSentinelShot ? 'rgba(168,229,255,.82)' : 'rgba(214,196,255,.76)'; ctx.lineWidth = Math.max(1, b.r * .7); ctx.beginPath(); ctx.moveTo(b.x - b.vx * .035, b.y - b.vy * .035); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      ctx.fillStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 12; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      if (b.mineBossShell) {
+        ctx.save(); ctx.shadowColor = '#ff9e43'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 20;
+        const shell = ctx.createRadialGradient(b.x - displayRadius * .25, b.y - displayRadius * .3, 0, b.x, b.y, displayRadius * 1.2);
+        shell.addColorStop(0, '#fff5bf'); shell.addColorStop(.34, '#ffd06a'); shell.addColorStop(.78, '#ff823d'); shell.addColorStop(1, 'rgba(255,90,45,0)');
+        ctx.fillStyle = shell; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius * 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff4c2'; ctx.lineWidth = Math.max(1.5, displayRadius * .2); ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius * .76, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); continue;
+      }
+      if (b.mineFragment) {
+        ctx.fillStyle = b.color; ctx.shadowColor = '#ffb74f'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 9;
+        ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff2be'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius * .55, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0; continue;
+      }
+      if (b.chronosEchoShot || b.aegisSentinelShot || b.megumiShadowShot || b.megumiRabbitShot) { ctx.strokeStyle = b.megumiShadowShot || b.megumiRabbitShot ? 'rgba(192,168,231,.7)' : b.aegisSentinelShot ? 'rgba(168,229,255,.82)' : 'rgba(214,196,255,.76)'; ctx.lineWidth = Math.max(1, displayRadius * .7); ctx.beginPath(); ctx.moveTo(b.x - b.vx * .035, b.y - b.vy * .035); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.fillStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 12; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius, 0, Math.PI * 2); ctx.fill();
     }
     ctx.shadowBlur = 0;
     const flameStormVortexVisual = currentSkin().id === 'flamestorm'
       ? state.effects.find((effect) => effect.type === 'flamestorm-vortex' && effect.life > 0)
       : null;
     for (const b of state.enemyBullets) {
+      const displayRadius = b.r * combatVisualScale();
       const swept = b.tempestTideSweep?.time > 0;
       let visualX = b.x; let visualY = b.y;
       if (flameStormVortexVisual && (b.flameStormVortexPull || 0) > 0) {
@@ -8232,17 +9190,21 @@
           visualY = flameStormVortexVisual.y + Math.sin(spiralAngle) * visualRadius;
           ctx.save(); ctx.globalAlpha = (.28 - progress * .1) * clamp(flameStormVortexVisual.life / .4, 0, 1);
           ctx.strokeStyle = swept ? 'rgba(197,236,255,.58)' : 'rgba(255,74,85,.62)';
-          ctx.lineWidth = Math.max(1, b.r * .42); ctx.shadowColor = swept ? '#8ddfff' : '#ff3049';
+          ctx.lineWidth = Math.max(1, displayRadius * .42); ctx.shadowColor = swept ? '#8ddfff' : '#ff3049';
           ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(5);
           ctx.beginPath(); ctx.moveTo(b.x, b.y);
           ctx.quadraticCurveTo(flameStormVortexVisual.x + Math.cos(spiralAngle - .28) * visualRadius * 1.45, flameStormVortexVisual.y + Math.sin(spiralAngle - .28) * visualRadius * 1.45, visualX, visualY);
           ctx.stroke(); ctx.restore();
         }
       }
+      if (b.vultureBossMissile) {
+        drawVultureGravityShot(visualX, visualY, Math.atan2(b.vy, b.vx), 1, Boolean(b.vultureBossEmpowered), 1.3);
+        continue;
+      }
       ctx.fillStyle = swept ? '#e7eeff' : b.color; ctx.shadowColor = swept || b.tempestTideTargeted ? '#87aaff' : b.color;
       ctx.shadowBlur = state.performanceMode === 'light' ? 0 : swept || b.tempestTideTargeted ? 12 : 10;
-      if (b.tempestTideTargeted) { ctx.strokeStyle = '#d9faff'; ctx.lineWidth = Math.max(1, b.r * .55); ctx.beginPath(); ctx.moveTo(visualX - b.vx * .035, visualY - b.vy * .035); ctx.lineTo(visualX, visualY); ctx.stroke(); }
-      ctx.beginPath(); ctx.arc(visualX, visualY, b.r, 0, Math.PI * 2); ctx.fill();
+      if (b.tempestTideTargeted) { ctx.strokeStyle = '#d9faff'; ctx.lineWidth = Math.max(1, displayRadius * .55); ctx.beginPath(); ctx.moveTo(visualX - b.vx * .035, visualY - b.vy * .035); ctx.lineTo(visualX, visualY); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(visualX, visualY, displayRadius, 0, Math.PI * 2); ctx.fill();
     }
     ctx.shadowBlur = 0;
     for (const enemy of state.enemies) drawEnemy(enemy);
@@ -8261,7 +9223,7 @@
       drawShip(rabbit.x, rabbit.y, state.player.radius * (.72 + (rabbit.index === 0 ? .16 : 0)), megumiSkin, rabbit.angle, fade * (rabbit.index === 0 ? .96 : .68));
     }
     drawSaurionSummon(timestamp);
-    for (const p of state.particles) { ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    for (const p of state.particles) { ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * combatVisualScale(), 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
     drawAuroraLinkTrails(timestamp);
     drawAuroraUltimate(timestamp);
@@ -8414,13 +9376,14 @@
         const centerX = effect.followPlayer ? state.player.x : effect.x;
         const centerY = effect.followPlayer ? state.player.y : effect.y;
         const flash = Math.sin(Math.min(1, progress * 1.12) * Math.PI);
+        const optimizedTransform = Boolean(effect.performanceOptimized);
         ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(effect.rotation + progress * 1.15); ctx.globalCompositeOperation = 'screen';
         ctx.globalAlpha = alpha * (.45 + flash * .55);
         const halo = ctx.createRadialGradient(0, 0, mobileSize(5), 0, 0, radius);
         halo.addColorStop(0, 'rgba(255,250,218,.92)'); halo.addColorStop(.12, 'rgba(255,191,74,.68)'); halo.addColorStop(.4, 'rgba(255,106,36,.28)'); halo.addColorStop(1, 'rgba(255,62,24,0)');
         ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = '#ff8735'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(30);
-        for (let ring = 0; ring < 3; ring++) {
+        ctx.shadowColor = '#ff8735'; ctx.shadowBlur = state.performanceMode === 'light' || optimizedTransform ? 0 : mobileSize(30);
+        for (let ring = 0; ring < (optimizedTransform ? 2 : 3); ring++) {
           const ringProgress = clamp(progress * 1.32 - ring * .19, 0, 1);
           const ringRadius = mobileSize(18 + ringProgress * (142 + ring * 32));
           ctx.globalAlpha = alpha * (.9 - ring * .19) * (ringProgress > .96 ? (1 - ringProgress) * 20 : 1);
@@ -8430,11 +9393,14 @@
           ctx.arc(0, 0, ringRadius, timestamp / (ring % 2 ? -260 : 210) + ring, timestamp / (ring % 2 ? -260 : 210) + ring + Math.PI * (ring === 1 ? 1.82 : 1.48));
           ctx.stroke();
         }
-        ctx.setLineDash([mobileSize(7), mobileSize(9)]); ctx.lineDashOffset = -timestamp / 15;
-        ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = mobileSize(1.8);
-        ctx.beginPath(); ctx.arc(0, 0, radius * .68, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        for (let ray = 0; ray < 16; ray++) {
-          const angle = ray * Math.PI / 8 + timestamp / (ray % 2 ? 260 : -310);
+        if (!optimizedTransform) {
+          ctx.setLineDash([mobileSize(7), mobileSize(9)]); ctx.lineDashOffset = -timestamp / 15;
+          ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = mobileSize(1.8);
+          ctx.beginPath(); ctx.arc(0, 0, radius * .68, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        }
+        const transformRayCount = optimizedTransform ? 8 : 16;
+        for (let ray = 0; ray < transformRayCount; ray++) {
+          const angle = ray * Math.PI * 2 / transformRayCount + timestamp / (ray % 2 ? 260 : -310);
           const inner = radius * (.18 + (ray % 3) * .035);
           const outer = radius * (.77 + (ray % 4) * .075);
           ctx.globalAlpha = alpha * (.52 + (ray % 3) * .13);
@@ -8442,7 +9408,7 @@
           ctx.lineWidth = mobileSize(ray % 4 === 0 ? 3 : 1.7);
           ctx.beginPath(); ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner); ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer); ctx.stroke();
         }
-        for (let shard = 0; shard < 10; shard++) {
+        for (let shard = 0; shard < (optimizedTransform ? 5 : 10); shard++) {
           const angle = shard * Math.PI / 5 - timestamp / 290;
           const shardRadius = radius * (.48 + progress * .43);
           const size = mobileSize(5 + (shard % 3) * 2);
@@ -8450,7 +9416,7 @@
           ctx.globalAlpha = alpha * (.68 + (shard % 2) * .2); ctx.fillStyle = shard % 2 ? '#fff0bd' : '#ff7432';
           ctx.beginPath(); ctx.moveTo(sx, sy - size * 1.8); ctx.lineTo(sx + size, sy); ctx.lineTo(sx, sy + size * 1.8); ctx.lineTo(sx - size, sy); ctx.closePath(); ctx.fill();
         }
-        ctx.globalAlpha = alpha * (.72 + flash * .28); ctx.fillStyle = '#fff5d5'; ctx.shadowColor = '#ff9d38'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(42);
+        ctx.globalAlpha = alpha * (.72 + flash * .28); ctx.fillStyle = '#fff5d5'; ctx.shadowColor = '#ff9d38'; ctx.shadowBlur = state.performanceMode === 'light' || optimizedTransform ? 0 : mobileSize(42);
         ctx.beginPath(); ctx.arc(0, 0, mobileSize(13 + flash * 18), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       } else if (effect.type === 'vulture-scrap-collect') {
@@ -8480,15 +9446,22 @@
         const progress = 1 - alpha;
         const radius = effect.radius * (.08 + progress * .92);
         const flash = Math.pow(alpha, 2.4);
+        const bossBurst = Boolean(effect.bossBurst);
+        const optimizedBurst = bossBurst || Boolean(effect.performanceOptimized);
         ctx.save(); ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = flash * .3; ctx.fillStyle = '#ffd17a'; ctx.fillRect(0, 0, state.width, state.height);
+        if (!optimizedBurst) { ctx.globalAlpha = flash * .3; ctx.fillStyle = '#ffd17a'; ctx.fillRect(0, 0, state.width, state.height); }
         ctx.translate(effect.x, effect.y);
         const coreRadius = mobileSize(22) + effect.radius * .28 * (1 - progress);
-        const core = ctx.createRadialGradient(0, 0, mobileSize(2), 0, 0, coreRadius);
-        core.addColorStop(0, 'rgba(255,255,225,.98)'); core.addColorStop(.18, 'rgba(255,220,125,.94)'); core.addColorStop(.48, 'rgba(255,135,45,.62)'); core.addColorStop(1, 'rgba(255,76,30,0)');
-        ctx.globalAlpha = alpha * .88; ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, coreRadius, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = '#ff8c36'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(30);
-        for (let ring = 0; ring < 3; ring++) {
+        if (optimizedBurst) {
+          ctx.globalAlpha = alpha * .34; ctx.fillStyle = '#ff8738'; ctx.beginPath(); ctx.arc(0, 0, coreRadius, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = alpha * .66; ctx.fillStyle = '#fff1c8'; ctx.beginPath(); ctx.arc(0, 0, coreRadius * .34, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const core = ctx.createRadialGradient(0, 0, mobileSize(2), 0, 0, coreRadius);
+          core.addColorStop(0, 'rgba(255,255,225,.98)'); core.addColorStop(.18, 'rgba(255,220,125,.94)'); core.addColorStop(.48, 'rgba(255,135,45,.62)'); core.addColorStop(1, 'rgba(255,76,30,0)');
+          ctx.globalAlpha = alpha * .88; ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, coreRadius, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.shadowColor = '#ff8c36'; ctx.shadowBlur = state.performanceMode === 'light' || optimizedBurst ? 0 : mobileSize(30);
+        for (let ring = 0; ring < (optimizedBurst ? 2 : 3); ring++) {
           const ringProgress = clamp((progress - ring * .16) / .78, 0, 1);
           const ringRadius = effect.radius * (.08 + ringProgress * .92);
           ctx.globalAlpha = alpha * (1 - ringProgress) * (.92 - ring * .18);
@@ -8496,11 +9469,14 @@
           ctx.lineWidth = mobileSize(ring === 0 ? 5 : ring === 1 ? 3 : 2);
           ctx.beginPath(); ctx.arc(0, 0, ringRadius, timestamp / (ring === 1 ? -270 : 210) + ring, timestamp / (ring === 1 ? -270 : 210) + ring + Math.PI * (ring === 1 ? 1.82 : 2)); ctx.stroke();
         }
-        ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#ff8a35'; ctx.lineWidth = mobileSize(2);
-        ctx.setLineDash([mobileSize(8), mobileSize(11)]); ctx.lineDashOffset = -timestamp / 14;
-        ctx.beginPath(); ctx.arc(0, 0, radius * .78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        for (let ray = 0; ray < 24; ray++) {
-          const angle = ray * Math.PI / 12 + timestamp / (ray % 2 ? 460 : -520);
+        if (!optimizedBurst) {
+          ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#ff8a35'; ctx.lineWidth = mobileSize(2);
+          ctx.setLineDash([mobileSize(8), mobileSize(11)]); ctx.lineDashOffset = -timestamp / 14;
+          ctx.beginPath(); ctx.arc(0, 0, radius * .78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        }
+        const rayCount = optimizedBurst ? 12 : 24;
+        for (let ray = 0; ray < rayCount; ray++) {
+          const angle = ray * Math.PI * 2 / rayCount + timestamp / (ray % 2 ? 460 : -520);
           const inner = radius * (.12 + (ray % 3) * .025);
           const outer = radius * (.82 + (ray % 4) * .075);
           ctx.globalAlpha = alpha * (.34 + (ray % 3) * .12);
@@ -8508,8 +9484,9 @@
           ctx.lineWidth = mobileSize(ray % 4 === 0 ? 3 : 1.5);
           ctx.beginPath(); ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner); ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer); ctx.stroke();
         }
-        for (let shard = 0; shard < 14; shard++) {
-          const angle = shard * Math.PI / 7 - timestamp / 330;
+        const shardCount = optimizedBurst ? 7 : 14;
+        for (let shard = 0; shard < shardCount; shard++) {
+          const angle = shard * Math.PI * 2 / shardCount - timestamp / 330;
           const shardRadius = radius * (.3 + ((shard * 7) % 11) / 16);
           const size = mobileSize(4 + (shard % 3) * 2);
           const sx = Math.cos(angle) * shardRadius, sy = Math.sin(angle) * shardRadius;
@@ -8542,11 +9519,7 @@
         ctx.lineWidth = mobileSize(3.2 * alpha + 1); ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = alpha * .45; ctx.strokeStyle = '#ffcc7a'; ctx.lineWidth = mobileSize(1.1); ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * .94, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       } else if (effect.type === 'vulture-horizon-shot') {
-        ctx.save(); ctx.translate(effect.x, effect.y); ctx.rotate(effect.angle); ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = alpha * (effect.charged ? .9 : .58); ctx.fillStyle = effect.charged ? '#ffb62e' : '#ff7133'; ctx.shadowColor = effect.charged ? '#ffe27a' : '#ff9c38'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(effect.charged ? 30 : 14);
-        ctx.beginPath(); ctx.moveTo(mobileSize(effect.charged ? 34 : 25), 0); ctx.lineTo(-mobileSize(effect.charged ? 18 : 14), -mobileSize(effect.charged ? 11 : 7)); ctx.lineTo(-mobileSize(10), 0); ctx.lineTo(-mobileSize(effect.charged ? 18 : 14), mobileSize(effect.charged ? 11 : 7)); ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = alpha; ctx.fillStyle = '#fff2cf'; ctx.beginPath(); ctx.arc(0, 0, mobileSize(effect.charged ? 9.5 : 5.5), 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = alpha * .82; ctx.strokeStyle = '#ffca5c'; ctx.lineWidth = mobileSize(effect.charged ? 2.8 : 1.8); ctx.beginPath(); ctx.moveTo(-mobileSize(6), 0); ctx.lineTo(-mobileSize(effect.charged ? 52 : 29), 0); ctx.stroke(); ctx.restore();
+        drawVultureGravityShot(effect.x, effect.y, effect.angle, alpha, effect.charged);
       } else if (effect.type === 'vulture-impact') {
         const impactRadius = effect.radius * (1 - alpha * .55);
         ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .8; ctx.strokeStyle = '#ffe0a0'; ctx.shadowColor = '#ff7133'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13); ctx.lineWidth = mobileSize(2.5);
@@ -8950,9 +9923,21 @@
         ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = mobileSize(1); ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .72, .25, Math.PI * 1.7); ctx.stroke();
         ctx.restore();
+      } else if (effect.type === 'mine-bomb-explosion') {
+        const progress = 1 - alpha;
+        const radius = effect.radius * (.16 + progress * .84);
+        ctx.save(); ctx.globalAlpha = alpha * .84;
+        const blast = ctx.createRadialGradient(effect.x, effect.y, 0, effect.x, effect.y, radius);
+        blast.addColorStop(0, 'rgba(255,246,199,.82)'); blast.addColorStop(.28, 'rgba(255,190,83,.48)'); blast.addColorStop(.72, 'rgba(255,113,51,.2)'); blast.addColorStop(1, 'rgba(255,87,44,0)');
+        ctx.fillStyle = blast; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffe9a6'; ctx.shadowColor = '#ff9b48'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(16); ctx.lineWidth = mobileSize(3.2 * alpha + .8);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,246,217,.8)'; ctx.shadowBlur = 0; ctx.lineWidth = mobileSize(1.2);
+        for (let index = 0; index < 8; index++) { const a = index * Math.PI / 4; ctx.beginPath(); ctx.moveTo(effect.x + Math.cos(a) * radius * .72, effect.y + Math.sin(a) * radius * .72); ctx.lineTo(effect.x + Math.cos(a) * radius, effect.y + Math.sin(a) * radius); ctx.stroke(); }
+        ctx.restore();
       } else if (effect.type === 'hunter-explosion') {
         const progress = 1 - alpha;
-        const radius = effect.radius * (.78 + progress * .22);
+        const radius = effect.radius * (effect.isBossExplosion ? .78 + progress * .22 : .18 + progress * .82);
         ctx.save(); ctx.globalAlpha = alpha * .76;
         const blast = ctx.createRadialGradient(effect.x, effect.y, 0, effect.x, effect.y, radius);
         blast.addColorStop(0, effect.isBossExplosion ? 'rgba(255,245,255,.84)' : 'rgba(255,245,205,.72)');
@@ -8962,8 +9947,8 @@
         ctx.fillStyle = blast; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = effect.isBossExplosion ? '#edc8ff' : '#ff9d69';
         ctx.shadowColor = effect.isBossExplosion ? '#bd70ff' : '#ff493c';
-        ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(effect.isBossExplosion ? 28 : 18);
-        ctx.lineWidth = mobileSize((effect.isBossExplosion ? 8 : 5) * alpha + 1); ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(effect.isBossExplosion ? 28 : 12);
+        ctx.lineWidth = mobileSize((effect.isBossExplosion ? 8 : 3.5) * alpha + (effect.isBossExplosion ? 1 : .8)); ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#fff2c7'; ctx.shadowBlur = 0; ctx.lineWidth = mobileSize(1.6);
         ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .72, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       } else if (effect.type === 'aurora-repulse-wave') {
@@ -9294,11 +10279,13 @@
       ctx.fillStyle = '#fff5d4'; ctx.beginPath(); ctx.arc(horizonAnchor.x, horizonAnchor.y, mobileSize(2.4), 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+    const playerSkin = currentSkin();
+    const playerDrawSize = state.player.radius * (inGameShipVisualScales[playerSkin.id] ?? (playerSkin.id === 'aurora' ? 1.1 : 1));
     const chronosEchoActive = abilitySourceIs('chronos') && state.chronosEcho?.life > 0;
     if (!eclipseActive && chronosEchoActive && (state.invulnerable <= 0 || Math.floor(timestamp / 90) % 2 === 0)) {
       const trailOffset = mobileSize(5 + Math.sin(timestamp / 75) * 2.5);
-      drawShip(state.player.x - Math.cos(state.player.angle) * trailOffset, state.player.y - Math.sin(state.player.angle) * trailOffset, state.player.radius * .9, currentSkin(), state.player.angle, .28);
-      if (state.performanceMode !== 'light') drawShip(state.player.x - Math.cos(state.player.angle) * trailOffset * 2, state.player.y - Math.sin(state.player.angle) * trailOffset * 2, state.player.radius * .82, currentSkin(), state.player.angle, .13);
+      drawShip(state.player.x - Math.cos(state.player.angle) * trailOffset, state.player.y - Math.sin(state.player.angle) * trailOffset, playerDrawSize * .9, playerSkin, state.player.angle, .28);
+      if (state.performanceMode !== 'light') drawShip(state.player.x - Math.cos(state.player.angle) * trailOffset * 2, state.player.y - Math.sin(state.player.angle) * trailOffset * 2, playerDrawSize * .82, playerSkin, state.player.angle, .13);
     }
     const adaptingMahoraga = currentSkin().id === 'mahoraga';
     if (adaptingMahoraga) {
@@ -9310,10 +10297,8 @@
       const idleAlpha = state.mahoragaWheelReady ? .54 : state.mahoragaParryWindow > 0 ? .43 : .24;
       drawMahoragaWheel(state.player.x, state.player.y, wheelRadius, timestamp / rotationSpeed, idleAlpha * wheelFade * wheelPulse, state.mahoragaWheelSegments, state.mahoragaWheelReady);
     }
-    const playerSkin = currentSkin();
     const flameStormQActive = playerSkin.id === 'flamestorm' && state.flameStormQIntangible > 0;
     const keepMegumiVisible = playerSkin.id === 'megumi';
-    const playerDrawSize = playerSkin.id === 'aurora' ? state.player.radius * 1.1 : state.player.radius;
     if (!eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
     if (currentSkin().id === 'mahoraga' && state.mahoragaParryWindow > 0) {
       const windowRatio = clamp(state.mahoragaParryWindow / 3, 0, 1);
@@ -9536,30 +10521,126 @@
       return item;
     }));
   }
-  function handleProfileChange() {
-    selectedPilotNickname = '';
+  async function handleProfileChange() {
+    const activeNickname = profileNickname();
+    if (activeNickname === lastHandledProfileNickname) return;
+    lastHandledProfileNickname = activeNickname;
+    const transitionRevision = ++profileTransitionRevision;
+    window.__cvStarfallShowLoader?.('CARREGANDO PERFIL DO JOGADOR');
+    playerIdentityChoiceConfirmed = false;
+    pendingPlayerIdentityAction = null;
+    try { sessionStorage.removeItem(playerModeChoiceKey); } catch { /* Sem escolha persistida. */ }
+    if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    testProfileSessionShipUnlocks = new Set();
+    settingsMutationRevision++;
+    accountShipLoadRevision++;
+    accountUnlockedShipIds = new Set();
+    accountShipProgressLoaded = false;
     prismaAccountAuthorized = false;
     if (state.damageCounterEditing) finishDamageCounterEdit(false);
-    secretShipUnlocks = readSecretShipUnlocks();
+    secretShipUnlocks = readSecretShipUnlocks(activeNickname);
+    state.best = readBest();
+    state.bestCompletedWave = readBestWave();
+    state.selectedSkin = 'aurora';
+    state.skinBeforeDaily = '';
     if (!isDeveloperProfile()) {
       if (ui.checkpointModal) ui.checkpointModal.hidden = true;
       ui.exitModal?.querySelector('[data-save-and-exit]')?.remove();
     }
-    const selected = currentSkin();
-    if (selected.secret && !hasSecretShipAccess(selected)) {
-      state.selectedSkin = 'aurora';
-      try { localStorage.setItem('cv-games-cv-starfall-skin', 'aurora'); } catch { /* A nave inicial vale nesta sessão. */ }
-    }
+    nicknameSettingsLoadPromise = loadNicknameSettings();
+    returnToMenu();
     renderSkinPicker();
     updateEquippedShip();
     updateControlUI();
     renderAuthorizedPilots();
     updateAdminToolsUI();
     void refreshLeaderboard();
+    void loadChampionshipProgress();
     void loadAccountShipProgress();
     reconcileAbilityCollectorAchievement();
-    nicknameSettingsLoadPromise = loadNicknameSettings();
+    await Promise.race([
+      nicknameSettingsLoadPromise.catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, 1400))
+    ]);
+    if (transitionRevision === profileTransitionRevision) window.__cvStarfallHideLoader?.(950);
   }
+  function getProfileHubNickname() {
+    const nickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || '').trim();
+    return normalizeRankNickname(nickname) && normalizeRankNickname(nickname) !== 'jogador' ? nickname : '';
+  }
+  async function connectProfileHubNickname(value, options = {}) {
+    const profileStore = window.CV_GAMES_PROFILE;
+    if (!profileStore?.getProfile || !profileStore?.saveProfile) {
+      return { ok:false, reason:'error', message:'O perfil do CV GAMES não está disponível agora.' };
+    }
+    const nickname = profileStore.sanitizeNickname(value);
+    const normalized = normalizeRankNickname(nickname);
+    if (!nickname || normalized === 'jogador') {
+      return { ok:false, reason:'error', message:'Digite um nick para conectar.' };
+    }
+    const auth = window.CV_GAMES_AUTH;
+    try {
+      if (['educvv dev', 'educvv dev1', 'adm'].includes(normalized)) {
+        const existing = normalizeRankNickname(profileStore.getProfile()?.nickname || '');
+        if (existing === normalized) return { ok:true, nick:profileStore.getProfile().nickname };
+        return { ok:false, reason:'unauthorized', message:'Este nick é reservado e não pode ser selecionado como perfil offline.' };
+      }
+      if (normalized === 'educvv') {
+        const session = await auth?.getOwnerSession?.();
+        if (!session?.user?.id || !auth?.isOwner?.(session.user)) {
+          return { ok:false, reason:'unauthorized', message:'Conecte a conta autorizada do CV GAMES antes de usar este perfil.' };
+        }
+        const current = profileStore.getProfile();
+        profileStore.saveProfile({ ...current, nickname:'educvv' });
+        await nicknameSettingsLoadPromise;
+        return { ok:true, nick:'educvv' };
+      }
+      if (normalized === 'poder') {
+        const session = await auth?.getPowerSession?.();
+        if (!session?.user?.id || !auth?.isScoreAdmin?.(session.user)) {
+          return { ok:false, reason:'unauthorized', message:'Conecte a conta autorizada do CV GAMES antes de usar este perfil.' };
+        }
+        const current = profileStore.getProfile();
+        profileStore.saveProfile({ ...current, nickname:'poder' });
+        await nicknameSettingsLoadPromise;
+        return { ok:true, nick:'poder' };
+      }
+      if (!isAuthorizedPilotNickname(nickname)) {
+        if (!options.allowOffline) {
+          return { ok:false, reason:'offline_confirmation', nick:nickname, message:'Este nick não está autorizado para o placar. Você pode jogar offline; as partidas não entram no ranking e o progresso fica salvo neste aparelho.' };
+        }
+        const session = await auth?.getAuthorizedSession?.();
+        if (session && auth?.signOut) await auth.signOut();
+        const current = profileStore.getProfile();
+        profileStore.saveProfile({ ...current, nickname });
+        await nicknameSettingsLoadPromise;
+        return { ok:true, nick:nickname, offline:true };
+      }
+      const session = await auth?.getAuthorizedSession?.();
+      if (session && auth?.signOut) await auth.signOut();
+      const current = profileStore.getProfile();
+      profileStore.saveProfile({ ...current, nickname });
+      await nicknameSettingsLoadPromise;
+      return { ok:true, nick:nickname };
+    } catch (error) {
+      return { ok:false, reason:'error', message:error?.message || 'Não foi possível verificar o perfil. Tente novamente.' };
+    }
+  }
+  async function disconnectProfileHub() {
+    const profileStore = window.CV_GAMES_PROFILE;
+    if (!profileStore?.resetProfile) throw new Error('O perfil do CV GAMES não está disponível agora.');
+    const session = await window.CV_GAMES_AUTH?.getAuthorizedSession?.();
+    if (session) await window.CV_GAMES_AUTH.signOut();
+    profileStore.resetProfile();
+    await nicknameSettingsLoadPromise;
+    return true;
+  }
+  window.CV_STARFALL_PROFILE = Object.freeze({
+    getCurrentNick:getProfileHubNickname,
+    isRankEligible:() => { const nickname = getProfileHubNickname(); return Boolean(nickname && isAuthorizedPilotNickname(nickname)); },
+    connect:connectProfileHubNickname,
+    disconnect:disconnectProfileHub
+  });
   async function copyAuthorizedPilots() {
     const names = window.CV_STARFALL_SUPABASE?.rosterNicknames || [];
     if (!names.length || !ui.authorizedPilotsStatus) return;
@@ -9571,6 +10652,12 @@
     }
   }
   function renderLeaderboard(rows) {
+    latestLeaderboardRows = Array.isArray(rows) ? rows.slice(0, 10) : [];
+    const hubRankLabel = $('[data-hub-rank-label]');
+    if (hubRankLabel) {
+      const pilotIndex = latestLeaderboardRows.findIndex((row) => normalizeRankNickname(row.nickname) === rankNickname());
+      hubRankLabel.textContent = pilotIndex >= 0 ? `${pilotIndex + 1}º LUGAR` : 'PLACAR';
+    }
     if (!ui.rankList) return;
     ui.rankList.replaceChildren();
     const symbols = ['★', '✦', '✧'];
@@ -9636,22 +10723,36 @@
   }
   function makeRankShipModel(shipId) {
     const skin = skins.find((item) => item.id === shipId) || skins[0];
-    if (skin.shape === 'training') {
+    if (rankShipSpriteFiles[skin.id]) {
+      if (skin.id === 'aurora' || skin.id === 'training') {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'starfall-rank-ship-model starfall-rank-ship-image starfall-rank-showcase-ship-image'
+          + (skin.id === 'training' ? ' starfall-rank-ferrum-image' : '');
+        canvas.setAttribute('aria-hidden', 'true');
+        const drawCroppedSprite = (source) => {
+          if (!source?.complete || !source.naturalWidth) return;
+          const crop = skin.id === 'aurora'
+            ? { x:source.naturalWidth * .30, y:source.naturalHeight * .19, width:source.naturalWidth * .40, height:source.naturalHeight * .58 }
+            : { x:448, y:212, width:532, height:594 };
+          canvas.width = Math.max(1, Math.round(crop.width));
+          canvas.height = Math.max(1, Math.round(crop.height));
+          canvas.getContext('2d')?.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+        };
+        const preloaded = skin.id === 'aurora' ? auroraShipSprite : ferrumShipSprite;
+        if (preloaded.complete && preloaded.naturalWidth) drawCroppedSprite(preloaded);
+        else {
+          const loader = new Image();
+          loader.addEventListener('load', () => drawCroppedSprite(loader), { once:true });
+          loader.src = new URL(rankShipSpriteFiles[skin.id], document.baseURI).href;
+        }
+        return canvas;
+      }
       const image = document.createElement('img');
-      image.className = 'starfall-rank-ship-model starfall-rank-ship-image starfall-rank-ferrum-image';
-      image.src = 'ferrum-ship.png?v=2'; image.alt = ''; image.setAttribute('aria-hidden', 'true');
-      return image;
-    }
-    if (skin.shape === 'eclipse') {
-      const image = document.createElement('img');
-      image.className = 'starfall-rank-ship-model starfall-rank-ship-image';
-      image.src = 'eclipse-ship.png'; image.alt = ''; image.setAttribute('aria-hidden', 'true');
-      return image;
-    }
-    if (skin.shape === 'flamestorm') {
-      const image = document.createElement('img');
-      image.className = 'starfall-rank-ship-model starfall-rank-ship-image starfall-rank-flamestorm-image';
-      image.src = 'flamestorm-ship-normal.jpeg'; image.alt = ''; image.setAttribute('aria-hidden', 'true');
+      image.className = 'starfall-rank-ship-model starfall-rank-ship-image'
+        + (skin.id === 'saurion' ? ' starfall-rank-tigrum-image' : '')
+        + (skin.id === 'flamestorm' ? ' starfall-rank-flamestorm-image' : '');
+      image.src = new URL(rankShipSpriteFiles[skin.id], document.baseURI).href;
+      image.alt = ''; image.setAttribute('aria-hidden', 'true');
       return image;
     }
     if (skin.shape === 'dino') {
@@ -9761,9 +10862,17 @@
       makeRankMetric('Tempo de missão', formatTime(Number(row.elapsed_seconds) || 0), '◷')
     );
 
-    const sections = [makeRankDetailCard('Horários da onda', '◷', [
-      ['Início da onda', formatRankTimestamp(row.wave_started_at)],
-      ['Fim da onda / derrota', formatRankTimestamp(row.wave_ended_at)]
+    const missionEndedAt = buff.mission_ended_at || row.wave_ended_at || '';
+    const missionEndDate = missionEndedAt ? new Date(missionEndedAt) : null;
+    const elapsedSeconds = Math.max(0, Number(row.elapsed_seconds) || 0);
+    const hasMissionEnd = Boolean(missionEndDate && Number.isFinite(missionEndDate.getTime()));
+    const missionStartedAt = buff.mission_started_at || (hasMissionEnd && elapsedSeconds > 0
+      ? new Date(missionEndDate.getTime() - elapsedSeconds * 1000).toISOString()
+      : row.wave_started_at || '');
+    const approximateStart = !buff.mission_started_at && Boolean(missionStartedAt);
+    const sections = [makeRankDetailCard('Horários da missão', '◷', [
+      ['Início da missão', (approximateStart ? '≈ ' : '') + formatRankTimestamp(missionStartedAt)],
+      ['Término da missão', formatRankTimestamp(missionEndedAt)]
     ])];
     const upgradeCategories = [
       { title:'Canhões e ataque', icon:'✹', ids:['damage','rapid','spread','pierce','critical','volley','bossDamage','blast'] },
@@ -9786,7 +10895,7 @@
         const chip = document.createElement('div'); chip.className = 'starfall-rank-upgrade-chip';
         const icon = document.createElement('span'); icon.className = 'starfall-rank-upgrade-icon'; icon.textContent = upgrade.icone || '✦';
         const name = document.createElement('strong'); name.textContent = upgrade.nome || upgrade.id;
-        const level = document.createElement('small'); level.textContent = `Nível ${Number(upgrade.nivel) || 1}`;
+        const level = document.createElement('small'); level.textContent = 'Nível ' + (Number(upgrade.nivel) || 1);
         chip.append(icon, name, level); chips.append(chip);
       });
       card.append(chips); sections.push(card);
@@ -9806,8 +10915,8 @@
       ]),
       makeRankDetailCard('Habilidade e recursos', '✦', [
         ['Recarga da habilidade', value('recarga_habilidade','—')], ['Raio de plasma', value('explosao','0')],
-        ['Raio do poço negro', Number(value('buraco_negro',0)) ? `${value('buraco_negro',0)} px` : 'Não utilizado'],
-        ['Núcleo adaptativo', value('reforco_adaptativo','0%')], ['Impulso extra', `+${value('impulso_extra','0')}`], ['Alcance do ímã', value('magnetismo','—')], ['Total de melhorias', value('melhorias','0')]
+        ['Raio do poço negro', Number(value('buraco_negro',0)) ? String(value('buraco_negro',0)) + ' px' : 'Não utilizado'],
+        ['Núcleo adaptativo', value('reforco_adaptativo','0%')], ['Impulso extra', '+' + value('impulso_extra','0')], ['Alcance do ímã', value('magnetismo','—')], ['Total de melhorias', value('melhorias','0')]
       ])
     );
     ui.rankDetailSections.replaceChildren(...sections);
@@ -9865,7 +10974,7 @@
       const previous = (await read.json())[0];
       if (previous) saveNicknameRankBestWave(nickname, previous.wave);
       saveNicknameRankBestWave(nickname, run.wave);
-      const better = !previous || run.wave > previous.wave || (run.wave === previous.wave && run.score > previous.score);
+      const better = !previous || run.wave > Number(previous.wave || 0);
       if (!better) { if (ui.rankStatus) ui.rankStatus.textContent = 'Seu melhor resultado continua no placar'; return; }
       run.nickname = nickname;
       const response = await fetch(base + '?on_conflict=nickname', {
@@ -9943,7 +11052,8 @@
   function createAdminTools() {
     const card = ui.settingsModal?.querySelector('.starfall-modal-card');
     const readyButton = card?.querySelector('.button-primary[data-close-settings]');
-    if (!card || !readyButton) return;
+    const readyButtonContainer = readyButton?.parentElement;
+    if (!card || !readyButton || !readyButtonContainer) return;
     const section = document.createElement('section');
     section.className = 'starfall-admin-tools';
     section.hidden = true;
@@ -9970,7 +11080,7 @@
     toggleCooldown.className = 'button button-secondary';
     toggleCooldown.addEventListener('click', toggleAdminCooldown);
     section.append(kicker, title, note, clearWave, toggleBuffs, toggleCooldown);
-    card.insertBefore(section, readyButton);
+    readyButtonContainer.insertBefore(section, readyButton);
     ui.adminTools = section;
     ui.adminClearWave = clearWave;
     ui.adminToggleBuffs = toggleBuffs;
@@ -10028,7 +11138,7 @@
     state.shields = 0;
     state.tempShields = 0;
     state.abilityCooldown = 0;
-    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = '';
+    state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaSpecialAdaptations = {}; state.mahoragaMaxRevealShown = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = '';
     state.abilityBaseCooldown = currentSkin().cooldown;
     state.abilityPower = 1;
     state.slowTime = 0;
@@ -10102,6 +11212,9 @@
     toast(state.adminNoCooldown ? 'HABILIDADES SEM RECARGA' : 'RECARGA DAS HABILIDADES ATIVADA');
   }
   window.addEventListener('cv-games-profile-change', handleProfileChange);
+  window.addEventListener('storage', (event) => {
+    if (event.key === window.CV_GAMES_PROFILE?.storageKey || event.key === 'cv-games-profile') handleProfileChange();
+  });
   window.addEventListener('cv-games-wallet-change', (event) => {
     const nickname = normalizeRankNickname(championshipProgress.nickname || rankNickname());
     const changedNickname = normalizeRankNickname(event.detail?.nickname || '');
@@ -10112,6 +11225,11 @@
     writeChampionshipProgressLocal();
     if (championshipCloudReady && !isTestProfile(nickname)) scheduleChampionshipCloudSave();
     if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
+    const storePanel = $('[data-hub-store-panel]');
+    if (storePanel && !storePanel.hidden) {
+      if (storeRouletteBusy) updateStoreActions(storePool());
+      else renderStoreRoulette();
+    }
   });
   function refreshDeviceSizing() {
     state.mobileSizing = detectMobileDevice();
@@ -10138,7 +11256,7 @@
   }
   function syncAudioVisibility() {
     if (!ui.audio) return;
-    const modalOpen = [ui.missionSetupModal, ui.exitModal, ui.settingsModal, ui.shipModal, ui.prismWheel, ui.prismRankNotice, ui.checkpointModal, ui.achievementsModal, ui.dailySummaryModal, championshipUi.modal, ui.pilotNicknameModal]
+    const modalOpen = [ui.pauseMenu, ui.missionSetupModal, ui.exitModal, ui.settingsModal, ui.shipModal, ui.prismWheel, ui.prismRankNotice, ui.checkpointModal, ui.achievementsModal, ui.dailySummaryModal, ui.runResultModal, championshipUi.modal, ui.playerIdentityModal, $('[data-hub-rank-panel]'), $('[data-hub-store-panel]')]
       .some((modal) => modal && !modal.hidden);
     ui.audio.classList.toggle('is-menu-hidden', modalOpen);
     if (modalOpen) {
@@ -10200,7 +11318,7 @@
   }
   function beginMissionFlow() {
     if (!['intro', 'gameover'].includes(state.mode)) return;
-    requestPilotNickname(() => {
+    requestPlayerIdentity(() => {
       const checkpoint = readMissionCheckpoint();
       if (checkpoint) { openSavedMissionPrompt(checkpoint); return; }
       openMissionSetup();
@@ -10256,6 +11374,7 @@
     state.exitReturnFocus = document.activeElement;
     state.exitWasPlaying = ['playing', 'paused'].includes(state.mode);
     if (state.mode === 'playing') pauseGame();
+    if (state.mode === 'paused' && ui.pauseMenu) ui.pauseMenu.hidden = true;
     const activeMission = ['playing', 'paused', 'upgrade'].includes(state.mode);
     const canSaveMission = isDeveloperProfile() && ['playing', 'paused'].includes(state.mode) && !state.dailyChallenge && !state.championshipRun;
     let saveButton = null;
@@ -10316,13 +11435,12 @@
     state.dailyBestScore = 0;
     state.randomStreams = null;
     if (ui.secretUnlockDialog?.open) ui.secretUnlockDialog.close();
-    [ui.missionSetupModal, ui.exitModal, ui.checkpointModal, ui.settingsModal, ui.shipModal, ui.achievementsModal, ui.dailySummaryModal, championshipUi.modal, ui.pilotNicknameModal]
+    [ui.missionSetupModal, ui.exitModal, ui.checkpointModal, ui.settingsModal, ui.shipModal, ui.achievementsModal, ui.dailySummaryModal, ui.runResultModal, championshipUi.modal, ui.playerIdentityModal]
       .forEach((modal) => { if (modal) modal.hidden = true; });
     resetGame();
     setMode('intro');
     ui.title.textContent = 'O céu está caindo.';
     ui.copy.textContent = 'Desvie dos meteoros, destrua os drones e sobreviva. A cada onda, escolha uma melhoria para sua nave.';
-    ui.start.textContent = '▶ INICIAR MISSÃO';
     ui.status.textContent = 'Pronto para a missão.';
     updateDailyChallengeInfo();
     syncAudioVisibility();
@@ -10330,6 +11448,7 @@
   }
   function openSettings() {
     if (state.mode === 'playing') pauseGame();
+    if (state.mode === 'paused' && ui.pauseMenu) ui.pauseMenu.hidden = true;
     updateAdminToolsUI();
     if (ui.settingsModal) ui.settingsModal.hidden = false;
     syncAudioVisibility();
@@ -10337,6 +11456,8 @@
   }
   function beginDamageCounterEdit() {
     state.damageCounterEditStart = { ...state.damageCounterPosition };
+    state.damageCounterEditorHadPause = state.mode === 'paused';
+    state.damageCounterEditorReturnToSettings = Boolean(ui.settingsModal && !ui.settingsModal.hidden);
     state.damageCounterEditing = true;
     state.damageCounterDragging = false;
     state.damageCounterEditorHadMenu = Boolean(ui.overlay && !ui.overlay.hidden);
@@ -10357,14 +11478,41 @@
     state.damageCounterDragging = false;
     state.damageCounterEditStart = null;
     if (ui.damageCounterEditor) ui.damageCounterEditor.hidden = true;
-    if (ui.overlay) ui.overlay.hidden = !['intro', 'gameover', 'paused'].includes(state.mode);
+    if (state.damageCounterEditorReturnToSettings && ui.settingsModal) ui.settingsModal.hidden = false;
+    else if (state.damageCounterEditorHadPause && ui.pauseMenu) ui.pauseMenu.hidden = false;
+    state.damageCounterEditorHadPause = false;
+    state.damageCounterEditorReturnToSettings = false;
+    if (ui.overlay) ui.overlay.hidden = !['intro', 'gameover'].includes(state.mode);
     canvas.style.cursor = '';
     syncAudioVisibility();
     draw(performance.now());
   }
-  function closeSettings() { if (ui.settingsModal) ui.settingsModal.hidden = true; syncAudioVisibility(); }
-  function openShips() {
+  function closeSettings() {
+    if (ui.settingsModal) ui.settingsModal.hidden = true;
+    if (state.mode === 'paused' && ui.pauseMenu) { ui.pauseMenu.hidden = false; ui.pauseMenu.querySelector('[data-pause-settings]')?.focus(); }
+    syncAudioVisibility();
+  }
+  function openShips(previewShipId = state.selectedSkin) {
     if (!['intro', 'gameover'].includes(state.mode)) return;
+    if (ui.shipModal && ui.shipModal.dataset.shipKeysBound !== 'true') {
+      ui.shipModal.dataset.shipKeysBound = 'true';
+      ui.shipModal.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const ships = getHangarShips();
+        if (ships.length < 2) return;
+        const currentIndex = ships.findIndex((item) => item.id === shipPreviewId);
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        const nextIndex = (currentIndex + delta + ships.length) % ships.length;
+        event.preventDefault();
+        shipPreviewId = ships[nextIndex].id;
+        shipPreviewDirection = delta > 0 ? 'next' : 'prev';
+        renderSkinPicker();
+        ui.skinPicker?.querySelector(delta > 0 ? '.ss-arrow-r' : '.ss-arrow-l')?.focus();
+      });
+    }
+    shipPreviewId = getHangarShips().some((item) => item.id === previewShipId) ? previewShipId : state.selectedSkin;
+    shipPreviewDirection = 'next';
+    renderSkinPicker();
     if (ui.shipModal) ui.shipModal.hidden = false;
     syncAudioVisibility();
     ui.shipModal?.querySelector('[data-close-ships]')?.focus();
@@ -10394,7 +11542,308 @@
   }));
   ui.performanceModeButtons.forEach((button) => button.addEventListener('click', () => setPerformanceMode(button.dataset.performanceMode)));
   $('[data-open-settings]')?.addEventListener('click', openSettings);
+  ui.pauseMenu?.querySelector('[data-pause-resume]')?.addEventListener('click', pauseGame);
+  ui.pauseMenu?.querySelector('[data-pause-settings]')?.addEventListener('click', openSettings);
+  ui.pauseMenu?.querySelector('[data-pause-main-menu]')?.addEventListener('click', returnToMenu);
+  ui.pauseMenu?.querySelector('[data-pause-exit]')?.addEventListener('click', () => window.location.assign('../../index.html#jogos'));
+  $('[data-hub-open-settings]')?.addEventListener('click', openSettings);
   $('[data-open-ships]')?.addEventListener('click', openShips);
+  document.querySelectorAll('[data-hub-resume]').forEach((button) => button.addEventListener('click', () => ui.pause?.click()));
+  function renderHubLeaderboard() {
+    const target = $('[data-hub-rank-list]');
+    if (!target) return;
+    target.replaceChildren();
+    Array.from(ui.rankList?.children || []).forEach((item, index) => {
+      const clone = item.cloneNode(true);
+      clone.querySelectorAll('.starfall-rank-admin-moves').forEach((adminControls) => adminControls.remove());
+      clone.querySelectorAll('.starfall-rank-inspect').forEach((button) => button.addEventListener('click', () => {
+        const row = latestLeaderboardRows[index];
+        if (row) showRankDetails(row, index + 1);
+      }));
+      target.append(clone);
+    });
+    const status = $('[data-hub-rank-status]');
+    if (status) status.textContent = ui.rankStatus?.textContent || 'Placar compartilhado';
+  }
+  $('[data-hub-open-rank]')?.addEventListener('click', () => {
+    const panel = $('[data-hub-rank-panel]');
+    if (panel) panel.hidden = false;
+    renderHubLeaderboard();
+    syncAudioVisibility();
+    void refreshLeaderboard().then(renderHubLeaderboard);
+    panel?.querySelector('[data-hub-close-panel]')?.focus();
+  });
+  function storeBalance(nickname = rankNickname() || championshipProgress.nickname) {
+    const value = window.CV_GAMES_WALLET?.getBalance?.(nickname);
+    return value == null ? Math.max(0, Number(championshipProgress.cvCoins) || 0) : Math.max(0, Number(value) || 0);
+  }
+  function storeShipOwned(skin, nickname) {
+    if (isCampaignShipUnlocked(skin.id, nickname) || (championshipProgress.unlockedShips || []).includes(skin.id)) return true;
+    if (isTestProfile(nickname)) return false;
+    if (isAllShipsProfile()) return true;
+    if (accountShipProgressLoaded && accountUnlockedShipIds.has(skin.id)) return true;
+    return Boolean(skin.unlockWave && Math.max(readBestWave(), state.bestCompletedWave) >= skin.unlockWave);
+  }
+  function storePool() {
+    const nickname = rankNickname() || championshipProgress.nickname;
+    return storeRouletteShipIds.map((id) => skins.find((skin) => skin.id === id)).filter((skin) => skin && !storeShipOwned(skin, nickname));
+  }
+  function storeShipCard(skin, active, result = false) {
+    const meta = storeShipMeta[skin.id];
+    const card = document.createElement('article');
+    card.className = (result ? 'starfall-store-result-card ' : 'starfall-store-card ') + meta.className + (active ? ' is-active' : '');
+    card.style.setProperty('--store-accent', meta.accent);
+    if (!result) card.setAttribute('aria-label', skin.name + ', ' + meta.rarity.toLocaleLowerCase('pt-BR'));
+    if (!result) {
+      const grid = document.createElement('span'); grid.className = 'starfall-store-card-grid'; grid.setAttribute('aria-hidden', 'true'); card.append(grid);
+    }
+    const art = document.createElement('span'); art.className = result ? 'starfall-store-result-art' : 'starfall-store-ship-art';
+    art.append(renderChampionshipShip(skin, 'starfall-store-ship-art-inner'));
+    const model = document.createElement('small'); model.className = 'starfall-store-card-model'; model.textContent = meta.model;
+    const name = document.createElement('strong'); name.className = 'starfall-store-card-name'; name.textContent = skin.name;
+    const rarity = document.createElement('span'); rarity.className = 'starfall-store-card-rarity'; rarity.textContent = meta.rarity;
+    card.append(art, model, name, rarity);
+    return card;
+  }
+  function renderStoreCarousel(pool, centerId = '', spinning = false) {
+    const reel = $('[data-store-carousel]');
+    if (!reel) return;
+    reel.replaceChildren();
+    reel.classList.toggle('is-spinning', spinning);
+    reel.setAttribute('aria-busy', String(spinning));
+    if (!pool.length) {
+      const empty = document.createElement('p');
+      empty.className = 'starfall-store-empty';
+      empty.textContent = 'Todas as naves desta roleta já estão no seu hangar.';
+      reel.append(empty);
+      $('[data-store-selected-name]').textContent = 'Hangar completo';
+      $('[data-store-selected-model]').textContent = 'SEM PRÊMIOS DISPONÍVEIS';
+      return;
+    }
+    let center = pool.findIndex((skin) => skin.id === centerId);
+    if (center < 0) center = 0;
+    [-3,-2,-1,0,1,2,3].forEach((offset) => {
+      const index = (center + offset + pool.length * 3) % pool.length;
+      const card = storeShipCard(pool[index], offset === 0);
+      card.dataset.position = String(offset);
+      reel.append(card);
+    });
+    const selected = pool[center];
+    $('[data-store-selected-name]').textContent = selected.name;
+    $('[data-store-selected-model]').textContent = storeShipMeta[selected.id].model + ' · ' + storeShipMeta[selected.id].rarity;
+  }
+  function updateStoreActions(pool = storePool()) {
+    const balance = storeBalance();
+    const balanceNode = $('[data-store-balance]');
+    if (balanceNode) balanceNode.textContent = Number.isFinite(balance) ? balance.toLocaleString('pt-BR') : '∞';
+    const single = $('[data-store-spin="single"]');
+    const bundle = $('[data-store-spin="bundle"]');
+    const singleCost = $('[data-store-single-cost]');
+    if (singleCost) singleCost.textContent = '50 CV COINS';
+    const count = Math.min(10, pool.length);
+    const bundleCost = count * 45;
+    if (single) {
+      single.disabled = storeRouletteBusy || !pool.length || balance < 50;
+      single.querySelector('strong').textContent = pool.length ? (storeRouletteBusy ? 'GIRANDO…' : '1 GIRO') : 'INDISPONÍVEL';
+    }
+    if (bundle) {
+      bundle.hidden = pool.length < 2;
+      bundle.disabled = storeRouletteBusy || count < 2 || balance < bundleCost;
+      $('[data-store-bundle-count]').textContent = storeRouletteBusy ? 'GIRANDO…' : 'ATÉ ' + count + ' GIROS';
+      $('[data-store-bundle-cost]').textContent = bundleCost.toLocaleString('pt-BR') + ' CV COINS';
+    }
+    const prizes = $('[data-store-prizes]');
+    if (prizes) {
+      prizes.replaceChildren();
+      if (pool.length) {
+        pool.forEach((skin) => {
+          const chip = document.createElement('span');
+          chip.className = 'starfall-store-prize';
+          chip.style.setProperty('--store-accent', storeShipMeta[skin.id].accent);
+          chip.textContent = skin.name;
+          prizes.append(chip);
+        });
+      } else {
+        const complete = document.createElement('span');
+        complete.className = 'starfall-store-prize is-complete';
+        complete.textContent = 'COLEÇÃO COMPLETA';
+        prizes.append(complete);
+      }
+    }
+    const status = $('[data-store-status]');
+    if (status && !storeRouletteBusy) {
+      status.textContent = !pool.length ? 'Todas as naves desta roleta já foram liberadas.'
+        : balance < 50 ? 'Saldo insuficiente. Um giro custa 50 CV Coins.'
+        : pool.length > 1 && balance < bundleCost ? 'Você pode girar uma nave por 50 CV Coins.'
+        : 'A sorte está lançada. Escolha seu giro.';
+    }
+  }
+  function renderStoreRoulette() {
+    const pool = storePool();
+    if (!pool.some((skin) => skin.id === storeRouletteSelectedId)) storeRouletteSelectedId = pool[0]?.id || '';
+    $('[data-store-main]')?.removeAttribute('hidden');
+    $('[data-store-result]')?.setAttribute('hidden', '');
+    renderStoreCarousel(pool, storeRouletteSelectedId);
+    updateStoreActions(pool);
+  }
+  function renderStoreResultSelection() {
+    const winners = storeRouletteResults;
+    const skin = winners[storeRouletteResultIndex];
+    const result = $('[data-store-result-ships]');
+    const selector = $('[data-store-result-selector]');
+    if (!skin || !result || !selector) return;
+    result.replaceChildren(storeShipCard(skin, false, true));
+    selector.replaceChildren();
+    winners.forEach((winner, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'starfall-store-result-chip' + (index === storeRouletteResultIndex ? ' is-active' : '');
+      button.setAttribute('aria-pressed', String(index === storeRouletteResultIndex));
+      button.textContent = winner.name;
+      button.addEventListener('click', () => {
+        storeRouletteResultIndex = index;
+        renderStoreResultSelection();
+      });
+      selector.append(button);
+    });
+    $('[data-store-result-title]').textContent = winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
+    $('[data-store-result-summary]').textContent = winners.length > 1
+      ? 'Nave ' + (storeRouletteResultIndex + 1) + ' de ' + winners.length + ' · Pacote: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.'
+      : skin.name + ' está disponível no seu hangar. Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
+    $('[data-store-open-hangar]').textContent = winners.length === 1 ? 'VER NAVE NO HANGAR' : 'VER ESTA NAVE NO HANGAR';
+  }
+  function renderStoreResults(winners, cost) {
+    if (!winners.length) return;
+    storeRouletteResults = winners;
+    storeRouletteResultIndex = 0;
+    storeRouletteCost = cost;
+    renderStoreResultSelection();
+    $('[data-store-main]').hidden = true;
+    $('[data-store-result]').hidden = false;
+    $('[data-store-close-result]')?.focus();
+  }
+  function storeWait(ms) { return new Promise((resolve) => window.setTimeout(resolve, ms)); }
+  async function spinStoreRoulette(mode) {
+    if (storeRouletteBusy) return;
+    storeRouletteBusy = true;
+    const nickname = rankNickname() || championshipProgress.nickname || 'jogador';
+    const wallet = window.CV_GAMES_WALLET;
+    await Promise.all([
+      wallet?.waitUntilReady?.(nickname),
+      nicknameSettingsLoadPromise
+    ]);
+    if (profileNickname() !== nickname) { storeRouletteBusy = false; return; }
+    if (nickname === 'educvv' && !accountShipProgressLoaded) await loadAccountShipProgress();
+    const pool = storePool();
+    if (!pool.length) { storeRouletteBusy = false; renderStoreRoulette(); return; }
+    const drawCount = mode === 'bundle' ? Math.min(10, pool.length) : 1;
+    if (mode === 'bundle' && drawCount < 2) { storeRouletteBusy = false; return; }
+    const cost = mode === 'bundle' ? drawCount * 45 : 50;
+    if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
+    const balance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
+    if (balance < cost) { storeRouletteBusy = false; updateStoreActions(pool); return; }
+    const panel = $('[data-hub-store-panel]');
+    panel?.setAttribute('data-store-spinning', 'true');
+    if (wallet?.spendCoins) {
+      if (!wallet.spendCoins(cost, nickname)) {
+        storeRouletteBusy = false; panel?.removeAttribute('data-store-spinning');
+        $('[data-store-status]').textContent = 'Pagamento não concluído. Confira o saldo e tente novamente.';
+        updateStoreActions(pool); return;
+      }
+      championshipProgress.cvCoins = wallet.getBalance(nickname);
+    } else {
+      championshipProgress.cvCoins = Math.max(0, Number(balance) - cost);
+      writeChampionshipProgressLocal();
+    }
+    championshipProgress.nickname = nickname;
+    const remaining = [...pool];
+    const winners = [];
+    for (let i = 0; i < drawCount; i++) winners.push(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
+    const unlocks = readCampaignShipUnlocks(nickname);
+    winners.forEach((skin) => unlocks.add(skin.id));
+    saveCampaignShipUnlocks(unlocks, nickname);
+    championshipProgress.unlockedShips = isTestProfile(nickname) ? [] : [...new Set([...(championshipProgress.unlockedShips || []), ...winners.map((skin) => skin.id)])];
+    scheduleChampionshipCloudSave();
+    if (nickname === 'educvv' && accountShipProgressLoaded) {
+      winners.forEach((skin) => accountUnlockedShipIds.add(skin.id));
+      void persistAccountShipProgress();
+    }
+    const storeUnlockSave = saveNicknameSettings();
+    renderSkinPicker(); updateEquippedShip(); updateControlUI(); renderChampionshipMenu();
+    for (let draw = 0; draw < winners.length; draw++) {
+      const winner = winners[draw];
+      const start = Math.max(0, pool.findIndex((skin) => skin.id === storeRouletteSelectedId));
+      const steps = 13 + Math.floor(Math.random() * 4);
+      for (let step = 0; step < steps; step++) {
+        renderStoreCarousel(pool, pool[(start + step + 1) % pool.length].id, true);
+        updateStoreActions(pool);
+        $('[data-store-status]').textContent = 'Giro ' + (draw + 1) + ' de ' + winners.length + ' · buscando nave…';
+        await storeWait(46 + step * 7);
+      }
+      renderStoreCarousel(pool, winner.id, true);
+      storeRouletteSelectedId = winner.id;
+      await storeWait(220);
+    }
+    await storeUnlockSave;
+    storeRouletteResults = winners;
+    storeRouletteBusy = false;
+    panel?.removeAttribute('data-store-spinning');
+    renderStoreRoulette();
+    renderStoreResults(winners, cost);
+  }
+  $('[data-hub-open-store]')?.addEventListener('click', () => {
+    const panel = $('[data-hub-store-panel]');
+    if (panel) panel.hidden = false;
+    renderStoreRoulette();
+    syncAudioVisibility();
+    panel?.querySelector('[data-hub-close-panel]')?.focus();
+  });
+  document.querySelectorAll('[data-store-spin]').forEach((button) => button.addEventListener('click', () => {
+    void spinStoreRoulette(button.dataset.storeSpin);
+  }));
+  $('[data-store-close-result]')?.addEventListener('click', () => {
+    storeRouletteResults = [];
+    storeRouletteResultIndex = 0;
+    $('[data-store-result]')?.setAttribute('hidden', '');
+    $('[data-store-main]')?.removeAttribute('hidden');
+    renderStoreRoulette();
+    $('[data-store-spin="single"]')?.focus();
+  });
+  $('[data-store-open-hangar]')?.addEventListener('click', () => {
+    const previewId = storeRouletteResults[storeRouletteResultIndex]?.id;
+    const panel = $('[data-hub-store-panel]');
+    if (panel) panel.hidden = true;
+    $('[data-store-result]')?.setAttribute('hidden', '');
+    syncAudioVisibility();
+    openShips(previewId);
+  });
+  document.querySelectorAll('[data-hub-close-panel]').forEach((button) => button.addEventListener('click', () => {
+    const panel = button.closest('[data-hub-rank-panel], [data-hub-store-panel]');
+    if (panel?.matches('[data-hub-store-panel]') && storeRouletteBusy) return;
+    panel?.setAttribute('hidden', '');
+    if (panel?.matches('[data-hub-store-panel]')) {
+      $('[data-store-result]')?.setAttribute('hidden', '');
+      $('[data-hub-open-store]')?.focus({ preventScroll:true });
+    }
+    syncAudioVisibility();
+  }));
+  document.querySelectorAll('[data-hub-rank-panel], [data-hub-store-panel]').forEach((panel) => panel.addEventListener('click', (event) => {
+    if (event.target === panel) {
+      if (panel.matches('[data-hub-store-panel]') && storeRouletteBusy) return;
+      panel.hidden = true;
+      if (panel.matches('[data-hub-store-panel]')) {
+        $('[data-store-result]')?.setAttribute('hidden', '');
+        $('[data-hub-open-store]')?.focus({ preventScroll:true });
+      }
+      syncAudioVisibility();
+    }
+  }));
+  document.querySelectorAll('[data-hub-open-daily]').forEach((button) => button.addEventListener('click', () => {
+    const panel = $('[data-hub-store-panel]');
+    if (panel) panel.hidden = true;
+    syncAudioVisibility();
+    ui.dailyStart?.click();
+  }));
   ui.prismSelect?.addEventListener('click', openPrismWheel);
   document.querySelectorAll('[data-prism-slot]').forEach((button) => button.addEventListener('click', () => { setPrismAbilitySlot(button.dataset.prismSlot); renderPrismWheel(); }));
   document.querySelectorAll('[data-close-prism-wheel]').forEach((button) => button.addEventListener('click', closePrismWheel));
@@ -10425,17 +11874,20 @@
   ui.saveDamageCounter?.addEventListener('click', () => finishDamageCounterEdit(true));
   ui.cancelDamageCounter?.addEventListener('click', () => finishDamageCounterEdit(false));
   $('[data-open-achievements]')?.addEventListener('click', openAchievements);
-  ui.pilotNicknameForm?.addEventListener('submit', confirmPilotNickname);
-  ui.pilotNicknameInput?.addEventListener('input', updatePilotNicknameFeedback);
-  document.querySelectorAll('[data-cancel-pilot-nickname]').forEach((button) => button.addEventListener('click', closePilotNicknamePrompt));
+  ui.playerIdentityContinue?.addEventListener('click', continueAsPlayer);
+  ui.playerIdentityLogin?.addEventListener('click', openProfileFromIdentityChoice);
+  document.querySelectorAll('[data-cancel-player-identity]').forEach((button) => button.addEventListener('click', closePlayerIdentityChoice));
+  ui.playerIdentityModal?.addEventListener('click', (event) => { if (event.target === ui.playerIdentityModal) closePlayerIdentityChoice(); });
   ui.dailyStart?.addEventListener('click', () => { void openChampionshipMenu(); });
   championshipUi.close?.addEventListener('click', closeChampionshipMenu);
+  championshipUi.dailyLoginButton?.addEventListener('click', claimDailyLoginReward);
   championshipUi.start?.addEventListener('click', beginChampionshipMission);
   championshipUi.spin?.addEventListener('click', () => { void spinChampionshipWheel(); });
   championshipUi.spinBundle?.addEventListener('click', () => { void spinChampionshipWheel(true); });
-  championshipUi.classicDaily?.addEventListener('click', () => { closeChampionshipMenu(); requestPilotNickname(() => openMissionSetup(true)); });
+  championshipUi.classicDaily?.addEventListener('click', () => { closeChampionshipMenu(); requestPlayerIdentity(() => openMissionSetup(true)); });
   championshipUi.modal?.addEventListener('click', (event) => { if (event.target === championshipUi.modal) closeChampionshipMenu(); });
-  window.setInterval(() => { updateDailyChallengeInfo(); if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu(); }, 1000);
+  championshipUi.modal?.querySelector('[data-close-daily-hud]')?.addEventListener('click', closeChampionshipMenu);
+  window.setInterval(() => { updateDailyChallengeInfo(); updateDailyClaimNotice(); if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu(); }, 1000);
   document.querySelectorAll('[data-close-mission-setup]').forEach((button) => button.addEventListener('click', closeMissionSetup));
   $('[data-confirm-mission-setup]')?.addEventListener('click', confirmMissionSetup);
   ui.stop?.addEventListener('click', openExitConfirmation);
@@ -10467,7 +11919,11 @@
   ui.rankAdminReset?.addEventListener('click', resetLeaderboard);
   ui.copyAuthorizedPilots?.addEventListener('click', copyAuthorizedPilots);
   document.querySelectorAll('[data-close-daily-summary]').forEach((button) => button.addEventListener('click', closeDailySummary));
-  ui.dailySummaryStart?.addEventListener('click', () => requestPilotNickname(() => openMissionSetup(true)));
+  document.querySelectorAll('[data-close-run-result]').forEach((button) => button.addEventListener('click', closeRunSummary));
+  $('[data-run-result-again]')?.addEventListener('click', replayRunSummary);
+  ui.runResultModal?.addEventListener('click', (event) => { if (event.target === ui.runResultModal) closeRunSummary(); });
+  ui.runResultModal?.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeRunSummary(); });
+  ui.dailySummaryStart?.addEventListener('click', () => { closeDailySummary(); requestPlayerIdentity(() => openMissionSetup(true)); });
   document.querySelectorAll('[data-close-checkpoint]').forEach((button) => button.addEventListener('click', closeSavedMissionPrompt));
   $('[data-resume-saved-mission]')?.addEventListener('click', resumeSavedMission);
   $('[data-start-fresh-mission]')?.addEventListener('click', startFreshMissionFromPrompt);
@@ -10545,7 +12001,7 @@
       if (event.code === 'Escape') { event.preventDefault(); closeSaurionSummonPicker(); }
       return;
     }
-    if (event.code === 'Escape' && ui.pilotNicknameModal && !ui.pilotNicknameModal.hidden) { event.preventDefault(); closePilotNicknamePrompt(); return; }
+    if (event.code === 'Escape' && ui.playerIdentityModal && !ui.playerIdentityModal.hidden) { event.preventDefault(); closePlayerIdentityChoice(); return; }
     const editableTarget = event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]');
     if (state.eclipsePhase === 'cinematic' || state.megumiSummonPhase === 'cinematic') { event.preventDefault(); return; }
     if (!editableTarget && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
@@ -10581,7 +12037,7 @@
     if (event.code === 'Escape' && ui.achievementsModal && !ui.achievementsModal.hidden) { closeAchievements(); return; }
     if (event.code === 'Escape' && ui.dailySummaryModal && !ui.dailySummaryModal.hidden) { closeDailySummary(); return; }
     if (ui.prismWheel && !ui.prismWheel.hidden && ['KeyE','KeyQ','KeyG','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code)) { event.preventDefault(); return; }
-    if (event.code === 'Escape' || event.code === 'KeyP') { if (state.mode === 'playing' || state.mode === 'paused') pauseGame(); }
+    if (event.code === 'Escape' || event.code === 'KeyP') { if (state.mode === 'playing' || state.mode === 'paused') { event.preventDefault(); pauseGame(); } }
     if (event.code === 'Enter' && ['intro', 'gameover'].includes(state.mode) && (!ui.shipModal || ui.shipModal.hidden) && !event.target.closest('button,[role="dialog"],input,select,textarea')) beginMissionFlow();
     if (event.code === 'KeyG' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]')) {
       if (currentSkin().id === 'vulture') { event.preventDefault(); activateVultureUltimate(); return; }
@@ -10652,15 +12108,26 @@
   canvas.addEventListener('pointermove', moveAnalog);
   canvas.addEventListener('pointerup', (event) => { if (state.pointer.pointerId === event.pointerId) { state.pointer.active = false; state.pointer.pointerId = null; } if (state.damageCounterDragging) { state.damageCounterDragging = false; canvas.style.cursor = 'grab'; } if (state.analog.pointerId === event.pointerId) releaseAnalog(); });
   canvas.addEventListener('pointercancel', (event) => { if (state.pointer.pointerId === event.pointerId) { state.pointer.active = false; state.pointer.pointerId = null; } if (state.damageCounterDragging) { state.damageCounterDragging = false; canvas.style.cursor = 'grab'; } if (state.analog.pointerId === event.pointerId) releaseAnalog(); });
-  window.addEventListener('resize', resize);
-  document.addEventListener('fullscreenchange', resize);
-  document.addEventListener('webkitfullscreenchange', resize);
-  document.addEventListener('cv-games-fullscreenchange', resize);
+  let pendingCanvasResize = 0;
+  function scheduleCanvasResize() {
+    if (pendingCanvasResize) cancelAnimationFrame(pendingCanvasResize);
+    pendingCanvasResize = requestAnimationFrame(() => {
+      pendingCanvasResize = 0;
+      resize();
+    });
+  }
+  window.addEventListener('resize', scheduleCanvasResize);
+  document.addEventListener('fullscreenchange', scheduleCanvasResize);
+  document.addEventListener('webkitfullscreenchange', scheduleCanvasResize);
+  document.addEventListener('cv-games-fullscreenchange', scheduleCanvasResize);
+  const canvasResizeObserver = 'ResizeObserver' in window ? new ResizeObserver(scheduleCanvasResize) : null;
+  if (canvasResizeObserver && ui.stage) canvasResizeObserver.observe(ui.stage);
   state.achievementProgress = readAchievementProgress();
   renderAchievements(); updateDailyChallengeInfo();
   window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_IN') window.setTimeout(() => { loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); }, 0);
     if (event === 'SIGNED_OUT') window.setTimeout(() => { clearAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); }, 0);
   });
-  createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings());
+  createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); window.__cvStarfallHideLoader?.(); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings());
 })();
+

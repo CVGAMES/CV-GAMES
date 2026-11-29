@@ -720,3 +720,7 @@ body.is-filtering .curated-section { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .primary-nav { transition:none; transform:none; }
 }
+
+/* A capa nova do Starfall ganha um leve destaque sem alterar os outros cards. */
+.game-card[data-game-id="cv-starfall"] .card-cover img { transform:scale(1.05); }
+.game-card[data-game-id="cv-starfall"]:hover .card-cover img { transform:scale(1.08); }

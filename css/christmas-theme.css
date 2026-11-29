@@ -816,26 +816,99 @@
   background: linear-gradient(145deg, rgba(119, 53, 69, .98), rgba(74, 39, 52, .98));
 }
 
-/* Mantém o tema natalino leve em celulares: neve estática e sem filtros animados. */
+/* Em celulares, o tema natalino estático mantém um fundo leve sem animação. */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  :root[data-theme="christmas"] body,
-  :root[data-theme="christmas"] body.game-page {
+  :root[data-theme="christmas"][data-performance="light"] body,
+  :root[data-theme="christmas"][data-performance="light"] body.game-page {
     background:
       url("../img/natal-flocos.svg") 0 0 / 210px 250px repeat,
       linear-gradient(160deg, #071426, #0b1d34 52%, #091525) 0 0 / 100% 100% no-repeat;
     background-attachment: scroll;
     animation: none !important;
   }
-
-  :root[data-theme="christmas"] .site-header::before,
-  :root[data-theme="christmas"] .site-header::after,
-  :root[data-theme="christmas"] .hero-panel::before,
-  :root[data-theme="christmas"] .site-footer::before {
+  :root[data-theme="christmas"][data-performance="light"] .site-header::before,
+  :root[data-theme="christmas"][data-performance="light"] .site-header::after,
+  :root[data-theme="christmas"][data-performance="light"] .hero-panel::before,
+  :root[data-theme="christmas"][data-performance="light"] .site-footer::before {
     animation: none !important;
     filter: none !important;
   }
-
-  :root[data-theme="christmas"] .hero-panel::after {
-    filter: none;
-  }
+  :root[data-theme="christmas"][data-performance="light"] .hero-panel::after { filter: none; }
 }
+/* Tema natalino estático: sem partículas, piscadas ou animações contínuas. */
+:root[data-performance="light"] *,
+:root[data-performance="light"] *::before,
+:root[data-performance="light"] *::after {
+  scroll-behavior: auto !important;
+  animation: none !important;
+  transition-duration: .01ms !important;
+}
+:root[data-performance="light"] [class*="card"],
+:root[data-performance="light"] [class*="panel"],
+:root[data-performance="light"] [class*="button"],
+:root[data-performance="light"] button,
+:root[data-performance="light"] .site-header,
+:root[data-performance="light"] .site-footer {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-theme="christmas"][data-performance="light"] body,
+:root[data-theme="christmas"][data-performance="light"] body.game-page {
+  background-attachment: scroll !important;
+  animation: none !important;
+}
+
+/* A abertura da marca continua animada no tema natalino; o restante do site permanece estático. */
+:root[data-theme="christmas"][data-performance="light"]:not(.cv-intro-reduced) .brand-splash-lockup img {
+  animation:brand-splash-logo-in .88s cubic-bezier(.18,.82,.24,1.18) .08s forwards !important;
+}
+:root[data-theme="christmas"][data-performance="light"]:not(.cv-intro-reduced) .brand-splash-lockup span {
+  animation:brand-splash-wordmark-in .58s cubic-bezier(.2,.8,.2,1) .55s forwards !important;
+}
+:root[data-theme="christmas"][data-performance="light"]:not(.cv-intro-reduced) .brand-splash-lockup::before {
+  animation:brand-splash-glow 1.2s ease-out .08s both !important;
+}
+:root[data-theme="christmas"][data-performance="light"]:not(.cv-intro-reduced) .brand-splash.is-exiting {
+  animation:brand-splash-exit .42s ease-in forwards !important;
+}
+/* Painel compacto do botão de tema. */
+.cv-theme-popover {
+  position: fixed;
+  z-index: 20000;
+  display: grid;
+  gap: .45rem;
+  max-height: min(80vh, 25rem);
+  overflow: auto;
+  padding: .8rem;
+  border: 1px solid rgba(103, 215, 255, .58);
+  border-radius: .95rem;
+  background: linear-gradient(155deg, rgba(12, 31, 62, .99), rgba(5, 13, 30, .99));
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .58), 0 0 26px rgba(60, 187, 255, .17);
+  color: #f2f7ff;
+  font-family: inherit;
+}
+.cv-theme-popover-title { margin: .1rem .25rem .3rem; color: #64dfff; font-size: .67rem; font-weight: 900; letter-spacing: .19em; }
+.cv-theme-popover button {
+  display: grid;
+  width: 100%;
+  gap: .22rem;
+  padding: .72rem .78rem;
+  border: 1px solid rgba(107, 171, 231, .36);
+  border-radius: .75rem;
+  background: linear-gradient(145deg, rgba(21, 48, 88, .94), rgba(9, 23, 49, .98));
+  color: #f4f8ff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.cv-theme-popover button:hover,
+.cv-theme-popover button:focus-visible,
+.cv-theme-popover button[aria-pressed="true"] {
+  border-color: #69e1ff;
+  background: linear-gradient(145deg, rgba(18, 87, 142, .94), rgba(11, 34, 72, .98));
+  outline: none;
+}
+.cv-theme-popover strong { font-size: .9rem; letter-spacing: .025em; }
+.cv-theme-popover span { color: #b9cce7; font-size: .75rem; line-height: 1.4; }

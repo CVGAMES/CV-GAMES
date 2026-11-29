@@ -93,6 +93,33 @@ begin
 end;
 $$;
 
+create or replace function public.starfall_admin_reset_pilot_score(p_nickname text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  target_nickname text := lower(btrim(coalesce(p_nickname, '')));
+  deleted_count integer;
+begin
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'cv_profile', '') <> 'poder' then
+    raise exception 'Apenas o perfil autenticado Poder pode zerar o rank de um piloto.' using errcode = '42501';
+  end if;
+  if target_nickname not in (
+    'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
+    'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
+    'storm', 'hiago a'
+  ) then
+    raise exception 'O piloto informado não está na lista autorizada do placar.' using errcode = '22023';
+  end if;
+
+  delete from public.starfall_scores where nickname = target_nickname;
+  get diagnostics deleted_count = row_count;
+  return deleted_count = 1;
+end;
+$$;
+
 create or replace function public.starfall_admin_move_score(p_nickname text, p_direction integer)
 returns boolean
 language plpgsql
@@ -135,8 +162,10 @@ end;
 $$;
 
 revoke all on function public.starfall_admin_reset_scores() from public, anon, authenticated;
+revoke all on function public.starfall_admin_reset_pilot_score(text) from public, anon, authenticated;
 revoke all on function public.starfall_admin_move_score(text, integer) from public, anon, authenticated;
 grant execute on function public.starfall_admin_reset_scores() to authenticated;
+grant execute on function public.starfall_admin_reset_pilot_score(text) to authenticated;
 grant execute on function public.starfall_admin_move_score(text, integer) to authenticated;
 
 -- Progresso privado do hangar: códigos 1-15 identificam as naves pela ordem atual.
@@ -176,7 +205,7 @@ create table if not exists public.starfall_settings (
   constraint starfall_settings_nickname_check check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
+    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm', 'poder'
   )),
   damage_counter_enabled boolean not null default true,
   damage_counter_x real not null default 0.89 check (damage_counter_x between 0.16 and 0.96),
@@ -191,6 +220,9 @@ create table if not exists public.starfall_settings (
   )),
   unlocked_special_ships text[] not null default '{}'
     check (unlocked_special_ships <@ array['redshift', 'eclipse', 'saurion', 'megumi', 'vulture']::text[]),
+  unlocked_store_ships text[] not null default '{}'
+    check (unlocked_store_ships <@ array['aegis', 'chronos', 'tempest', 'flashblade']::text[]),
+  cv_coins integer not null default 0 check (cv_coins between 0 and 10000000),
   updated_at timestamptz not null default now()
 );
 
@@ -205,6 +237,13 @@ alter table public.starfall_settings
   add column if not exists selected_ship text;
 alter table public.starfall_settings
   add column if not exists unlocked_special_ships text[] not null default '{}';
+alter table public.starfall_settings
+  add column if not exists unlocked_store_ships text[] not null default '{}';
+alter table public.starfall_settings
+  add column if not exists cv_coins integer not null default 0;
+alter table public.starfall_settings drop constraint if exists starfall_settings_cv_coins_check;
+alter table public.starfall_settings add constraint starfall_settings_cv_coins_check
+  check (cv_coins between 0 and 10000000);
 alter table public.starfall_settings drop constraint if exists starfall_settings_selected_ship_check;
 alter table public.starfall_settings add constraint starfall_settings_selected_ship_check
   check (selected_ship is null or selected_ship in (
@@ -214,6 +253,9 @@ alter table public.starfall_settings add constraint starfall_settings_selected_s
 alter table public.starfall_settings drop constraint if exists starfall_settings_unlocked_special_ships_check;
 alter table public.starfall_settings add constraint starfall_settings_unlocked_special_ships_check
   check (unlocked_special_ships <@ array['redshift', 'eclipse', 'saurion', 'megumi', 'vulture']::text[]);
+alter table public.starfall_settings drop constraint if exists starfall_settings_unlocked_store_ships_check;
+alter table public.starfall_settings add constraint starfall_settings_unlocked_store_ships_check
+  check (unlocked_store_ships <@ array['aegis', 'chronos', 'tempest', 'flashblade']::text[]);
 
 -- Mantém a lista atualizada mesmo se a tabela já tiver sido criada anteriormente.
 alter table public.starfall_settings drop constraint if exists starfall_settings_nickname_check;
@@ -221,7 +263,7 @@ alter table public.starfall_settings add constraint starfall_settings_nickname_c
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
+    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm', 'poder'
   ));
 alter table public.starfall_settings alter column damage_counter_enabled set default true;
 alter table public.starfall_settings alter column eclipse_skip_video set default false;
@@ -242,6 +284,7 @@ create policy "Approved pilots can add Starfall settings"
       'educvv dev', 'educvv dev1', 'adm'
     )
     or (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv')
+    or (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder')
   );
 
 drop policy if exists "Approved pilots can update Starfall settings" on public.starfall_settings;
@@ -254,6 +297,7 @@ create policy "Approved pilots can update Starfall settings"
       'educvv dev', 'educvv dev1', 'adm'
     )
     or (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv')
+    or (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder')
   )
   with check (
     nickname in (
@@ -262,6 +306,7 @@ create policy "Approved pilots can update Starfall settings"
       'educvv dev', 'educvv dev1', 'adm'
     )
     or (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv')
+    or (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder')
   );
 
 revoke all on public.starfall_settings from anon, authenticated;
@@ -276,3 +321,4 @@ set damage_counter_enabled = true,
     eclipse_skip_video = false
 where current_settings.damage_counter_enabled = false
   and current_settings.eclipse_skip_video = true;
+
