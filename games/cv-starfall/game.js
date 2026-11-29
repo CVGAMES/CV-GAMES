@@ -11045,16 +11045,46 @@
         return true;
       }
       const scoreRecord = { ...run, nickname };
-      const response = await fetch(base + '?on_conflict=nickname', {
-        method: 'POST',
-        headers: Object.assign({}, headers, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(scoreRecord), keepalive:true
+      const patchBestScore = () => fetch(base + '?nickname=eq.' + encodeURIComponent(nickname) + '&wave=lt.' + encodeURIComponent(run.wave), {
+        method: 'PATCH',
+        headers: Object.assign({}, headers, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+        body: JSON.stringify(run), keepalive:true
       });
+      let response;
+      if (previous) {
+        // Keep nickname immutable for public clients; update only score fields.
+        response = await patchBestScore();
+      } else {
+        // Upsert also attempts to UPDATE the conflict key, which anon cannot do.
+        response = await fetch(base, {
+          method: 'POST',
+          headers: Object.assign({}, headers, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+          body: JSON.stringify(scoreRecord), keepalive:true
+        });
+        // Recover if another session created the same nickname after our read.
+        if (response.status === 409) {
+          const concurrentRead = await fetch(base + '?select=wave&nickname=eq.' + encodeURIComponent(nickname) + '&limit=1', { headers, keepalive:true });
+          if (!concurrentRead.ok) throw new Error(`Consulta do recorde concorrente recusada (HTTP ${concurrentRead.status}): ${(await concurrentRead.text()).slice(0, 240)}`);
+          const concurrentBest = (await concurrentRead.json())[0];
+          if (!concurrentBest || run.wave > Number(concurrentBest.wave || 0)) response = await patchBestScore();
+          else {
+            rankSubmissionFailed = false;
+            if (ui.rankStatus) ui.rankStatus.textContent = 'Seu melhor resultado continua no placar';
+            return true;
+          }
+        }
+      }
       if (!response.ok) throw new Error(`Gravação do recorde recusada (HTTP ${response.status}): ${(await response.text()).slice(0, 240)}`);
+      const verify = await fetch(base + '?select=wave&nickname=eq.' + encodeURIComponent(nickname) + '&limit=1', { headers, keepalive:true });
+      if (!verify.ok) throw new Error(`Confirmação do recorde recusada (HTTP ${verify.status}): ${(await verify.text()).slice(0, 240)}`);
+      const savedBest = (await verify.json())[0];
+      if (!savedBest || Number(savedBest.wave || 0) < run.wave) throw new Error('O servidor aceitou a chamada, mas não confirmou o novo recorde.');
       rankSubmissionFailed = false;
       state.bestCompletedWave = Math.max(state.bestCompletedWave, readNicknameRankBestWave(nickname));
       saveBestWave();
-      if (ui.rankStatus) ui.rankStatus.textContent = 'Recorde de ' + displayRankNickname(nickname) + ' publicado';
+      if (ui.rankStatus) ui.rankStatus.textContent = Number(savedBest.wave) > run.wave
+        ? 'Seu melhor resultado continua no placar'
+        : 'Recorde de ' + displayRankNickname(nickname) + ' publicado';
       return true;
     } catch (error) {
       rankSubmissionFailed = true;
@@ -12204,5 +12234,6 @@
   });
   createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); window.__cvStarfallHideLoader?.(); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings());
 })();
+
 
 
