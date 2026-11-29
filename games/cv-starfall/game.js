@@ -224,14 +224,14 @@
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
   const saurionCreatures = Object.freeze([
-    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:22, summonCooldown:26, attack:2, kind:'spino' },
-    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:22, summonCooldown:28, attack:2, kind:'trike', damageReduction:.4 },
-    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:22, summonCooldown:30, attack:6, kind:'titan' },
-    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:22, summonCooldown:28, attack:1.5, kind:'rex' },
-    { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:22, summonCooldown:24, attack:.5, kind:'carno' },
-    { id:'ankylosaurus', name:'Anquilossauro', role:'defesa e impacto', radius:33, visualScale:4.95, duration:22, summonCooldown:27, attack:2.8, kind:'ankyl' },
-    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:22, summonCooldown:25, attack:2.2, kind:'theri' },
-    { id:'parasaurolophus', name:'Parassaurolofo', role:'apoio e pressão sonora', radius:29, visualScale:4.65, duration:22, summonCooldown:24, attack:1.1, kind:'parasaur' }
+    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:22, summonCooldown:20, attack:2, kind:'spino' },
+    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:22, summonCooldown:22, attack:2, kind:'trike', damageReduction:.4 },
+    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:22, summonCooldown:24, attack:6, kind:'titan' },
+    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:22, summonCooldown:22, attack:1.5, kind:'rex' },
+    { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:22, summonCooldown:18, attack:.5, kind:'carno' },
+    { id:'ankylosaurus', name:'Anquilossauro', role:'defesa e impacto', radius:33, visualScale:4.95, duration:22, summonCooldown:21, attack:2.8, kind:'ankyl' },
+    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:22, summonCooldown:19, attack:2.2, kind:'theri' },
+    { id:'parasaurolophus', name:'Parassaurolofo', role:'apoio e pressão sonora', radius:29, visualScale:4.65, duration:22, summonCooldown:18, attack:1.1, kind:'parasaur' }
   ]);
   const saurionDinoGuides = Object.freeze({
     spino: { role:'Controle frontal · acompanha a nave', description:'Ao ser invocado, solta uma onda que empurra e atordoa os inimigos próximos; perseguidores também recuam por alguns instantes. Depois, usa garras em um arco à sua frente para atingir vários alvos e uma mordida mais forte em um inimigo dentro do triângulo frontal.' },
@@ -1700,7 +1700,7 @@
     if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
-    if (skin.id === 'saurion-primal') return 'E/Q 10s · até 2 dinossauros diferentes · recarga individual por espécie (24–30s)';
+    if (skin.id === 'saurion-primal') return 'E/Q 10s · até 2 dinossauros diferentes · recarga individual por espécie (18–24s)';
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
