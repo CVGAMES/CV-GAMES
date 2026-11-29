@@ -57,6 +57,7 @@
   let syncWriteTimer = 0;
   let walletMutationRevision = 0;
   let syncWriteChain = Promise.resolve();
+  let syncLastError = '';
 
   const baselineKey = (nickname) => syncBaselinePrefix + encodeURIComponent(normalizeNickname(nickname));
   function saveBaseline(nickname, balance) {
@@ -82,20 +83,20 @@
       }));
     } catch { /* O saldo permanece salvo mesmo sem suporte a eventos personalizados. */ }
   }
-  function scheduleCloudWrite() {
+  function scheduleCloudWrite(delay = 350) {
     if (!syncNickname || syncReadyNickname !== syncNickname) return;
     window.clearTimeout(syncWriteTimer);
-    syncWriteTimer = window.setTimeout(() => { void flushCloudBalance(); }, 350);
+    syncWriteTimer = window.setTimeout(() => { syncWriteTimer = 0; void flushCloudBalance(); }, delay);
   }
   async function flushCloudBalance() {
     const profileNickname = syncNickname;
     const nickname = settingsNickname(profileNickname);
     const auth = window.CV_GAMES_AUTH;
-    if (!profileNickname || syncReadyNickname !== profileNickname || !auth?.client) return;
+    if (!profileNickname || syncReadyNickname !== profileNickname || !auth?.client) return false;
     const balance = getBalance(profileNickname);
     const revision = walletMutationRevision;
-    syncWriteChain = syncWriteChain.then(async () => {
-      if (syncNickname !== profileNickname || syncReadyNickname !== profileNickname) return;
+    syncWriteChain = syncWriteChain.catch(() => false).then(async () => {
+      if (syncNickname !== profileNickname || syncReadyNickname !== profileNickname) return false;
       const payload = { cv_coins: safeBalance(balance), updated_at: new Date().toISOString() };
       let { data, error } = await auth.client.from('starfall_settings')
         .update(payload).eq('nickname', nickname).select('nickname').maybeSingle();
@@ -110,11 +111,15 @@
         }
         if (error) throw error;
       }
-      if (syncNickname !== profileNickname) return;
+      if (syncNickname !== profileNickname) return false;
+      syncLastError = '';
       saveBaseline(nickname, balance);
       if (walletMutationRevision !== revision && getBalance(profileNickname) !== balance) scheduleCloudWrite();
-    }).catch(() => {
-      // O saldo continua salvo localmente; a próxima abertura ou alteração tenta sincronizar de novo.
+      return true;
+    }).catch((error) => {
+      syncLastError = String(error?.message || error || 'Falha ao sincronizar CV Coins.');
+      // O saldo continua salvo localmente; uma nova tentativa pode ser feita sem perder o valor.
+      return false;
     });
     return syncWriteChain;
   }
@@ -130,7 +135,8 @@
     syncReadyNickname = '';
     syncReadyPromise = (async () => {
       const auth = window.CV_GAMES_AUTH;
-      if (!auth?.client || !synchronizedProfiles.has(nickname)) return;
+      if (!auth?.client) { syncAttemptedNickname = ''; return; }
+      if (!synchronizedProfiles.has(nickname)) return;
       // Os dois perfis administrativos exigem sua sessão real. Os demais usam
       // a lista de apelidos que já está autorizada nas preferências do Starfall.
       if (nickname === 'educvv' || nickname === 'poder') {
@@ -171,7 +177,13 @@
       refreshBadges();
       dispatchBalanceChange(mergedBalance, profileNickname);
       if (!data || mergedBalance !== remoteBalance) scheduleCloudWrite();
-    })().catch(() => {
+    })().catch((error) => {
+      syncLastError = String(error?.message || error || 'Falha ao carregar CV Coins.');
+      if (generation === syncGeneration) {
+        syncNickname = '';
+        syncReadyNickname = '';
+        syncAttemptedNickname = '';
+      }
       // Sem conexão ou sem a migração do banco, o perfil segue usando o saldo deste aparelho.
     }).finally(() => {
       if (generation === syncGeneration) {
@@ -212,8 +224,17 @@
     if (pendingNickname !== target && syncReadyNickname !== target && syncAttemptedNickname !== target) activateAccountSync();
     return syncReadyPromise;
   };
+  async function persistBalance(nickname = currentNickname()) {
+    const target = normalizeNickname(nickname);
+    if (target !== currentNickname()) return false;
+    await waitUntilReady(target);
+    if (syncReadyNickname !== target || syncNickname !== target) return false;
+    window.clearTimeout(syncWriteTimer);
+    syncWriteTimer = 0;
+    return Boolean(await flushCloudBalance());
+  }
 
-  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady });
+  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getSyncError: () => syncLastError });
   window.addEventListener('cv-games-profile-change', () => { refreshBadges(); void activateAccountSync(); });
   window.addEventListener('cv-games-wallet-change', refreshBadges);
   window.addEventListener('storage', (event) => {
@@ -222,9 +243,11 @@
       if (event.key === 'cv-games-profile') void activateAccountSync();
     }
   });
+  window.addEventListener('online', () => { void activateAccountSync(true); });
   window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange(() => {
     window.setTimeout(() => { void activateAccountSync(true); }, 0);
   });
   refreshBadges();
   void activateAccountSync();
 }());
+

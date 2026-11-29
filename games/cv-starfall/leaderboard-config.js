@@ -18,7 +18,8 @@
     'hiago a':'HIAGO A',
     cypher:'CYPHER',
     nys:'NYS',
-    educvv:'EDUCVV'
+    educvv:'EDUCVV',
+    poder:'PODER'
   });
 
   window.CV_STARFALL_SUPABASE = Object.freeze({
@@ -26,6 +27,7 @@
     allowedNicknames:Object.keys(displayNicknames),
     settingsNicknames:[...Object.keys(displayNicknames), 'educvv dev', 'educvv dev1', 'adm', 'poder'],
     displayNicknames,
-    rosterNicknames:Object.entries(displayNicknames).filter(([nickname]) => nickname !== 'educvv').map(([,displayName]) => displayName)
+    rosterNicknames:Object.entries(displayNicknames).filter(([nickname]) => nickname !== 'educvv' && nickname !== 'poder').map(([,displayName]) => displayName)
   });
 })();
+

@@ -7,7 +7,7 @@ alter table public.starfall_scores add constraint starfall_scores_nickname_check
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'geovanagamer099', 'storm', 'hiago a'
+    'geovanagamer099', 'storm', 'hiago a', 'poder'
   ));
 
 insert into public.starfall_scores as current_score
@@ -32,7 +32,7 @@ alter table public.starfall_scores add constraint starfall_scores_nickname_check
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a'
+    'storm', 'hiago a', 'poder'
   ));
 
 alter table public.starfall_settings drop constraint if exists starfall_settings_nickname_check;
@@ -40,7 +40,7 @@ alter table public.starfall_settings add constraint starfall_settings_nickname_c
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'geovanagamer099', 'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
+    'geovanagamer099', 'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm', 'poder'
   ));
 
 insert into public.starfall_settings as current_settings
@@ -59,20 +59,24 @@ alter table public.starfall_settings add constraint starfall_settings_nickname_c
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
+    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm', 'poder'
   ));
 
 drop policy if exists "Approved test pilots can add Starfall scores" on public.starfall_scores;
 create policy "Approved test pilots can add Starfall scores"
-  on public.starfall_scores for insert to anon
+  on public.starfall_scores for insert to anon, authenticated
   with check (nickname in (
     'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k', 'johnata h',
     'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v', 'storm', 'hiago a'
   ));
+drop policy if exists "Power account can add Starfall score" on public.starfall_scores;
+create policy "Power account can add Starfall score"
+  on public.starfall_scores for insert to authenticated
+  with check (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder');
 
 drop policy if exists "Approved test pilots can improve Starfall scores" on public.starfall_scores;
 create policy "Approved test pilots can improve Starfall scores"
-  on public.starfall_scores for update to anon
+  on public.starfall_scores for update to anon, authenticated
   using (nickname in (
     'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k', 'johnata h',
     'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v', 'storm', 'hiago a'
@@ -81,6 +85,12 @@ create policy "Approved test pilots can improve Starfall scores"
     'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k', 'johnata h',
     'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v', 'storm', 'hiago a'
   ));
+
+drop policy if exists "Power account can improve Starfall score" on public.starfall_scores;
+create policy "Power account can improve Starfall score"
+  on public.starfall_scores for update to authenticated
+  using (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder')
+  with check (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder');
 
 drop policy if exists "Approved pilots can add Starfall settings" on public.starfall_settings;
 create policy "Approved pilots can add Starfall settings"
@@ -115,3 +125,4 @@ create policy "Approved pilots can update Starfall settings"
   );
 
 commit;
+

@@ -18,7 +18,7 @@ begin
   if target_nickname not in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a'
+    'storm', 'hiago a', 'poder'
   ) then
     raise exception 'O piloto informado não está na lista autorizada do placar.' using errcode = '22023';
   end if;
@@ -33,3 +33,4 @@ revoke all on function public.starfall_admin_reset_pilot_score(text) from public
 grant execute on function public.starfall_admin_reset_pilot_score(text) to authenticated;
 
 commit;
+

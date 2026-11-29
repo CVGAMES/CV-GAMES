@@ -7,7 +7,7 @@ create table if not exists public.starfall_scores (
   nickname text primary key check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a'
+    'storm', 'hiago a', 'poder'
   )),
   wave integer not null check (wave > 0),
   score integer not null check (score >= 0),
@@ -31,7 +31,7 @@ alter table public.starfall_scores add constraint starfall_scores_nickname_check
   check (nickname = lower(btrim(nickname)) and nickname in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a'
+    'storm', 'hiago a', 'poder'
   ));
 
 drop policy if exists "Anyone can read Starfall top scores" on public.starfall_scores;
@@ -42,7 +42,7 @@ drop policy if exists "Test profile can add Starfall score" on public.starfall_s
 drop policy if exists "Owner account can add Starfall score" on public.starfall_scores;
 drop policy if exists "Approved test pilots can add Starfall scores" on public.starfall_scores;
 create policy "Approved test pilots can add Starfall scores"
-  on public.starfall_scores for insert to anon
+  on public.starfall_scores for insert to anon, authenticated
   with check (nickname in (
     'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k', 'johnata h',
     'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v', 'storm', 'hiago a'
@@ -50,12 +50,16 @@ create policy "Approved test pilots can add Starfall scores"
 create policy "Owner account can add Starfall score"
   on public.starfall_scores for insert to authenticated
   with check (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv');
+drop policy if exists "Power account can add Starfall score" on public.starfall_scores;
+create policy "Power account can add Starfall score"
+  on public.starfall_scores for insert to authenticated
+  with check (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder');
 
 drop policy if exists "Test profile can improve Starfall score" on public.starfall_scores;
 drop policy if exists "Owner account can improve Starfall score" on public.starfall_scores;
 drop policy if exists "Approved test pilots can improve Starfall scores" on public.starfall_scores;
 create policy "Approved test pilots can improve Starfall scores"
-  on public.starfall_scores for update to anon
+  on public.starfall_scores for update to anon, authenticated
   using (nickname in (
     'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k', 'johnata h',
     'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v', 'storm', 'hiago a'
@@ -68,6 +72,11 @@ create policy "Owner account can improve Starfall score"
   on public.starfall_scores for update to authenticated
   using (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv')
   with check (nickname = 'educvv' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'educvv');
+drop policy if exists "Power account can improve Starfall score" on public.starfall_scores;
+create policy "Power account can improve Starfall score"
+  on public.starfall_scores for update to authenticated
+  using (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder')
+  with check (nickname = 'poder' and (select auth.jwt() -> 'app_metadata' ->> 'cv_profile') = 'poder');
 
 revoke all on public.starfall_scores from anon, authenticated;
 grant select on public.starfall_scores to anon, authenticated;
@@ -109,7 +118,7 @@ begin
   if target_nickname not in (
     'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
     'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'hiago a'
+    'storm', 'hiago a', 'poder'
   ) then
     raise exception 'O piloto informado não está na lista autorizada do placar.' using errcode = '22023';
   end if;
@@ -321,4 +330,5 @@ set damage_counter_enabled = true,
     eclipse_skip_video = false
 where current_settings.damage_counter_enabled = false
   and current_settings.eclipse_skip_video = true;
+
 

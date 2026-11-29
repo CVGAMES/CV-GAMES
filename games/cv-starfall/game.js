@@ -873,15 +873,28 @@
   }
   async function championshipPilotNickname() {
     let session = null;
-    try { session = await window.CV_GAMES_AUTH?.getOwnerSession?.() || null; } catch { session = null; }
+    const requestedNickname = rankNickname();
+    try {
+      session = requestedNickname === 'educvv'
+        ? await window.CV_GAMES_AUTH?.getOwnerSession?.() || null
+        : requestedNickname === 'poder'
+          ? await window.CV_GAMES_AUTH?.getPowerSession?.() || null
+          : null;
+    } catch { session = null; }
+    if (rankNickname() !== requestedNickname) return '';
     return authorizedNickname(session);
   }
   async function championshipHeaders(config, nickname) {
-    if (nickname !== 'educvv') return supabaseHeaders(config);
+    if (nickname !== 'educvv' && nickname !== 'poder') return supabaseHeaders(config);
     try {
-      const session = await window.CV_GAMES_AUTH?.getOwnerSession?.();
-      if (session?.access_token && window.CV_GAMES_AUTH?.isOwner?.(session.user)) return supabaseHeaders(config, session.access_token);
-    } catch { /* Sem sessão de dono, o RLS rejeita corretamente o envio deste nick. */ }
+      const session = nickname === 'educvv'
+        ? await window.CV_GAMES_AUTH?.getOwnerSession?.()
+        : await window.CV_GAMES_AUTH?.getPowerSession?.();
+      const isAllowedSession = nickname === 'educvv'
+        ? window.CV_GAMES_AUTH?.isOwner?.(session?.user)
+        : window.CV_GAMES_AUTH?.isScoreAdmin?.(session?.user);
+      if (session?.access_token && isAllowedSession) return supabaseHeaders(config, session.access_token);
+    } catch { /* Sem sessão administrativa, o RLS rejeita corretamente o envio deste nick. */ }
     return supabaseHeaders(config);
   }
   async function saveChampionshipProgressCloud() {
@@ -1142,8 +1155,11 @@
           championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : currentBalance;
           championshipProgress.claimed.push(mission.id);
           scheduleChampionshipCloudSave();
+          const balanceSaved = await wallet?.persistBalance?.(nickname);
           renderChampionshipMenu();
-          toast('MISSÃO DIÁRIA RESGATADA · +' + mission.reward + ' CV COINS');
+          toast(balanceSaved === false
+            ? 'RECOMPENSA SALVA NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
+            : 'MISSÃO DIÁRIA RESGATADA · +' + mission.reward + ' CV COINS');
         });
         reward.append(rewardDetails, action);
       } else {
@@ -1195,8 +1211,11 @@
       championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
       championshipProgress.dailyLoginDate = today;
       scheduleChampionshipCloudSave();
+      const balanceSaved = await wallet?.persistBalance?.(nickname);
       renderChampionshipMenu();
-      toast('LOGIN DIÁRIO RESGATADO · +100 CV COINS');
+      toast(balanceSaved === false
+        ? 'CV COINS SALVOS NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
+        : 'LOGIN DIÁRIO RESGATADO · +100 CV COINS');
     } finally {
       dailyLoginClaimInProgress = false;
     }
@@ -1216,6 +1235,7 @@
     });
     if (championshipProgress[metric] !== before || newlyCompleted.length) {
       scheduleChampionshipCloudSave();
+      if (newlyCompleted.length) void window.CV_GAMES_WALLET?.persistBalance?.(championshipProgress.nickname || rankNickname());
       if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
     }
   }
@@ -1259,6 +1279,7 @@
     if (championshipUi.spin) championshipUi.spin.disabled = true;
     if (championshipUi.spinBundle) championshipUi.spinBundle.disabled = true;
     scheduleChampionshipCloudSave();
+    await wallet?.persistBalance?.(nickname);
     const winners = [];
     for (let draw = 0; draw < drawCount && remaining.length; draw++) {
       const selectedIndex = Math.floor(Math.random() * remaining.length);
@@ -10507,6 +10528,7 @@
     const names = (window.CV_STARFALL_SUPABASE?.allowedNicknames || ['educvv']).map(normalizeRankNickname);
     if (!nickname || !names.includes(nickname)) return '';
     if (nickname === 'educvv') return window.CV_GAMES_AUTH?.isOwner?.(session?.user) ? 'educvv' : '';
+    if (nickname === 'poder') return window.CV_GAMES_AUTH?.isScoreAdmin?.(session?.user) ? 'poder' : '';
     return nickname;
   }
   function renderAuthorizedPilots() {
@@ -10524,6 +10546,7 @@
   async function handleProfileChange() {
     const activeNickname = profileNickname();
     if (activeNickname === lastHandledProfileNickname) return;
+    rankSubmissionFailed = false;
     lastHandledProfileNickname = activeNickname;
     const transitionRevision = ++profileTransitionRevision;
     window.__cvStarfallShowLoader?.('CARREGANDO PERFIL DO JOGADOR');
@@ -10938,56 +10961,94 @@
         saveBestWave();
       }
       renderLeaderboard(rows);
-    if (ui.rankStatus) ui.rankStatus.textContent = 'Placar compartilhado';
+    if (ui.rankStatus && !rankSubmissionFailed) ui.rankStatus.textContent = 'Placar compartilhado';
     } catch {
+      rankSubmissionFailed = false;
       if (ui.rankStatus) ui.rankStatus.textContent = 'Placar indisponível agora';
       renderLeaderboard([]);
     }
   }
+  let rankSubmissionFailed = false;
   let rankSubmissionQueue = Promise.resolve();
   function queueRunSubmission(run) {
-    rankSubmissionQueue = rankSubmissionQueue.then(() => submitRun(run)).then(() => refreshLeaderboard()).catch(() => {});
+    const nickname = rankNickname();
+    rankSubmissionQueue = rankSubmissionQueue.then(async () => {
+      const saved = await submitRun(run, nickname);
+      if (saved) await refreshLeaderboard();
+      return saved;
+    }).catch((error) => {
+      console.warn('[CV STARFALL] Falha ao enviar o recorde:', error);
+      if (ui.rankStatus) ui.rankStatus.textContent = 'Não foi possível salvar o recorde. Confira a conexão e as permissões do placar.';
+      return false;
+    });
     return rankSubmissionQueue;
   }
-  async function submitRun(run) {
+  async function submitRun(run, requestedNickname = rankNickname()) {
     if (run?.ship_id === 'prisma') {
       if (ui.rankStatus) ui.rankStatus.textContent = 'Missão com a Prisma Real: não conta para o placar.';
-      return;
+      return true;
     }
     const config = supabaseConfig();
-    if (!config) { if (ui.rankStatus) ui.rankStatus.textContent = 'Configure o Supabase para publicar recordes'; return; }
+    if (!config) { rankSubmissionFailed = true; if (ui.rankStatus) ui.rankStatus.textContent = 'Configure o Supabase para publicar recordes'; return false; }
+    if (rankNickname() !== requestedNickname) return false;
     let session = null;
-    try { session = await window.CV_GAMES_AUTH?.getOwnerSession?.() || null; } catch { session = null; }
+    try {
+      session = requestedNickname === 'educvv'
+        ? await window.CV_GAMES_AUTH?.getOwnerSession?.() || null
+        : requestedNickname === 'poder'
+          ? await window.CV_GAMES_AUTH?.getPowerSession?.() || null
+          : null;
+    } catch { session = null; }
+    if (rankNickname() !== requestedNickname) return false;
     const nickname = authorizedNickname(session);
     if (!nickname) {
+      rankSubmissionFailed = true;
       if (ui.rankStatus) ui.rankStatus.textContent = rankNickname() === 'educvv'
         ? 'Entre na conta educvv pelo Perfil para publicar seu recorde.'
-        : 'Este apelido não está autorizado para o placar.';
-      return;
+        : rankNickname() === 'poder'
+          ? 'Entre na conta Poder pelo Perfil para publicar seu recorde.'
+          : 'Este apelido não está autorizado para o placar.';
+      return false;
     }
-    if (nickname === 'educvv' && !session?.access_token) { if (ui.rankStatus) ui.rankStatus.textContent = 'Entre na conta educvv pelo Perfil para publicar seu recorde.'; return; }
+    const protectedProfile = nickname === 'educvv' || nickname === 'poder';
+    if (protectedProfile && !session?.access_token) {
+      rankSubmissionFailed = true;
+      if (ui.rankStatus) ui.rankStatus.textContent = nickname === 'educvv'
+        ? 'Entre na conta educvv pelo Perfil para publicar seu recorde.'
+        : 'Entre na conta Poder pelo Perfil para publicar seu recorde.';
+      return false;
+    }
     const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_scores';
-    const headers = supabaseHeaders(config, nickname === 'educvv' ? session.access_token : '');
+    const headers = supabaseHeaders(config, protectedProfile ? session.access_token : '');
     try {
       const read = await fetch(base + '?select=wave,score&nickname=eq.' + encodeURIComponent(nickname) + '&limit=1', { headers, keepalive:true });
-      if (!read.ok) throw new Error('Não foi possível consultar o recorde.');
+      if (!read.ok) throw new Error(`Consulta do recorde recusada (HTTP ${read.status}): ${(await read.text()).slice(0, 240)}`);
       const previous = (await read.json())[0];
       if (previous) saveNicknameRankBestWave(nickname, previous.wave);
       saveNicknameRankBestWave(nickname, run.wave);
       const better = !previous || run.wave > Number(previous.wave || 0);
-      if (!better) { if (ui.rankStatus) ui.rankStatus.textContent = 'Seu melhor resultado continua no placar'; return; }
-      run.nickname = nickname;
+      if (!better) {
+        rankSubmissionFailed = false;
+        if (ui.rankStatus) ui.rankStatus.textContent = 'Seu melhor resultado continua no placar';
+        return true;
+      }
+      const scoreRecord = { ...run, nickname };
       const response = await fetch(base + '?on_conflict=nickname', {
         method: 'POST',
         headers: Object.assign({}, headers, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(run), keepalive:true
+        body: JSON.stringify(scoreRecord), keepalive:true
       });
-      if (!response.ok) throw new Error('Não foi possível salvar o recorde.');
+      if (!response.ok) throw new Error(`Gravação do recorde recusada (HTTP ${response.status}): ${(await response.text()).slice(0, 240)}`);
+      rankSubmissionFailed = false;
       state.bestCompletedWave = Math.max(state.bestCompletedWave, readNicknameRankBestWave(nickname));
       saveBestWave();
       if (ui.rankStatus) ui.rankStatus.textContent = 'Recorde de ' + displayRankNickname(nickname) + ' publicado';
-    } catch {
-      if (ui.rankStatus) ui.rankStatus.textContent = 'Não foi possível salvar o recorde';
+      return true;
+    } catch (error) {
+      rankSubmissionFailed = true;
+      console.warn('[CV STARFALL] Falha ao salvar recorde:', error);
+      if (ui.rankStatus) ui.rankStatus.textContent = 'Não foi possível salvar o recorde. Confira a conexão e as permissões do placar.';
+      return false;
     }
   }
   function updateControlUI() {
@@ -11785,6 +11846,7 @@
       await storeWait(220);
     }
     await storeUnlockSave;
+    await wallet?.persistBalance?.(nickname);
     storeRouletteResults = winners;
     storeRouletteBusy = false;
     panel?.removeAttribute('data-store-spinning');
@@ -12130,4 +12192,5 @@
   });
   createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); window.__cvStarfallHideLoader?.(); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings());
 })();
+
 
