@@ -326,7 +326,7 @@
     player: { x: 400, y: 460, radius: detectedMobileDevice ? 13 * mobileEntityScale : 13, speed: 260, damage: 1, fireRate: .34, spread: 1, angle: -Math.PI / 2, moveAngle: -Math.PI / 2, color: '#7df7e8' },
     pointer: { active: false, pointerId: null, x: 0, y: 0 }, analog: { active: false, x: 0, y: 0 },
     dailyChallenge: false, pendingDailyChallenge: false, challengeDate: '', dailyBestScore: 0, skinBeforeDaily: '', randomStreams: null, exitReturnFocus: null, exitWasPlaying: false,
-    championshipRun: false, pendingChampionshipRun: false, championshipBestWave: 0,
+    championshipRun: false, pendingChampionshipRun: false, championshipBestWave: 0, lastCompletedRunRecord: null,
     waveDamageTaken: false, enemyDamageRemainders: {}, salvageHealsThisWave: 0, lastSalvageHealWave: 0, lastRepairUpgradeWave: 0, achievementProgress: null
   };
   try {
@@ -906,7 +906,7 @@
     const row = {
       nickname, mission_date:championshipProgress.missionDate, kills:championshipProgress.kills,
       waves:championshipProgress.waves, score:championshipProgress.score, claimed:championshipProgress.claimed,
-      tickets:0, cv_coins:championshipProgress.cvCoins, unlocked_ships:[...new Set([...(championshipProgress.unlockedShips || []), ...readCampaignShipUnlocks(nickname)])],
+      tickets:0, unlocked_ships:[...new Set([...(championshipProgress.unlockedShips || []), ...readCampaignShipUnlocks(nickname)])],
       bonus_date:championshipProgress.bonusDate || null, updated_at:new Date().toISOString()
     };
     try {
@@ -930,7 +930,7 @@
     const authorized = normalizeRankNickname(authorizedCandidate) === normalizeRankNickname(nickname) ? authorizedCandidate : '';
     championshipCloudReady = Boolean(config && authorized);
     if (config && authorized) {
-      const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress?select=nickname,mission_date,kills,waves,score,claimed,tickets,cv_coins,unlocked_ships,bonus_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
+      const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress?select=nickname,mission_date,kills,waves,score,claimed,tickets,unlocked_ships,bonus_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
       try {
         const response = await fetch(base, { headers:supabaseHeaders(config) });
         if (!isCurrentLoad()) return;
@@ -948,7 +948,6 @@
               waves:sameDay ? Math.max(championshipProgress.waves, Number(remote.waves) || 0) : championshipProgress.waves,
               score:sameDay ? Math.max(championshipProgress.score, Number(remote.score) || 0) : championshipProgress.score,
               claimed:sameDay ? [...new Set([...championshipProgress.claimed, ...(Array.isArray(remote.claimed) ? remote.claimed : [])])] : championshipProgress.claimed,
-              cvCoins:Math.max(championshipProgress.cvCoins, Number(remote.cv_coins) || 0),
               unlockedShips:isTestProfile(authorized) ? [] : [...new Set([...championshipProgress.unlockedShips, ...(Array.isArray(remote.unlocked_ships) ? remote.unlocked_ships : [])])],
               bonusDate:sameDay ? String(remote.bonus_date || championshipProgress.bonusDate) : championshipProgress.bonusDate
             };
@@ -3087,7 +3086,7 @@
     if (ui.pause) ui.pause.disabled = false;
     if (ui.stop) ui.stop.disabled = false;
     if (ui.megumiCutscene) { ui.megumiCutscene.hidden = true; ui.megumiCutscene.setAttribute('aria-hidden', 'true'); }
-    state.score = 0; state.wave = 1; state.lives = 3; state.maxLives = 6; state.shields = 0; state.tempShields = 0; state.invulnerable = 1.4; state.elapsed = 0; state.missionStartedAt = Date.now(); state.missionEndedAt = 0; state.waveStartedAt = state.missionStartedAt; state.waveEndedAt = 0; state.lastRepairUpgradeWave = 0; state.salvageHealsThisWave = 0; state.lastSalvageHealWave = 0;
+    state.score = 0; state.wave = 1; state.lives = 3; state.maxLives = 6; state.shields = 0; state.tempShields = 0; state.invulnerable = 1.4; state.elapsed = 0; state.missionStartedAt = Date.now(); state.missionEndedAt = 0; state.waveStartedAt = state.missionStartedAt; state.waveEndedAt = 0; state.lastCompletedRunRecord = null; state.lastRepairUpgradeWave = 0; state.salvageHealsThisWave = 0; state.lastSalvageHealWave = 0;
     state.shotCooldown = 0; state.automaticFireEnabled = true; state.waveGrace = .45; state.enemySpawn = .22; state.powerSpawn = 8; state.waveKills = 0; state.enemyDamageRemainders = {};
     state.enemiesRequired = 9; state.bossWave = false; state.bossSpawned = false; state.miniBossTimer = 0; state.miniBossSpawned = false;
     state.bullets = []; state.enemyBullets = []; state.enemies = []; state.particles = []; state.pickups = []; state.effects = [];
@@ -3306,6 +3305,17 @@
     ui.status.textContent = dailyRun ? 'Seu resultado diário foi guardado neste dispositivo.' : championshipRun ? 'A rodada foi encerrada; o resultado do campeonato foi atualizado.' : 'Nave perdida. Uma nova missão pode começar quando quiser.';
     // O resumo pode mostrar a onda em andamento; o placar normal recebe snapshots apenas ao concluir uma onda em openUpgrade().
     const run = createRunRecord(championshipRun ? Math.max(1, state.championshipBestWave) : state.wave);
+    if (!dailyRun && !championshipRun && state.lastCompletedRunRecord && state.lastCompletedRunRecord.ship_id !== 'prisma') {
+      const retryRecord = {
+        ...state.lastCompletedRunRecord,
+        buff_summary: {
+          ...state.lastCompletedRunRecord.buff_summary,
+          mission_ended_at:new Date(state.missionEndedAt).toISOString()
+        }
+      };
+      // Repete o envio do último snapshot concluído. A onda em andamento nunca entra no placar.
+      queueRunSubmission(retryRecord);
+    }
     if (ui.runSummary) { ui.runSummary.hidden = true; ui.runSummary.replaceChildren(); }
     if (dailyRun) {
       const result = saveDailyBest({ ...run, challenge_date: state.challengeDate });
@@ -3404,6 +3414,8 @@
   function openUpgrade() {
     const completedWave = state.wave;
     state.waveEndedAt = Date.now();
+    const completedRun = createRunRecord(completedWave);
+    state.lastCompletedRunRecord = completedRun;
     const kicker = ui.upgrade.querySelector('.starfall-kicker');
     const heading = ui.upgrade.querySelector('h2');
     const copy = ui.upgrade.querySelector(':scope > p:not(.starfall-kicker)');
@@ -3417,8 +3429,8 @@
     saveNicknameCompletedWave(rankNickname(), completedWave);
     if (state.championshipRun) {
       state.championshipBestWave = Math.max(state.championshipBestWave, completedWave);
-      if (state.selectedSkin !== 'prisma') queueChampionshipScore(createRunRecord(completedWave));
-    } else if (!state.dailyChallenge && state.selectedSkin !== 'prisma') queueRunSubmission(createRunRecord(completedWave));
+      if (state.selectedSkin !== 'prisma') queueChampionshipScore(completedRun);
+    } else if (!state.dailyChallenge && state.selectedSkin !== 'prisma') queueRunSubmission(completedRun);
     updateChampionshipMission('waves', 1);
     setMode('upgrade');
     state.wave += 1;
