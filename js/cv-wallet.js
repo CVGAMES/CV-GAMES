@@ -247,6 +247,9 @@
     const target = normalizeNickname(nickname);
     if (target !== currentNickname()) return false;
     await waitUntilReady(target);
+    if (syncReadyNickname !== target || syncNickname !== target) {
+      await activateAccountSync(true);
+    }
     if (syncReadyNickname !== target || syncNickname !== target) return false;
     window.clearTimeout(syncWriteTimer);
     syncWriteTimer = 0;

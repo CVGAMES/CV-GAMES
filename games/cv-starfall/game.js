@@ -922,21 +922,58 @@
   }
   async function saveChampionshipProgressCloud() {
     const config = supabaseConfig();
-    if (!config || !championshipCloudReady || isTestProfile(championshipProgress.nickname) || Date.now() < championshipStartAt || Date.now() >= championshipEndAt) return;
+    if (!config || !championshipCloudReady || isTestProfile(championshipProgress.nickname)) return false;
     const nickname = await championshipPilotNickname();
-    if (!nickname) return;
-    const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress';
-    const row = {
-      nickname, mission_date:championshipProgress.missionDate, kills:championshipProgress.kills,
-      waves:championshipProgress.waves, score:championshipProgress.score, claimed:championshipProgress.claimed,
-      tickets:0, unlocked_ships:[...new Set([...(championshipProgress.unlockedShips || []), ...readCampaignShipUnlocks(nickname)])],
-      bonus_date:championshipProgress.bonusDate || null, updated_at:new Date().toISOString()
+    if (!nickname
+      || normalizeRankNickname(rankNickname()) !== normalizeRankNickname(nickname)
+      || normalizeRankNickname(championshipProgress.nickname) !== normalizeRankNickname(nickname)) return false;
+    const base = config.url.replace(/\/$/, '') + '/rest/v1/';
+    const dailyRow = {
+      nickname,
+      cv_coins:Math.max(0, Math.min(10000000, Math.floor(Number(window.CV_GAMES_WALLET?.getBalance?.(nickname) ?? championshipProgress.cvCoins) || 0))),
+      daily_mission_date:championshipProgress.missionDate,
+      daily_mission_kills:Math.max(0, Math.min(10, Math.floor(Number(championshipProgress.kills) || 0))),
+      daily_mission_waves:Math.max(0, Math.min(3, Math.floor(Number(championshipProgress.waves) || 0))),
+      daily_mission_score:Math.max(0, Math.min(5000, Math.floor(Number(championshipProgress.score) || 0))),
+      daily_mission_claimed:[...new Set((championshipProgress.claimed || []).filter((id) => championshipMissions.some((mission) => mission.id === id)))],
+      daily_login_date:/^\d{4}-\d{2}-\d{2}$/.test(championshipProgress.dailyLoginDate || '') ? championshipProgress.dailyLoginDate : null,
+      updated_at:new Date().toISOString()
     };
+    let headers;
     try {
-      const headers = await championshipHeaders(config, nickname);
-      const response = await fetch(base + '?on_conflict=nickname', { method:'POST', headers:Object.assign({}, headers, { 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal' }), body:JSON.stringify(row), keepalive:true });
-      if (!response.ok && championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; sincronização das missões indisponível.';
-    } catch { if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho; sem conexão com o campeonato.'; }
+      headers = await championshipHeaders(config, nickname);
+      const settingsResponse = await fetch(base + 'starfall_settings?on_conflict=nickname', {
+        method:'POST', headers:Object.assign({}, headers, { 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal' }),
+        body:JSON.stringify(dailyRow), keepalive:true
+      });
+      if (!settingsResponse.ok) throw new Error('settings ' + settingsResponse.status);
+    } catch (error) {
+      if (championshipUi.sync) championshipUi.sync.textContent = 'Não foi possível sincronizar. Atualize a estrutura do banco e tente novamente.';
+      return false;
+    }
+    // A tabela do campeonato continua limitada às datas do evento. O progresso
+    // diário comum é salvo sempre em starfall_settings, por perfil.
+    if (championshipIsOpenNow()) {
+      const championshipRow = {
+        nickname, mission_date:championshipProgress.missionDate, kills:championshipProgress.kills,
+        waves:championshipProgress.waves, score:championshipProgress.score, claimed:championshipProgress.claimed,
+        tickets:0, unlocked_ships:[...new Set([...(championshipProgress.unlockedShips || []), ...readCampaignShipUnlocks(nickname)])],
+        bonus_date:championshipProgress.bonusDate || null, updated_at:new Date().toISOString()
+      };
+      try {
+        const championshipResponse = await fetch(base + 'starfall_championship_progress?on_conflict=nickname', {
+          method:'POST', headers:Object.assign({}, headers, { 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates,return=minimal' }),
+          body:JSON.stringify(championshipRow), keepalive:true
+        });
+        if (!championshipResponse.ok && championshipUi.sync) championshipUi.sync.textContent = 'Missões diárias sincronizadas; placar do evento indisponível.';
+      } catch { /* O estado diário já foi salvo em starfall_settings. */ }
+    }
+    if (championshipUi.sync) championshipUi.sync.textContent = 'Missões diárias e resgates sincronizados.';
+    return true;
+  }
+  async function persistChampionshipProgressNow() {
+    if (championshipCloudSaveTimer) { clearTimeout(championshipCloudSaveTimer); championshipCloudSaveTimer = 0; }
+    return saveChampionshipProgressCloud();
   }
   async function loadChampionshipProgress() {
     const nickname = rankNickname() || 'jogador';
@@ -953,36 +990,58 @@
     const authorized = normalizeRankNickname(authorizedCandidate) === normalizeRankNickname(nickname) ? authorizedCandidate : '';
     championshipCloudReady = Boolean(config && authorized);
     if (config && authorized) {
-      const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress?select=nickname,mission_date,kills,waves,score,claimed,tickets,unlocked_ships,bonus_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
+      const settingsBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_settings?select=daily_mission_date,daily_mission_kills,daily_mission_waves,daily_mission_score,daily_mission_claimed,daily_login_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
       try {
-        const response = await fetch(base, { headers:supabaseHeaders(config) });
+        const response = await fetch(settingsBase, { headers:await championshipHeaders(config, authorized) });
         if (!isCurrentLoad()) return;
-        if (response.ok) {
-          const remote = (await response.json())[0];
-          if (!isCurrentLoad()) return;
-          if (remote) {
-            const localDate = championshipProgress.missionDate;
-            const remoteDate = String(remote.mission_date || '');
-            const sameDay = remoteDate === localDate;
-            championshipProgress = {
-              ...championshipProgress, nickname:authorized,
-              missionDate:localDate,
-              kills:sameDay ? Math.max(championshipProgress.kills, Number(remote.kills) || 0) : championshipProgress.kills,
-              waves:sameDay ? Math.max(championshipProgress.waves, Number(remote.waves) || 0) : championshipProgress.waves,
-              score:sameDay ? Math.max(championshipProgress.score, Number(remote.score) || 0) : championshipProgress.score,
-              claimed:sameDay ? [...new Set([...championshipProgress.claimed, ...(Array.isArray(remote.claimed) ? remote.claimed : [])])] : championshipProgress.claimed,
-              unlockedShips:isTestProfile(authorized) ? [] : [...new Set([...championshipProgress.unlockedShips, ...(Array.isArray(remote.unlocked_ships) ? remote.unlocked_ships : [])])],
-              bonusDate:sameDay ? String(remote.bonus_date || championshipProgress.bonusDate) : championshipProgress.bonusDate
-            };
-            saveCampaignShipUnlocks(championshipProgress.unlockedShips, authorized);
+        if (!response.ok) throw new Error('settings ' + response.status);
+        const remote = (await response.json())[0];
+        if (remote) {
+          if (String(remote.daily_mission_date || '') === championshipProgress.missionDate) {
+            championshipProgress.kills = Math.max(championshipProgress.kills, Number(remote.daily_mission_kills) || 0);
+            championshipProgress.waves = Math.max(championshipProgress.waves, Number(remote.daily_mission_waves) || 0);
+            championshipProgress.score = Math.max(championshipProgress.score, Number(remote.daily_mission_score) || 0);
+            championshipProgress.claimed = [...new Set([...championshipProgress.claimed, ...(Array.isArray(remote.daily_mission_claimed) ? remote.daily_mission_claimed : [])])];
           }
-          if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso das missões sincronizado.';
-        } else if (championshipUi.sync) championshipUi.sync.textContent = 'Usando o progresso das missões salvo neste aparelho.';
-      } catch { if (championshipUi.sync) championshipUi.sync.textContent = 'Sem conexão; usando o progresso salvo neste aparelho.'; }
-    } else if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso das missões salvo neste aparelho.';
+          if (typeof remote.daily_login_date === 'string') championshipProgress.dailyLoginDate = remote.daily_login_date;
+        }
+        if (championshipUi.sync) championshipUi.sync.textContent = 'Missões diárias sincronizadas.';
+      } catch {
+        if (championshipUi.sync) championshipUi.sync.textContent = 'Missões locais. Atualize a estrutura do banco para sincronizar entre dispositivos.';
+      }
+      if (!isCurrentLoad()) return;
+      if (championshipIsOpenNow()) {
+        const championshipBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_championship_progress?select=nickname,mission_date,kills,waves,score,claimed,tickets,unlocked_ships,bonus_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
+        try {
+          const response = await fetch(championshipBase, { headers:await championshipHeaders(config, authorized) });
+          if (!isCurrentLoad()) return;
+          if (response.ok) {
+            const remote = (await response.json())[0];
+            if (!isCurrentLoad()) return;
+            if (remote) {
+              const localDate = championshipProgress.missionDate;
+              const remoteDate = String(remote.mission_date || '');
+              const sameDay = remoteDate === localDate;
+              championshipProgress = {
+                ...championshipProgress, nickname:authorized,
+                missionDate:localDate,
+                kills:sameDay ? Math.max(championshipProgress.kills, Number(remote.kills) || 0) : championshipProgress.kills,
+                waves:sameDay ? Math.max(championshipProgress.waves, Number(remote.waves) || 0) : championshipProgress.waves,
+                score:sameDay ? Math.max(championshipProgress.score, Number(remote.score) || 0) : championshipProgress.score,
+                claimed:sameDay ? [...new Set([...championshipProgress.claimed, ...(Array.isArray(remote.claimed) ? remote.claimed : [])])] : championshipProgress.claimed,
+                unlockedShips:isTestProfile(authorized) ? [] : [...new Set([...championshipProgress.unlockedShips, ...(Array.isArray(remote.unlocked_ships) ? remote.unlocked_ships : [])])],
+                bonusDate:sameDay ? String(remote.bonus_date || championshipProgress.bonusDate) : championshipProgress.bonusDate
+              };
+              saveCampaignShipUnlocks(championshipProgress.unlockedShips, authorized);
+            }
+          }
+        } catch { /* O estado diário é sincronizado separadamente em starfall_settings. */ }
+      }
+    } else if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho para este perfil.';
     if (!isCurrentLoad()) return;
     resetChampionshipDailyProgress(championshipProgress);
     writeChampionshipProgressLocal();
+    if (authorized) void persistChampionshipProgressNow();
     renderSkinPicker(); updateEquippedShip(); updateHud();
     renderChampionshipMenu();
     await refreshChampionshipRanking();
@@ -1178,8 +1237,9 @@
           championshipProgress.claimed.push(mission.id);
           scheduleChampionshipCloudSave();
           const balanceSaved = await wallet?.persistBalance?.(nickname);
+          const progressSaved = await persistChampionshipProgressNow();
           renderChampionshipMenu();
-          toast(balanceSaved === false
+          toast(balanceSaved === false && progressSaved === false
             ? 'RECOMPENSA SALVA NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
             : 'MISSÃO DIÁRIA RESGATADA · +' + mission.reward + ' CV COINS');
         });
@@ -1234,8 +1294,9 @@
       championshipProgress.dailyLoginDate = today;
       scheduleChampionshipCloudSave();
       const balanceSaved = await wallet?.persistBalance?.(nickname);
+      const progressSaved = await persistChampionshipProgressNow();
       renderChampionshipMenu();
-      toast(balanceSaved === false
+      toast(balanceSaved === false && progressSaved === false
         ? 'CV COINS SALVOS NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
         : 'LOGIN DIÁRIO RESGATADO · +100 CV COINS');
     } finally {
@@ -1257,7 +1318,10 @@
     });
     if (championshipProgress[metric] !== before || newlyCompleted.length) {
       scheduleChampionshipCloudSave();
-      if (newlyCompleted.length) void window.CV_GAMES_WALLET?.persistBalance?.(championshipProgress.nickname || rankNickname());
+      if (newlyCompleted.length) {
+        void window.CV_GAMES_WALLET?.persistBalance?.(championshipProgress.nickname || rankNickname());
+        void persistChampionshipProgressNow();
+      }
       if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
     }
   }
@@ -10626,7 +10690,10 @@
   }
   function authorizedNickname(session) {
     const nickname = rankNickname();
-    const names = (window.CV_STARFALL_SUPABASE?.allowedNicknames || ['educvv']).map(normalizeRankNickname);
+    const names = [...new Set([
+      ...(window.CV_STARFALL_SUPABASE?.allowedNicknames || ['educvv']),
+      ...(window.CV_STARFALL_SUPABASE?.settingsNicknames || [])
+    ])].map(normalizeRankNickname);
     if (!nickname || !names.includes(nickname)) return '';
     if (nickname === 'educvv') return window.CV_GAMES_AUTH?.isOwner?.(session?.user) ? 'educvv' : '';
     if (nickname === 'poder') return window.CV_GAMES_AUTH?.isScoreAdmin?.(session?.user) ? 'poder' : '';
@@ -12254,7 +12321,11 @@
   });
   window.addEventListener('keyup', (event) => { state.keys.delete(event.code); if (event.code === 'KeyQ') finishVultureQPress('keyboard'); });
   window.addEventListener('blur', () => { finishVultureQPress('keyboard', null, false); finishVultureQPress('pointer', state.vultureQPressPointerId, false); state.keys.clear(); state.pointer.active = false; releaseAnalog(); if (state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') pauseGame(); });
-  window.addEventListener('pagehide', () => { if (state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') pauseGame(); else if (state.mode === 'paused') saveMissionCheckpoint(); });
+  window.addEventListener('pagehide', () => {
+    void persistChampionshipProgressNow();
+    if (state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') pauseGame();
+    else if (state.mode === 'paused') saveMissionCheckpoint();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') {
       pauseGame();
