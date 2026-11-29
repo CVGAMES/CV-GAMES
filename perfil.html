@@ -18,7 +18,7 @@
 </script>
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/site-dialog.css">
-  <link rel="stylesheet" href="css/profile.css?v=power-rank-reset-20261129">
+  <link rel="stylesheet" href="css/profile.css?v=starfall-saved-nick-roster-20261129">
   <script src="data/jogos.js" defer></script>
   <script src="js/stats.js" defer></script>
   <script src="js/achievements.js" defer></script>
@@ -27,8 +27,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="js/account-auth.js" defer></script>
   <script src="js/site-dialog.js" defer></script>
-  <script src="js/profile.js?v=power-rank-reset-20261129" defer></script>
-  <script src="js/cv-wallet.js?v=cv-wallet-confirmed-persistence-20261129" defer></script>
+  <script src="js/profile.js?v=authorized-profile-nicks-20261129" defer></script>
+  <script src="js/cv-wallet.js?v=cv-wallet-player-reset-20261129" defer></script>
   <link rel="stylesheet" href="css/christmas-theme.css?v=cv-site-static-20261128">
   <script src="js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
 </head>
@@ -104,6 +104,37 @@
 
         <p class="profile-privacy">🔒 Favoritos, histórico, estatísticas e conquistas continuam locais neste aparelho.</p>
 
+        <aside class="profile-authorized-nicks" data-authorized-nicks hidden aria-label="Nicks autorizados para acesso a jogos restritos">
+          <div class="profile-authorized-nicks-copy">
+            <p class="eyebrow">CV STARFALL · PERFIS COM DADOS SALVOS</p>
+            <h2>Nicks reconhecidos</h2>
+            <p>Os nicks abaixo sincronizam dados. O selo “PLACAR” indica que também podem registrar recordes.</p>
+          </div>
+          <div class="profile-authorized-nick-list" role="list" aria-label="Lista de nicks autorizados">
+            <span class="has-rank" data-authorized-nick="educvv" role="listitem">EDUCVV <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="poder" role="listitem">PODER <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="cypher" role="listitem">CYPHER <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="nys" role="listitem">NYS <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="kauan b" role="listitem">KAUAN B <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="eduardo f" role="listitem">EDUARDO F <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="luiz g" role="listitem">LUIZ G <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="yago k" role="listitem">YAGO K <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="johnata h" role="listitem">JOHNATA H <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="felype j" role="listitem">FELYPE J <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="joao p" role="listitem">JOAO P <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="natan r" role="listitem">NATAN R <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="ismail s" role="listitem">ISMAIL S <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="brendo t" role="listitem">BRENDO T <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="adryan v" role="listitem">ADRYAN V <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="storm" role="listitem">STORM <small>PLACAR</small></span>
+            <span class="has-rank" data-authorized-nick="hiago a" role="listitem">HIAGO A <small>PLACAR</small></span>
+            <span data-authorized-nick="educvv dev" role="listitem">EDUCVV DEV</span>
+            <span data-authorized-nick="educvv dev1" role="listitem">EDUCVV DEV1</span>
+            <span data-authorized-nick="adm" role="listitem">ADM</span>
+          </div>
+          <p class="profile-authorized-nicks-note">O apelido antigo <strong>geovanagamer099</strong> usa o mesmo perfil salvo de <strong>STORM</strong>.</p>
+        </aside>
+
         <section class="profile-section profile-power-rank" data-power-rank-admin hidden aria-labelledby="power-rank-title">
           <div class="profile-section-heading">
             <div>
@@ -115,6 +146,48 @@
           </div>
           <p class="profile-power-rank-status" data-power-rank-status role="status" aria-live="polite"></p>
           <ul class="profile-power-rank-list" data-power-rank-list aria-label="Pilotos com recorde no placar"></ul>
+          <div class="profile-player-reset" data-power-player-reset hidden>
+            <div class="profile-section-heading">
+              <div>
+                <p class="eyebrow">CV STARFALL · PROGRESSO DO JOGADOR</p>
+                <h2>Redefinir progresso individual</h2>
+                <p>Escolha um piloto e redefina apenas uma categoria por vez. A operação vale em todos os dispositivos após a sincronização.</p>
+              </div>
+            </div>
+            <label for="power-reset-player">Jogador</label>
+            <select id="power-reset-player" data-power-reset-player>
+              <option value="educvv">EDUCVV</option>
+              <option value="cypher">CYPHER</option>
+              <option value="nys">NYS</option>
+              <option value="kauan b">KAUAN B</option>
+              <option value="eduardo f">EDUARDO F</option>
+              <option value="luiz g">LUIZ G</option>
+              <option value="yago k">YAGO K</option>
+              <option value="johnata h">JOHNATA H</option>
+              <option value="felype j">FELYPE J</option>
+              <option value="joao p">JOAO P</option>
+              <option value="natan r">NATAN R</option>
+              <option value="ismail s">ISMAIL S</option>
+              <option value="brendo t">BRENDO T</option>
+              <option value="adryan v">ADRYAN V</option>
+              <option value="storm">STORM</option>
+              <option value="hiago a">HIAGO A</option>
+              <option value="educvv dev">EDUCVV DEV</option>
+              <option value="educvv dev1">EDUCVV DEV1</option>
+              <option value="adm">ADM</option>
+              <option value="poder">PODER</option>
+            </select>
+            <div class="profile-player-reset-actions">
+              <button class="profile-power-rank-reset" type="button" data-reset-player-category="coins">Zerar CV Coins</button>
+              <button class="profile-power-rank-reset" type="button" data-reset-player-category="achievements">Zerar conquistas Starfall</button>
+              <button class="profile-power-rank-reset" type="button" data-reset-player-category="ships">Zerar naves</button>
+            </div>
+            <div class="profile-player-reset-all">
+              <p>Para o reinício geral, redefina moedas, conquistas e naves de todos os perfis de uma vez. O placar permanece.</p>
+              <button class="profile-power-rank-reset" type="button" data-reset-all-player-progress>Zerar progresso de todos</button>
+            </div>
+            <p class="profile-power-rank-status" data-player-reset-status role="status" aria-live="polite"></p>
+          </div>
         </section>
 
       <dialog class="profile-editor-dialog" id="editor-perfil" data-profile-editor aria-labelledby="editor-title" aria-describedby="editor-description">

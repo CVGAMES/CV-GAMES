@@ -112,10 +112,12 @@
   async function refreshPowerRankAdmin() {
     const panel = document.querySelector('[data-power-rank-admin]');
     if (!panel) return;
+    const resetControls = document.querySelector('[data-power-player-reset]');
     const profile = profileStore?.getProfile?.() || { nickname:'Jogador' };
     const shouldShow = normalizedNickname(profile.nickname) === 'poder';
     panel.hidden = !shouldShow;
     powerRankAdminSessionActive = false;
+    if (resetControls) resetControls.hidden = true;
     if (!shouldShow) { clearPowerRankRows(); return; }
     const status = document.querySelector('[data-power-rank-status]');
     try {
@@ -127,7 +129,66 @@
       if (status) status.textContent = 'Esta ferramenta só fica disponível com a conta Poder autenticada.';
       return;
     }
+    if (resetControls) resetControls.hidden = false;
     await loadPowerRankRows();
+  }
+
+  async function resetPlayerProgress(category) {
+    if (!powerRankAdminSessionActive || powerRankAdminBusy || !accountAuth?.client) return;
+    const isBulkReset = category === 'all';
+    const select = document.querySelector('[data-power-reset-player]');
+    const nickname = isBulkReset ? '' : normalizedNickname(select?.value);
+    const labels = { coins:'CV Coins', achievements:'conquistas do Starfall', ships:'naves desbloqueadas', all:'CV Coins, conquistas Starfall e naves de todos os jogadores' };
+    const label = labels[category];
+    if (!label || (!isBulkReset && !nickname)) return;
+    const pilotName = isBulkReset ? 'TODOS OS JOGADORES' : displayRankNickname(nickname);
+    const confirmed = typeof window.CV_GAMES_DIALOG?.confirm === 'function'
+      ? await window.CV_GAMES_DIALOG.confirm({
+        title:isBulkReset ? 'Zerar o progresso de todos os jogadores?' : `Zerar ${label} de ${pilotName}?`,
+        message:isBulkReset
+          ? 'Esta ação zera CV Coins, conquistas Starfall e naves desbloqueadas de todos os perfis autorizados. O rank do placar permanece. A redefinição será aplicada nos dispositivos quando cada jogador abrir o Starfall.'
+          : category === 'ships'
+          ? `As naves desbloqueadas e o progresso de ondas usado para liberar naves de ${pilotName} serão redefinidos. O rank do placar não muda. A alteração será sincronizada com os dispositivos do jogador.`
+          : `Somente ${label} de ${pilotName} serão redefinidos. Essa mudança será sincronizada com os dispositivos do jogador e não pode ser desfeita.`,
+        confirmText:isBulkReset ? 'Zerar todos' : 'Zerar progresso', cancelText:'Cancelar', tone:'danger'
+      })
+      : window.confirm?.(isBulkReset
+        ? 'Zerar moedas, conquistas Starfall e naves de todos os jogadores? O rank do placar permanece.'
+        : `Zerar ${label} de ${pilotName}? Esta ação não pode ser desfeita.`) === true;
+    if (!confirmed) return;
+
+    powerRankAdminBusy = true;
+    const status = document.querySelector('[data-player-reset-status]');
+    if (status) status.textContent = `Redefinindo ${label} de ${pilotName}…`;
+    const buttons = document.querySelectorAll('[data-reset-player-category], [data-reset-all-player-progress]');
+    buttons.forEach((button) => { button.disabled = true; });
+    if (select) select.disabled = true;
+    let resultMessage = `Não foi possível redefinir ${label} de ${pilotName}.`;
+    try {
+      const session = await accountAuth.getPowerSession?.({ refreshIfClaimsChanged:true });
+      if (!session?.access_token || !accountAuth.isScoreAdmin?.(session.user)) throw new Error('Entre novamente na conta Poder para continuar.');
+      const { data, error } = isBulkReset
+        ? await accountAuth.client.rpc('starfall_admin_reset_all_players_progress', { p_category:'all' })
+        : await accountAuth.client.rpc('starfall_admin_reset_player_progress', { p_nickname:nickname, p_category:category });
+      if (error) throw error;
+      const currentNickname = normalizedNickname(profileStore?.getProfile?.()?.nickname);
+      if ((category === 'coins' && currentNickname === nickname) || isBulkReset) {
+        window.CV_GAMES_WALLET?.setBalance?.(0, isBulkReset ? currentNickname : nickname);
+      }
+      resultMessage = isBulkReset
+        ? `${Number(data?.players_reset) || 0} perfil(is) redefinido(s). Os dados serão limpos em cada dispositivo ao abrir o Starfall; o placar foi mantido.`
+        : data?.reset_at
+          ? `${label} de ${pilotName} zerados. A redefinição será aplicada quando ele abrir o Starfall.`
+          : `${label} de ${pilotName} redefinidos.`;
+    } catch (error) {
+      resultMessage = error?.message || resultMessage;
+    } finally {
+      powerRankAdminBusy = false;
+      if (select) select.disabled = false;
+      buttons.forEach((button) => { button.disabled = false; });
+      await refreshPowerRankAdmin();
+      if (status) status.textContent = resultMessage;
+    }
   }
 
   async function resetPilotRank(nickname) {
@@ -145,7 +206,7 @@
     const status = document.querySelector('[data-power-rank-status]');
     let finalStatusText = `Removendo o rank de ${pilotName}…`;
     if (status) status.textContent = finalStatusText;
-    document.querySelectorAll('.profile-power-rank-reset').forEach((button) => { button.disabled = true; });
+    document.querySelectorAll('.profile-power-rank-list .profile-power-rank-reset').forEach((button) => { button.disabled = true; });
     try {
       const session = await accountAuth.getPowerSession?.({ refreshIfClaimsChanged:true });
       if (!session?.access_token || !accountAuth.isScoreAdmin?.(session.user)) throw new Error('Entre novamente na conta Poder para continuar.');
@@ -268,8 +329,20 @@
     const profile = typeof profileStore?.getProfile === 'function'
       ? profileStore.getProfile()
       : { nickname: 'Jogador', avatar: '🎮' };
+    const currentNickname = normalizedNickname(profile.nickname);
     setText('[data-profile-name]', profile.nickname);
     setText('[data-profile-type]', isOwnerSession() ? 'Conta educvv' : isPowerSession() ? 'Conta Poder' : 'Perfil local');
+    const authorizedNicksPanel = document.querySelector('[data-authorized-nicks]');
+    const hasRestrictedGameAccess = ['educvv dev', 'educvv dev1'].includes(currentNickname);
+    if (authorizedNicksPanel) {
+      authorizedNicksPanel.hidden = !hasRestrictedGameAccess;
+      authorizedNicksPanel.querySelectorAll('[data-authorized-nick]').forEach((nick) => {
+        const isCurrent = normalizedNickname(nick.dataset.authorizedNick) === currentNickname;
+        nick.classList.toggle('is-current', isCurrent);
+        if (isCurrent) nick.setAttribute('aria-current', 'true');
+        else nick.removeAttribute('aria-current');
+      });
+    }
     const avatarEmoji = document.querySelector('[data-profile-avatar-emoji]');
     const ownerAvatar = document.querySelector('[data-profile-owner-avatar]');
     if (avatarEmoji) { avatarEmoji.textContent = profile.avatar; avatarEmoji.hidden = isOwnerSession(); }
@@ -426,6 +499,10 @@
     prepareMenu();
     refreshOwnerAccount();
     document.querySelector('[data-power-rank-refresh]')?.addEventListener('click', () => { void refreshPowerRankAdmin(); });
+    document.querySelectorAll('[data-reset-player-category]').forEach((button) => {
+      button.addEventListener('click', () => { void resetPlayerProgress(button.dataset.resetPlayerCategory); });
+    });
+    document.querySelector('[data-reset-all-player-progress]')?.addEventListener('click', () => { void resetPlayerProgress('all'); });
 
     document.querySelector('[data-edit-profile]')?.addEventListener('click', () => setEditorOpen(true));
     document.querySelectorAll('[data-cancel-profile]').forEach((button) => button.addEventListener('click', () => setEditorOpen(false)));

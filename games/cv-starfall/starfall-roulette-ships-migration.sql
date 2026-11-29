@@ -24,5 +24,5 @@ alter table public.starfall_championship_progress
   add constraint starfall_championship_progress_unlocked_ships_pool_check
   check (unlocked_ships <@ array[
     'aurora', 'training', 'aegis', 'chronos', 'tempest', 'flashblade',
-    'redshift', 'eclipse', 'saurion', 'megumi', 'flamestorm'
+    'redshift', 'eclipse', 'saurion', 'saurion-primal', 'megumi', 'flamestorm', 'vulture'
   ]::text[]);

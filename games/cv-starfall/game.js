@@ -15,20 +15,34 @@
   const secretShipUnlockMigrationKey = 'cv-games-cv-starfall-secret-ships-v1-migrated';
   const dailyBestPrefix = 'cv-games-cv-starfall-daily:';
   const championshipProgressPrefix = 'cv-games-cv-starfall-championship-v1:';
+  const playerResetSeenPrefix = 'cv-games-cv-starfall-admin-reset-seen-v1:';
   const championshipStartAt = Date.parse('2026-12-01T03:00:00.000Z');
   const championshipEndAt = Date.parse('2027-01-01T03:00:00.000Z');
   const championshipRewardShipIds = Object.freeze([
     'aurora', 'training', 'aegis', 'chronos', 'tempest', 'flashblade',
     'redshift', 'eclipse', 'saurion', 'megumi', 'flamestorm'
   ]);
-  const storeRouletteShipIds = Object.freeze(['aegis', 'chronos', 'tempest', 'flashblade']);
+  const storeRouletteShipIds = Object.freeze([
+    'aegis', 'chronos', 'tempest', 'flashblade',
+    'redshift', 'eclipse', 'saurion', 'saurion-primal', 'megumi', 'flamestorm', 'vulture'
+  ]);
+  const legacySpecialStoreShipIds = Object.freeze(['redshift', 'eclipse', 'saurion', 'saurion-primal', 'megumi', 'flamestorm', 'vulture']);
+  const persistedStoreUnlockShipIds = Object.freeze([...storeRouletteShipIds, ...legacySpecialStoreShipIds]);
+  const campaignShipUnlockIds = Object.freeze([...new Set([...championshipRewardShipIds, ...legacySpecialStoreShipIds])]);
   const storeShipMeta = Object.freeze({
     aegis:{model:'CV–07',rarity:'LENDÁRIA',className:'legendary',accent:'#ffc735'},
     chronos:{model:'CV–12',rarity:'ÉPICA',className:'epic',accent:'#d456ff'},
     tempest:{model:'CV–15',rarity:'ÉPICA',className:'epic',accent:'#9b62ff'},
-    flashblade:{model:'CV–18',rarity:'RARA',className:'rare',accent:'#53f2ff'}
+    flashblade:{model:'CV–18',rarity:'RARA',className:'rare',accent:'#53f2ff'},
+    redshift:{model:'CV–19',rarity:'LENDÁRIA',className:'legendary',accent:'#d83a2e'},
+    eclipse:{model:'CV–20',rarity:'LENDÁRIA',className:'legendary',accent:'#a879ff'},
+    saurion:{model:'CV–21',rarity:'ÉPICA',className:'epic',accent:'#f28a28'},
+    'saurion-primal':{model:'CV–22',rarity:'ÉPICA',className:'epic',accent:'#55df35'},
+    megumi:{model:'CV–23',rarity:'LENDÁRIA',className:'legendary',accent:'#a99acb'},
+    flamestorm:{model:'CV–24',rarity:'LENDÁRIA',className:'legendary',accent:'#ff302e'},
+    vulture:{model:'CV–25',rarity:'ÉPICA',className:'epic',accent:'#ff7133'}
   });
-  const inGameShipVisualScales = Object.freeze({ aegis:1.25, chronos:1.25, tempest:1.25, flashblade:1.25, redshift:1.25, saurion:1.25, flamestorm:1.06 });
+  const inGameShipVisualScales = Object.freeze({ aegis:1.25, chronos:1.25, tempest:1.25, flashblade:1.25, redshift:1.25, saurion:1.15, flamestorm:.98 });
   const achievementStoragePrefix = 'cv-games-cv-starfall-achievements:';
   const nicknameSettingsPrefix = 'cv-games-cv-starfall-settings-v1:';
   const missionCheckpointPrefix = 'cv-games-cv-starfall-checkpoint-v1:';
@@ -46,12 +60,12 @@
   auroraShipSprite.src = new URL('aurora-ship.png', document.baseURI).href;
   const showcaseShipSpriteFiles = Object.freeze({
     saurion:'tigrum-ship.png', chronos:'chronos-ship.png', aegis:'aegis-ship.png',
-    tempest:'tempest-ship.png', flashblade:'flashblade-ship.png', redshift:'bastiao-rubro-ship.png'
+    tempest:'tempest-ship.png', flashblade:'flashblade-ship.png', redshift:'bastiao-rubro-ship.png',
+    eclipse:'eclipse-ship.png', 'saurion-primal':'saurion-frame-1.png', megumi:'umbra-ship.png',
+    flamestorm:'flamestorm-icon.png', vulture:'vulture-hangar-selection.png'
   });
   const rankShipSpriteFiles = Object.freeze({
-    aurora:'aurora-ship.png', training:'ferrum-ship.png', ...showcaseShipSpriteFiles,
-    eclipse:'eclipse-ship.png', 'saurion-primal':'saurion-frame-1.png',
-    megumi:'umbra-ship.png', flamestorm:'flamestorm-icon.png', vulture:'vulture-ship.png'
+    aurora:'aurora-ship.png', training:'ferrum-ship.png', ...showcaseShipSpriteFiles, vulture:'vulture-ship.png'
   });
   const showcaseShipSprites = Object.fromEntries(Object.entries(showcaseShipSpriteFiles).map(([id, file]) => {
     const image = new Image();
@@ -178,13 +192,13 @@
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'cypher'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'nys'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
-    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'adm', 'yago k'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
+    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'adm'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
     { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 40, cooldownQ: 40, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['educvv dev1', 'educvv dev', 'yago k'], description: 'Nave especial verde. E e Q invocam dinossauros diferentes do arsenal; cada habilidade tem sua própria recarga de 40 segundos e as duas criaturas podem ficar em campo ao mesmo tempo.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, ownerOnly: true, description: 'Nave secreta da conta educvv. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 14, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'felype j'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
     { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['storm', 'educvv dev', 'educvv dev1'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
-    { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
+    { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['johnata h', 'educvv dev'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
   ];
   const secondaryAbilityNames = Object.freeze({ training:'Investida Ferrum', aurora:'Elo Estelar', aegis:'Órbitas Sentinelas', chronos:'Ecos do Futuro', tempest:'Maré Reversa', flashblade:'Rastro de Ruptura', redshift:'Perímetro de Cerco', eclipse:'Paradoxo Absoluto', saurion:'Investida do Tigre', 'saurion-primal':'Arsenal Jurássico', prisma:'Dobra de Horizonte', mahoraga:'Espada da Exterminação', megumi:'Ritual do Guardião', flamestorm:'Vórtice Carmesim', vulture:'Míssil gravitacional / Absorção' });
   const megumiTechniques = Object.freeze({
@@ -333,13 +347,13 @@
     const savedPrismChoice = localStorage.getItem(prismAbilityChoiceKey);
     if (savedPrismChoice) {
       let parsed; try { parsed = JSON.parse(savedPrismChoice); } catch { parsed = savedPrismChoice; }
-      const valid = (choice) => { const [shipId,key] = String(choice || '').split(':'); return skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && (!skin.profileRestricted || hasSecretShipAccess(skin))) && ['e','q'].includes(key); };
+      const valid = (choice) => { const [shipId,key] = String(choice || '').split(':'); return skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && skinUnlocked(skin)) && ['e','q'].includes(key); };
       if (parsed && typeof parsed === 'object') {
         if (valid(parsed.e)) state.prismAbilityChoices.e = parsed.e;
         if (valid(parsed.q)) state.prismAbilityChoices.q = parsed.q;
       } else {
         const [shipId,key] = String(parsed || savedPrismChoice).split(':');
-        if (skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && (!skin.profileRestricted || hasSecretShipAccess(skin))) && ['e','q'].includes(key)) state.prismAbilityChoices[key] = shipId + ':' + key;
+        if (skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && skinUnlocked(skin)) && ['e','q'].includes(key)) state.prismAbilityChoices[key] = shipId + ':' + key;
       }
     }
   } catch { /* A escolha padrão continua disponível. */ }
@@ -699,6 +713,7 @@
     } catch { return new Set(); }
   }
   function hasSecretShipAccess(skin) {
+    if (skin.id === 'saurion' && profileNickname() === 'yago k') return false;
     if (skin.id === 'prisma') return prismaAccountAuthorized && profileNickname() === 'educvv';
     if (skin.profileRestricted) return Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(profileNickname());
     return Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(profileNickname())
@@ -789,9 +804,17 @@
   function readChampionshipProgress(nickname = rankNickname()) {
     const fallback = emptyChampionshipProgress(nickname);
     try {
+      const normalizedNickname = normalizeRankNickname(nickname);
+      const coinResetMarker = window.CV_GAMES_WALLET?.getResetMarker?.(nickname) || '';
+      const coinResetKey = playerResetSeenPrefix + 'coins:' + encodeURIComponent(normalizedNickname);
+      let coinResetApplied = false;
+      if (coinResetMarker) {
+        coinResetApplied = localStorage.getItem(coinResetKey) !== coinResetMarker;
+        if (coinResetApplied) localStorage.setItem(coinResetKey, coinResetMarker);
+      }
       const saved = JSON.parse(localStorage.getItem(championshipProgressKey(nickname)) || 'null');
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return fallback;
-      const savedCoins = Object.prototype.hasOwnProperty.call(saved, 'cvCoins')
+      const savedCoins = coinResetApplied ? 0 : Object.prototype.hasOwnProperty.call(saved, 'cvCoins')
         ? Number(saved.cvCoins)
         : Number(saved.tickets || 0) * 50;
       const walletCoins = window.CV_GAMES_WALLET?.getBalance?.(nickname) || 0;
@@ -803,7 +826,7 @@
         cvCoins:Math.max(0, Math.min(10000000, Math.floor(Math.max(Number(savedCoins) || 0, Number(walletCoins) || 0)))),
         claimed:Array.isArray(saved.claimed) ? saved.claimed.filter((id) => championshipMissions.some((mission) => mission.id === id)) : [],
         dailyLoginDate:typeof saved.dailyLoginDate === 'string' ? saved.dailyLoginDate : '',
-        unlockedShips:isTestProfile(nickname) ? [] : Array.isArray(saved.unlockedShips) ? saved.unlockedShips.filter((id) => championshipRewardShipIds.includes(id)) : []
+        unlockedShips:isTestProfile(nickname) ? [] : Array.isArray(saved.unlockedShips) ? saved.unlockedShips.filter((id) => campaignShipUnlockIds.includes(id)) : []
       };
     } catch { return fallback; }
   }
@@ -813,12 +836,12 @@
       try { localStorage.removeItem(campaignShipUnlockKey(nickname)); } catch { /* Os desbloqueios de teste só existem nesta sessão. */ }
       return new Set(testProfileSessionShipUnlocks);
     }
-    try { const ids = JSON.parse(localStorage.getItem(campaignShipUnlockKey(nickname)) || '[]'); return new Set(Array.isArray(ids) ? ids.filter((id) => championshipRewardShipIds.includes(id)) : []); }
+    try { const ids = JSON.parse(localStorage.getItem(campaignShipUnlockKey(nickname)) || '[]'); return new Set(Array.isArray(ids) ? ids.filter((id) => campaignShipUnlockIds.includes(id)) : []); }
     catch { return new Set(); }
   }
   function isCampaignShipUnlocked(shipId, nickname = rankNickname()) { return readCampaignShipUnlocks(nickname).has(shipId); }
   function saveCampaignShipUnlocks(ids, nickname = rankNickname()) {
-    const safeIds = [...new Set(ids)].filter((id) => championshipRewardShipIds.includes(id));
+    const safeIds = [...new Set(ids)].filter((id) => campaignShipUnlockIds.includes(id));
     if (isTestProfile(nickname)) { testProfileSessionShipUnlocks = new Set(safeIds); return true; }
     try { localStorage.setItem(campaignShipUnlockKey(nickname), JSON.stringify(safeIds)); return true; } catch { return false; }
   }
@@ -1575,7 +1598,7 @@
   }
   function isDeveloperProfile() { return ['educvv dev', 'educvv dev1'].includes(profileNickname()); }
   function isAllShipsProfile() { return profileNickname() === 'adm'; }
-  function abilityShipsTarget() { return skins.filter((skin) => !skin.noAbilities && !skin.hiddenFromHangar && (!skin.secret || isAllShipsProfile() || hasSecretShipAccess(skin))).length; }
+  function abilityShipsTarget() { return skins.filter((skin) => !skin.noAbilities && !skin.hiddenFromHangar && (!skin.secret || skinUnlocked(skin))).length; }
   function isAllUpgradesProfile() { return profileNickname() === 'educvv dev1'; }
   function hasDeveloperPerks() { return isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun && state.adminNoCooldown; }
   function shipCooldownSummary(skin) {
@@ -1599,6 +1622,8 @@
   }
   function skinUnlocked(skin) {
     if (skin.hiddenFromHangar) return false;
+    if (skin.id === 'saurion' && profileNickname() === 'yago k') return false;
+    if (legacySpecialStoreShipIds.includes(skin.id) && isCampaignShipUnlocked(skin.id, rankNickname() || 'jogador')) return true;
     if (isTestProfile() && championshipRewardShipIds.includes(skin.id)) return isCampaignShipUnlocked(skin.id);
     if (skin.profileRestricted) return hasSecretShipAccess(skin);
     if (isCampaignShipUnlocked(skin.id)) return true;
@@ -1618,7 +1643,7 @@
     if (!Array.isArray(value)) return [];
     return [...new Set(value.map(synchronizedShipId).filter((id) => {
       const skin = skins.find((item) => item.id === id);
-      return skin?.secret && !skin.ownerOnly && !skin.profileRestricted;
+      return skin?.secret && !skin.ownerOnly && !skin.profileRestricted && !legacySpecialStoreShipIds.includes(id);
     }))];
   }
   function readSkin(preferredId = '') {
@@ -1667,7 +1692,7 @@
   function setPrismChoice(choice, slot = state.prismAbilitySlot) {
     if (!['e','q'].includes(slot)) return;
     const [shipId, key] = String(choice || '').split(':');
-    if (!skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && (!skin.profileRestricted || skinUnlocked(skin))) || !['e','q'].includes(key)) return;
+    if (!skins.some((skin) => skin.id === shipId && !skin.noAbilities && !skin.hiddenFromHangar && skinUnlocked(skin)) || !['e','q'].includes(key)) return;
     state.prismAbilityChoices[slot] = choice;
     try { localStorage.setItem(prismAbilityChoiceKey, JSON.stringify(state.prismAbilityChoices)); } catch { /* As escolhas ficam nesta sessão. */ }
   }
@@ -1727,7 +1752,7 @@
       const session = await window.CV_GAMES_AUTH.getOwnerSession();
       if (profileNickname() !== nicknameAtQueue || !session?.user?.id) return;
       accountUnlockedShipIds = new Set([...accountUnlockedShipIds, ...unlockedShipsAtWave(Math.max(readBestWave(), state.bestCompletedWave))]);
-      if (hasSecretShipAccess(skins.find((skin) => skin.id === 'flamestorm'))) accountUnlockedShipIds.add('flamestorm');
+      if (isCampaignShipUnlocked('flamestorm', nicknameAtQueue)) accountUnlockedShipIds.add('flamestorm');
       const unlockedCodes = [...accountUnlockedShipIds].filter((id) => {
         const ship = skins.find((skin) => skin.id === id);
         return ship && !ship.hiddenFromHangar && !ship.ownerOnly;
@@ -1770,23 +1795,30 @@
       if (!isCurrentLoad()) return;
       const cloudIds = new Set((data?.unlocked_ships || []).map((code) => shipIdByCode[Number(code)]).filter((id) => {
         const ship = skins.find((skin) => skin.id === id);
-        return ship && !ship.hiddenFromHangar && (!ship.ownerOnly || hasSecretShipAccess(ship)) && (!ship.profileRestricted || hasSecretShipAccess(ship));
+        return ship && !ship.hiddenFromHangar
+          && (legacySpecialStoreShipIds.includes(ship.id) ? isCampaignShipUnlocked(ship.id, nickname)
+            : (!ship.ownerOnly || hasSecretShipAccess(ship)) && (!ship.profileRestricted || hasSecretShipAccess(ship)));
       }));
       const bestWave = Math.max(readBestWave(), state.bestCompletedWave, Number(data?.best_completed_wave) || 0);
       saveNicknameCompletedWave('educvv', Number(data?.best_completed_wave) || 0);
       state.bestCompletedWave = bestWave;
       accountShipProgressLoaded = true;
       accountUnlockedShipIds = new Set([...cloudIds, ...unlockedShipsAtWave(bestWave)]);
-      if (hasSecretShipAccess(skins.find((skin) => skin.id === 'flamestorm'))) accountUnlockedShipIds.add('flamestorm');
+      if (isCampaignShipUnlocked('flamestorm', nickname)) accountUnlockedShipIds.add('flamestorm');
       const rawCloudSelected = data ? shipIdByCode[Number(data.selected_ship)] : '';
       const cloudSelected = rawCloudSelected === 'mahoraga' ? 'megumi' : rawCloudSelected;
       const localSelected = state.selectedSkin;
+      const canSelectAccountShip = (shipId) => {
+        const ship = skins.find((skin) => skin.id === shipId);
+        return Boolean(ship && skinUnlocked(ship) && (accountUnlockedShipIds.has(shipId)
+          || shipId === 'prisma' && hasSecretShipAccess(ship)));
+      };
       const localSelectionChangedDuringLoad = shipSelectionRevision !== selectionRevisionAtLoad
-        && (accountUnlockedShipIds.has(localSelected) || localSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')));
+        && canSelectAccountShip(localSelected);
       state.selectedSkin = localSelectionChangedDuringLoad ? localSelected
-        : cloudSelected && (accountUnlockedShipIds.has(cloudSelected) || cloudSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')))
+        : cloudSelected && canSelectAccountShip(cloudSelected)
         ? cloudSelected
-        : accountUnlockedShipIds.has(localSelected) || localSelected === 'prisma' && hasSecretShipAccess(skins.find((skin) => skin.id === 'prisma')) ? localSelected : 'aurora';
+        : canSelectAccountShip(localSelected) ? localSelected : 'aurora';
       try { localStorage.setItem('cv-games-cv-starfall-skin', state.selectedSkin); } catch { /* A escolha vale nesta sessão. */ }
       renderSkinPicker(); updateEquippedShip(); updateHud();
       await persistAccountShipProgress();
@@ -1857,7 +1889,7 @@
       const icon = ui.equippedShip.querySelector('.starfall-equipped-icon');
       if (icon) {
         const showcaseIcon = document.createElement('span');
-        showcaseIcon.className = 'starfall-equipped-icon starfall-showcase-equipped-icon';
+        showcaseIcon.className = 'starfall-equipped-icon starfall-showcase-equipped-icon starfall-showcase-equipped-' + skin.id;
         showcaseIcon.setAttribute('aria-hidden', 'true');
         const image = document.createElement('img');
         image.className = 'starfall-showcase-ship-image'; image.src = showcaseFile; image.alt = '';
@@ -1911,7 +1943,7 @@
       eclipseSkipVideo: typeof saved?.eclipseSkipVideo === 'boolean' ? saved.eclipseSkipVideo : defaultNicknameSettings.eclipseSkipVideo,
       selectedShip: synchronizedShipId(saved?.selectedShip),
       unlockedSecretShips: synchronizedSpecialShipIds(saved?.unlockedSecretShips),
-      unlockedStoreShips: !isTestProfile(nickname) && Array.isArray(saved?.unlockedStoreShips) ? [...new Set(saved.unlockedStoreShips.filter((id) => storeRouletteShipIds.includes(id)))] : [],
+      unlockedStoreShips: !isTestProfile(nickname) && Array.isArray(saved?.unlockedStoreShips) ? [...new Set(saved.unlockedStoreShips.filter((id) => persistedStoreUnlockShipIds.includes(id)))] : [],
       damageCounterPosition: normalizeDamageCounterPosition(saved?.damageCounterPosition),
       controlMode: validControlMode(saved?.controlMode) ? saved.controlMode : defaultControlMode(),
       performanceMode: ['normal','light'].includes(saved?.performanceMode) ? saved.performanceMode : 'normal',
@@ -1944,7 +1976,7 @@
         eclipseSkipVideo: state.eclipseSkipVideoEnabled,
         selectedShip: synchronizedShipId(state.selectedSkin),
         unlockedSecretShips: synchronizedSpecialShipIds([...secretShipUnlocks]),
-        unlockedStoreShips: isTestProfile(nickname) ? [] : [...readCampaignShipUnlocks(nickname)].filter((id) => storeRouletteShipIds.includes(id)),
+        unlockedStoreShips: isTestProfile(nickname) ? [] : [...readCampaignShipUnlocks(nickname)].filter((id) => persistedStoreUnlockShipIds.includes(id)),
         damageCounterPosition: normalizeDamageCounterPosition(state.damageCounterPosition),
         controlMode: state.savedControlMode,
         performanceMode: state.performanceMode,
@@ -1965,7 +1997,7 @@
     const storeUnlocks = new Set(readCampaignShipUnlocks(nickname));
     if (!isTestProfile(nickname)) {
       (Array.isArray(unlockedStoreShips) ? unlockedStoreShips : []).forEach((id) => {
-        if (storeRouletteShipIds.includes(id)) storeUnlocks.add(id);
+        if (persistedStoreUnlockShipIds.includes(id)) storeUnlocks.add(id);
       });
     }
     saveCampaignShipUnlocks(storeUnlocks, nickname);
@@ -1982,6 +2014,59 @@
   }
   function updateSettingsSyncStatus(message) {
     if (ui.settingsSyncStatus) ui.settingsSyncStatus.textContent = message;
+  }
+  function applyAdminProgressResetMarkers(nickname, remoteSettings) {
+    const normalized = normalizeRankNickname(nickname);
+    const markers = [
+      ['ships', remoteSettings?.ships_reset_at],
+      ['achievements', remoteSettings?.achievements_reset_at]
+    ];
+    markers.forEach(([category, markerValue]) => {
+      const marker = String(markerValue || '');
+      if (!marker) return;
+      const key = playerResetSeenPrefix + category + ':' + encodeURIComponent(normalized);
+      let alreadyApplied = false;
+      try { alreadyApplied = localStorage.getItem(key) === marker; } catch { alreadyApplied = false; }
+      if (alreadyApplied) return;
+      try { localStorage.setItem(key, marker); } catch { /* O marcador também será conferido na próxima entrada. */ }
+
+      if (category === 'ships') {
+        try {
+          localStorage.removeItem(campaignShipUnlockKey(nickname));
+          localStorage.removeItem(secretShipUnlockStorageKey(nickname));
+          const savedSettings = readNicknameSettings(nickname);
+          localStorage.setItem(nicknameSettingsStorageKey(nickname), JSON.stringify({
+            ...savedSettings, selectedShip:'aurora', unlockedSecretShips:[], unlockedStoreShips:[]
+          }));
+          localStorage.setItem(campaignShipUnlockKey(nickname), '[]');
+          localStorage.removeItem(profileProgressStorageKey(bestWaveKey, nickname));
+          localStorage.setItem(completedWaveKey(nickname), '0');
+          if (normalized === 'educvv') localStorage.removeItem(bestWaveKey);
+          if (profileNickname() === normalized) localStorage.setItem('cv-games-cv-starfall-skin', 'aurora');
+        } catch { /* As naves do banco continuam sendo a fonte ao carregar o perfil. */ }
+        if (profileNickname() === normalized) {
+          secretShipUnlocks = new Set();
+          saveSecretShipUnlocks(nickname);
+          saveCampaignShipUnlocks([], nickname);
+          championshipProgress.unlockedShips = [];
+          state.bestCompletedWave = 0;
+          saveBestWave();
+          state.selectedSkin = 'aurora';
+          if (normalized === 'educvv') {
+            accountUnlockedShipIds = new Set(['aurora']);
+            accountShipProgressLoaded = true;
+          }
+          writeChampionshipProgressLocal();
+        }
+      } else if (category === 'achievements') {
+        try { localStorage.removeItem(achievementStoragePrefix + encodeURIComponent(normalized)); } catch { /* A redefinição continua marcada no perfil remoto. */ }
+        if (profileNickname() === normalized) {
+          state.achievementProgress = emptyAchievementProgress();
+          saveAchievementProgress();
+          renderAchievements();
+        }
+      }
+    });
   }
   function isMissingShipSettingsColumns(error) {
     return Boolean(error && (error.code === '42703' || error.code === 'PGRST204'
@@ -2005,7 +2090,7 @@
     const selectedShip = synchronizedShipId(state.selectedSkin);
     if (selectedShip) payload.selected_ship = selectedShip;
     payload.unlocked_special_ships = synchronizedSpecialShipIds([...secretShipUnlocks]);
-    payload.unlocked_store_ships = isTestProfile(normalizedNickname) ? [] : [...readCampaignShipUnlocks(normalizedNickname)].filter((id) => storeRouletteShipIds.includes(id));
+    payload.unlocked_store_ships = isTestProfile(normalizedNickname) ? [] : [...readCampaignShipUnlocks(normalizedNickname)].filter((id) => persistedStoreUnlockShipIds.includes(id));
     writeNicknameSettingsLocally(nickname);
     if (!settingsNicknameIsAllowed(normalizedNickname) || !window.CV_GAMES_AUTH?.client) {
       updateSettingsSyncStatus('Preferências salvas neste aparelho.');
@@ -2062,11 +2147,16 @@
       if (normalizedNickname === 'educvv' && !(await window.CV_GAMES_AUTH.getOwnerSession())?.user?.id) return;
       if (normalizedNickname === 'poder' && !(await window.CV_GAMES_AUTH.getPowerSession())?.user?.id) return;
       let { data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships')
+        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships,ships_reset_at,achievements_reset_at')
         .eq('nickname', normalizedNickname).maybeSingle();
+      if (error && /ships_reset_at|achievements_reset_at/i.test(String(error.message || error.details || ''))) {
+        ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships')
+          .eq('nickname', normalizedNickname).maybeSingle());
+      }
       if (error && isMissingStoreShipUnlocksColumn(error)) {
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,ships_reset_at,achievements_reset_at')
           .eq('nickname', normalizedNickname).maybeSingle());
       }
       if (error && isMissingShipSettingsColumns(error)) {
@@ -2077,6 +2167,7 @@
       if (error) throw error;
       if (profileNickname() !== normalizedNickname || settingsMutationRevision !== revision) return;
       if (!data) { saveNicknameSettings(); return; }
+      applyAdminProgressResetMarkers(nickname, data);
       applyNicknameShipSettings(nickname, data.selected_ship, data.unlocked_special_ships, data.unlocked_store_ships);
       state.damageCounterEnabled = Boolean(data.damage_counter_enabled);
       state.eclipseSkipVideoEnabled = Boolean(data.eclipse_skip_video);
@@ -2814,7 +2905,7 @@
   let shipPreviewId = '';
   let shipPreviewDirection = 'next';
   function getHangarShips() {
-    return [...skins].filter((skin) => !skin.hiddenFromHangar && (!skin.profileRestricted || skinUnlocked(skin)))
+    return [...skins].filter((skin) => !skin.hiddenFromHangar)
       .sort((a, b) => Number(Boolean(a.ownerOnly)) - Number(Boolean(b.ownerOnly)));
   }
   function shipRarity(skin) {
@@ -2842,7 +2933,13 @@
     if (source) {
       const image = document.createElement('img');
       image.src = source; image.alt = ''; image.draggable = false; image.decoding = 'async';
-      if (showcaseShipSpriteFiles[skin.id]) image.classList.add('starfall-showcase-ship-image');
+      if (showcaseShipSpriteFiles[skin.id]) {
+        image.classList.add('starfall-showcase-ship-image');
+        if (skin.id === 'saurion-primal' || skin.id === 'eclipse') {
+          image.classList.add('starfall-showcase-selection-' + skin.id);
+        }
+        if (skin.id === 'megumi') image.classList.add('starfall-showcase-selection-megumi');
+      }
       if (skin.id === 'aegis') image.classList.add('starfall-aegis-selection-image');
       if (skin.id === 'saurion') image.classList.add('starfall-saurion-selection-image');
       if (skin.id === 'flamestorm') image.classList.add('starfall-flamestorm-selection-image');
@@ -3017,15 +3114,6 @@
       equip.textContent = 'BLOQUEADA'; equip.classList.add('is-blocked'); equip.disabled = true;
     }
     actions.append(equip);
-    if (skin.secret && !skin.profileRestricted && !unlocked && skin.id !== 'prisma') {
-      const unlock = document.createElement('button'); unlock.type = 'button'; unlock.className = 'ss-btn ss-unlock';
-      unlock.textContent = 'DESBLOQUEAR'; unlock.setAttribute('aria-label', 'Desbloquear nave especial ' + skin.name + ' para este perfil');
-      unlock.addEventListener('click', () => {
-        grantSecretShipUnlock(skin.id);
-        if (ui.status) ui.status.textContent = skin.name + ' desbloqueada e salva no perfil.';
-      });
-      actions.append(unlock);
-    }
     const details = document.createElement('button'); details.type = 'button'; details.className = 'ss-btn ss-details';
     details.textContent = 'VER DETALHES'; details.disabled = concealed;
     details.setAttribute('aria-label', concealed ? 'Detalhes da nave secreta indisponíveis' : 'Ver habilidades, melhorias e detalhes da nave ' + skin.name);
@@ -3036,7 +3124,7 @@
     hint.textContent = concealed ? 'Acesso disponível apenas para o perfil autorizado.'
       : unlocked ? skin.id === state.selectedSkin ? 'Sua nave está pronta para a próxima missão.'
       : 'Esta prévia não altera a nave equipada até você selecionar “Equipar nave”.'
-      : skin.secret ? 'Nave especial: use o botão de desbloqueio para adicionar ao hangar.'
+      : skin.secret ? 'Nave especial: desbloqueie pela roleta para adicionar ao hangar.'
       : 'Desbloqueia ao alcançar a onda ' + skin.unlockWave + '.';
     center.append(titleRow, stage, dots, actions, hint);
     ui.skinPicker.append(center); renderShipStats(ui.skinPicker, skin);
@@ -5128,7 +5216,7 @@
     if (state.mode !== 'playing') return false;
     const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
     const selectedShip = skins.find((skin) => skin.id === shipId);
-    if (!selectedShip || selectedShip.profileRestricted && !hasSecretShipAccess(selectedShip)) return false;
+    if (!selectedShip || !skinUnlocked(selectedShip)) return false;
     const returning = shipId === 'prisma' && key === 'q' && state.prismHorizonAnchor?.life > 0;
     if (returning) return true;
     if (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0) return false;
@@ -5160,7 +5248,7 @@
       : 'Escolha o poder do espaço ' + slot.toUpperCase() + '. Depois configure o outro espaço, se quiser.';
     document.querySelectorAll('[data-prism-slot]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.prismSlot === slot)));
     skins.forEach((skin) => {
-      if (skin.noAbilities || skin.hiddenFromHangar || skin.profileRestricted && !hasSecretShipAccess(skin)) return;
+      if (skin.noAbilities || skin.hiddenFromHangar || skin.secret && !skinUnlocked(skin)) return;
       const group = document.createElement('section');
       group.className = 'starfall-prism-ship-group' + (skin.id === 'prisma' ? ' is-native' : '');
       const heading = document.createElement('h3'); heading.textContent = skin.id === 'prisma' ? 'PRISMA REAL · PODERES PRÓPRIOS' : skin.name;
@@ -7661,7 +7749,7 @@
             state.effects.push({ type: 'hunter-explosion', x: enemy.x, y: enemy.y, radius: blastRadius, isBossExplosion: purpleBoss, life: .26, total: .26 });
             burst(enemy.x, enemy.y, purpleBoss ? '#c07cff' : '#ff583b', purpleBoss ? 52 : 24, purpleBoss ? 330 : 170);
             burst(enemy.x, enemy.y, purpleBoss ? '#f5d6ff' : '#ffd080', purpleBoss ? 26 : 12, purpleBoss ? 230 : 125);
-            if (hunterDistance <= blastRadius + state.player.radius) damagePlayer(purpleBoss ? 3 : 1, mahoragaAttackType(enemy, 'impact'));
+            if (hunterDistance <= blastRadius + state.player.radius) damagePlayer(purpleBoss ? 3 : 2, mahoragaAttackType(enemy, 'impact'));
             enemy.hunterExplosionCooldown = purpleBoss ? 5.2 : 3.6;
             enemy.hunterFuse = null; enemy.hunterFuseTotal = null;
             if (purpleHunter) { damageEnemy(enemy, enemy.hp, true, 'self'); continue; }
@@ -8286,7 +8374,7 @@
       const now = performance.now();
       const evolved = state.vultureEvolutionTime > 0 && vultureEvolutionSprite.complete && vultureEvolutionSprite.naturalWidth;
       const sprite = evolved ? vultureEvolutionSprite : vultureShipSprite;
-      const spriteHeight = size * (evolved ? 5.1 : 9.1);
+      const spriteHeight = size * (evolved ? 5.1 : 6.2);
       const spriteWidth = spriteHeight * (sprite.naturalWidth || 1) / (sprite.naturalHeight || 1);
       drawShipThrusterTrails(size * (evolved ? 1.18 : .98), now, '#ff7133', '#ffd16c');
       if (sprite.complete && sprite.naturalWidth) {
@@ -8323,7 +8411,8 @@
       return;
     }
     const showcaseSprite = showcaseShipSprites[ship.id];
-    if (showcaseSprite?.complete && showcaseSprite.naturalWidth) {
+    const hasDedicatedCombatRenderer = ['saurion-primal', 'megumi', 'flamestorm'].includes(ship.id);
+    if (!hasDedicatedCombatRenderer && showcaseSprite?.complete && showcaseSprite.naturalWidth) {
       const spriteHeight = size * 4.4;
       const spriteWidth = spriteHeight * showcaseSprite.naturalWidth / showcaseSprite.naturalHeight;
       ctx.globalAlpha = alpha;
@@ -11895,13 +11984,14 @@
     renderStoreRoulette();
     renderStoreResults(winners, cost);
   }
-  $('[data-hub-open-store]')?.addEventListener('click', () => {
+  function openHubStore() {
     const panel = $('[data-hub-store-panel]');
     if (panel) panel.hidden = false;
     renderStoreRoulette();
     syncAudioVisibility();
     panel?.querySelector('[data-hub-close-panel]')?.focus();
-  });
+  }
+  $('[data-hub-open-store]')?.addEventListener('click', openHubStore);
   document.querySelectorAll('[data-store-spin]').forEach((button) => button.addEventListener('click', () => {
     void spinStoreRoulette(button.dataset.storeSpin);
   }));

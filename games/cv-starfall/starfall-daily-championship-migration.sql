@@ -18,7 +18,7 @@ create table if not exists public.starfall_championship_progress (
   tickets integer not null default 0 check (tickets >= 0),
   cv_coins integer not null default 0 check (cv_coins between 0 and 10000000),
   unlocked_ships text[] not null default '{}'
-    check (unlocked_ships <@ array['aurora', 'training', 'aegis', 'chronos', 'tempest', 'flashblade', 'redshift', 'eclipse', 'saurion', 'megumi', 'flamestorm']::text[]),
+    check (unlocked_ships <@ array['aurora', 'training', 'aegis', 'chronos', 'tempest', 'flashblade', 'redshift', 'eclipse', 'saurion', 'saurion-primal', 'megumi', 'flamestorm', 'vulture']::text[]),
   bonus_date date,
   updated_at timestamptz not null default now()
 );

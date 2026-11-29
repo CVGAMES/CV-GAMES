@@ -3,6 +3,7 @@
 
   const storagePrefix = 'cv-games-cv-coin-v1:';
   const syncBaselinePrefix = 'cv-games-cv-coin-sync-v1:';
+  const resetMarkerPrefix = 'cv-games-cv-coin-reset-v1:';
   const maxBalance = 10000000;
   const synchronizedProfiles = new Set([
     'educvv', 'poder', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
@@ -60,6 +61,7 @@
   let syncLastError = '';
 
   const baselineKey = (nickname) => syncBaselinePrefix + encodeURIComponent(normalizeNickname(nickname));
+  const resetMarkerKey = (nickname) => resetMarkerPrefix + encodeURIComponent(settingsNickname(nickname));
   function saveBaseline(nickname, balance) {
     try { localStorage.setItem(baselineKey(nickname), String(safeBalance(balance))); } catch { /* A sincronização continua nesta sessão. */ }
   }
@@ -153,20 +155,37 @@
 
       const localAtStart = getBalance(profileNickname);
       const revisionAtStart = walletMutationRevision;
-      const { data, error } = await auth.client.from('starfall_settings')
-        .select('cv_coins').eq('nickname', nickname).maybeSingle();
+      let { data, error } = await auth.client.from('starfall_settings')
+        .select('cv_coins,cv_coins_reset_at').eq('nickname', nickname).maybeSingle();
+      if (error && /cv_coins_reset_at/i.test(String(error.message || error.details || ''))) {
+        ({ data, error } = await auth.client.from('starfall_settings')
+          .select('cv_coins').eq('nickname', nickname).maybeSingle());
+      }
       if (error) throw error;
       if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
 
+      const resetMarker = String(data?.cv_coins_reset_at || '');
+      let resetApplied = false;
+      if (resetMarker) {
+        try {
+          resetApplied = localStorage.getItem(resetMarkerKey(nickname)) !== resetMarker;
+          if (resetApplied) {
+            writeLocalBalance(0, profileNickname);
+            saveBaseline(nickname, 0);
+            localStorage.setItem(resetMarkerKey(nickname), resetMarker);
+          }
+        } catch { /* A versão remota ainda será aplicada na próxima sincronização. */ }
+      }
       const localAtFinish = getBalance(profileNickname);
       const changedDuringLoad = walletMutationRevision !== revisionAtStart
-        ? localAtFinish - localAtStart
+        ? resetApplied ? localAtFinish : localAtFinish - localAtStart
         : 0;
       const baseline = readBaseline(nickname);
       const remoteBalance = data ? safeBalance(data.cv_coins) : 0;
-      const localUnsyncedDelta = data && baseline !== null ? localAtStart - baseline : 0;
+      const localAtMerge = resetApplied ? 0 : localAtStart;
+      const localUnsyncedDelta = data && baseline !== null ? localAtMerge - baseline : 0;
       const initialMergedBalance = data
-        ? baseline === null ? Math.max(remoteBalance, localAtStart) : safeBalance(remoteBalance + localUnsyncedDelta)
+        ? baseline === null ? Math.max(remoteBalance, localAtMerge) : safeBalance(remoteBalance + localUnsyncedDelta)
         : localAtStart;
       const mergedBalance = safeBalance(initialMergedBalance + changedDuringLoad);
 
@@ -234,7 +253,10 @@
     return Boolean(await flushCloudBalance());
   }
 
-  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getSyncError: () => syncLastError });
+  function getResetMarker(nickname = currentNickname()) {
+    try { return localStorage.getItem(resetMarkerKey(nickname)) || ''; } catch { return ''; }
+  }
+  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getResetMarker, getSyncError: () => syncLastError });
   window.addEventListener('cv-games-profile-change', () => { refreshBadges(); void activateAccountSync(); });
   window.addEventListener('cv-games-wallet-change', refreshBadges);
   window.addEventListener('storage', (event) => {
