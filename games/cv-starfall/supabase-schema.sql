@@ -259,14 +259,56 @@ begin
 end;
 $$;
 
+create or replace function public.starfall_admin_reset_all_daily_missions()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  reset_time timestamptz := clock_timestamp();
+  today_in_brazil date := (reset_time at time zone 'America/Sao_Paulo')::date;
+  target_nicknames text[] := array[
+    'educvv', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
+    'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
+    'storm', 'hiago a', 'educvv dev', 'educvv dev1', 'adm', 'poder'
+  ]::text[];
+  reset_count integer := 0;
+begin
+  if coalesce(auth.jwt() -> 'app_metadata' ->> 'cv_profile', '') <> 'poder' then
+    raise exception 'Apenas a conta autenticada Poder pode redefinir as missões diárias.' using errcode = '42501';
+  end if;
+
+  insert into public.starfall_settings (nickname)
+    select players.nickname from unnest(target_nicknames) as players(nickname)
+    on conflict (nickname) do nothing;
+
+  update public.starfall_settings
+    set daily_mission_date = today_in_brazil,
+        daily_mission_kills = 0,
+        daily_mission_waves = 0,
+        daily_mission_score = 0,
+        daily_mission_claimed = '{}',
+        daily_login_date = null,
+        daily_mission_reset_at = reset_time,
+        updated_at = reset_time
+    where nickname = any(target_nicknames);
+  get diagnostics reset_count = row_count;
+
+  return jsonb_build_object('profiles_reset', reset_count, 'reset_at', reset_time, 'mission_date', today_in_brazil);
+end;
+$$;
+
 revoke all on function public.starfall_admin_reset_scores() from public, anon, authenticated;
 revoke all on function public.starfall_admin_reset_pilot_score(text) from public, anon, authenticated;
 revoke all on function public.starfall_admin_reset_all_players_progress(text) from public, anon, authenticated;
+revoke all on function public.starfall_admin_reset_all_daily_missions() from public, anon, authenticated;
 revoke all on function public.starfall_admin_reset_player_progress(text, text) from public, anon, authenticated;
 revoke all on function public.starfall_admin_move_score(text, integer) from public, anon, authenticated;
 grant execute on function public.starfall_admin_reset_scores() to authenticated;
 grant execute on function public.starfall_admin_reset_pilot_score(text) to authenticated;
 grant execute on function public.starfall_admin_reset_all_players_progress(text) to authenticated;
+grant execute on function public.starfall_admin_reset_all_daily_missions() to authenticated;
 grant execute on function public.starfall_admin_reset_player_progress(text, text) to authenticated;
 grant execute on function public.starfall_admin_move_score(text, integer) to authenticated;
 
@@ -331,6 +373,7 @@ create table if not exists public.starfall_settings (
   daily_mission_score integer not null default 0 check (daily_mission_score between 0 and 5000),
   daily_mission_claimed text[] not null default '{}' check (daily_mission_claimed <@ array['kills', 'waves', 'score']::text[]),
   daily_login_date date,
+  daily_mission_reset_at timestamptz,
   cv_coins_reset_at timestamptz,
   achievements_reset_at timestamptz,
   ships_reset_at timestamptz,
@@ -358,7 +401,8 @@ alter table public.starfall_settings
   add column if not exists daily_mission_waves integer not null default 0,
   add column if not exists daily_mission_score integer not null default 0,
   add column if not exists daily_mission_claimed text[] not null default '{}',
-  add column if not exists daily_login_date date;
+  add column if not exists daily_login_date date,
+  add column if not exists daily_mission_reset_at timestamptz;
 alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_kills_check;
 alter table public.starfall_settings add constraint starfall_settings_daily_mission_kills_check check (daily_mission_kills between 0 and 10);
 alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_waves_check;

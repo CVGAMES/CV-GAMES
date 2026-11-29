@@ -126,6 +126,9 @@
 .profile-player-reset-all button { flex:0 0 auto; border-color:rgba(235,119,103,.55); background:rgba(182,55,59,.2); color:#ffb2a9; }
 .profile-player-reset-all button:hover:not(:disabled),.profile-player-reset-all button:focus-visible { border-color:#ff9485; background:rgba(182,55,59,.3); outline:none; }
 .profile-player-reset-all button:disabled { opacity:.55; cursor:wait; }
+.profile-player-reset-daily { border-color:rgba(90,174,232,.32); background:rgba(49,132,193,.08); }
+.profile-player-reset-daily button { border-color:rgba(90,174,232,.55); background:rgba(49,132,193,.2); color:#a9dcff; }
+.profile-player-reset-daily button:hover:not(:disabled),.profile-player-reset-daily button:focus-visible { border-color:#68c8ff; background:rgba(49,132,193,.3); outline:none; }
 
 .profile-section-heading {
   display: flex;

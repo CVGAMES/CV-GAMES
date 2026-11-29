@@ -160,7 +160,7 @@
     powerRankAdminBusy = true;
     const status = document.querySelector('[data-player-reset-status]');
     if (status) status.textContent = `Redefinindo ${label} de ${pilotName}…`;
-    const buttons = document.querySelectorAll('[data-reset-player-category], [data-reset-all-player-progress]');
+    const buttons = document.querySelectorAll('[data-reset-player-category], [data-reset-all-player-progress], [data-reset-all-daily-missions]');
     buttons.forEach((button) => { button.disabled = true; });
     if (select) select.disabled = true;
     let resultMessage = `Não foi possível redefinir ${label} de ${pilotName}.`;
@@ -180,6 +180,42 @@
         : data?.reset_at
           ? `${label} de ${pilotName} zerados. A redefinição será aplicada quando ele abrir o Starfall.`
           : `${label} de ${pilotName} redefinidos.`;
+    } catch (error) {
+      resultMessage = error?.message || resultMessage;
+    } finally {
+      powerRankAdminBusy = false;
+      if (select) select.disabled = false;
+      buttons.forEach((button) => { button.disabled = false; });
+      await refreshPowerRankAdmin();
+      if (status) status.textContent = resultMessage;
+    }
+  }
+
+  async function resetAllDailyMissions() {
+    if (!powerRankAdminSessionActive || powerRankAdminBusy || !accountAuth?.client) return;
+    const confirmed = typeof window.CV_GAMES_DIALOG?.confirm === 'function'
+      ? await window.CV_GAMES_DIALOG.confirm({
+        title:'Resetar as missões diárias de todos?',
+        message:'O progresso e os resgates das missões diárias serão liberados novamente para todos os perfis autorizados. O login diário também poderá ser resgatado outra vez. As CV Coins já recebidas, naves, conquistas e recordes permanecem. O reset será aplicado quando cada perfil abrir o Starfall.',
+        confirmText:'Resetar missões', cancelText:'Cancelar', tone:'danger'
+      })
+      : window.confirm?.('Resetar missões e login diário para todos os perfis autorizados? As moedas já recebidas e os demais dados permanecem.') === true;
+    if (!confirmed) return;
+
+    powerRankAdminBusy = true;
+    const status = document.querySelector('[data-player-reset-status]');
+    if (status) status.textContent = 'Resetando missões diárias de todos os perfis…';
+    const buttons = document.querySelectorAll('[data-reset-player-category], [data-reset-all-player-progress], [data-reset-all-daily-missions]');
+    buttons.forEach((button) => { button.disabled = true; });
+    const select = document.querySelector('[data-power-reset-player]');
+    if (select) select.disabled = true;
+    let resultMessage = 'Não foi possível resetar as missões diárias.';
+    try {
+      const session = await accountAuth.getPowerSession?.({ refreshIfClaimsChanged:true });
+      if (!session?.access_token || !accountAuth.isScoreAdmin?.(session.user)) throw new Error('Entre novamente na conta Poder para continuar.');
+      const { data, error } = await accountAuth.client.rpc('starfall_admin_reset_all_daily_missions');
+      if (error) throw error;
+      resultMessage = `Missões e login diário resetados para ${Number(data?.profiles_reset) || 0} perfis. As moedas já recebidas foram mantidas; o reset será aplicado quando cada um abrir o Starfall.`;
     } catch (error) {
       resultMessage = error?.message || resultMessage;
     } finally {
@@ -503,6 +539,7 @@
       button.addEventListener('click', () => { void resetPlayerProgress(button.dataset.resetPlayerCategory); });
     });
     document.querySelector('[data-reset-all-player-progress]')?.addEventListener('click', () => { void resetPlayerProgress('all'); });
+    document.querySelector('[data-reset-all-daily-missions]')?.addEventListener('click', () => { void resetAllDailyMissions(); });
 
     document.querySelector('[data-edit-profile]')?.addEventListener('click', () => setEditorOpen(true));
     document.querySelectorAll('[data-cancel-profile]').forEach((button) => button.addEventListener('click', () => setEditorOpen(false)));

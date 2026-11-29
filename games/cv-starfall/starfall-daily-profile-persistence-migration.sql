@@ -12,7 +12,8 @@ alter table public.starfall_settings
   add column if not exists daily_mission_waves integer not null default 0,
   add column if not exists daily_mission_score integer not null default 0,
   add column if not exists daily_mission_claimed text[] not null default '{}',
-  add column if not exists daily_login_date date;
+  add column if not exists daily_login_date date,
+  add column if not exists daily_mission_reset_at timestamptz;
 
 alter table public.starfall_settings drop constraint if exists starfall_settings_cv_coins_check;
 alter table public.starfall_settings add constraint starfall_settings_cv_coins_check

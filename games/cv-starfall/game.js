@@ -1000,13 +1000,28 @@
     const authorized = normalizeRankNickname(authorizedCandidate) === normalizeRankNickname(nickname) ? authorizedCandidate : '';
     championshipCloudReady = Boolean(config && authorized);
     if (config && authorized) {
-      const settingsBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_settings?select=daily_mission_date,daily_mission_kills,daily_mission_waves,daily_mission_score,daily_mission_claimed,daily_login_date&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
+      const settingsBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_settings?select=daily_mission_date,daily_mission_kills,daily_mission_waves,daily_mission_score,daily_mission_claimed,daily_login_date,daily_mission_reset_at&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
       try {
         const response = await fetch(settingsBase, { headers:await championshipHeaders(config, authorized) });
         if (!isCurrentLoad()) return;
         if (!response.ok) throw new Error('settings ' + response.status);
         const remote = (await response.json())[0];
         if (remote) {
+          const resetMarker = String(remote.daily_mission_reset_at || '');
+          if (resetMarker) {
+            const resetSeenKey = playerResetSeenPrefix + 'daily-missions:' + encodeURIComponent(normalizeRankNickname(authorized));
+            let alreadyApplied = false;
+            try { alreadyApplied = localStorage.getItem(resetSeenKey) === resetMarker; } catch { alreadyApplied = false; }
+            if (!alreadyApplied) {
+              championshipProgress.missionDate = saoPauloDateKey();
+              championshipProgress.kills = 0;
+              championshipProgress.waves = 0;
+              championshipProgress.score = 0;
+              championshipProgress.claimed = [];
+              championshipProgress.dailyLoginDate = '';
+              try { localStorage.setItem(resetSeenKey, resetMarker); } catch { /* O marcador remoto será conferido novamente na próxima abertura. */ }
+            }
+          }
           if (String(remote.daily_mission_date || '') === championshipProgress.missionDate) {
             championshipProgress.kills = Math.max(championshipProgress.kills, Number(remote.daily_mission_kills) || 0);
             championshipProgress.waves = Math.max(championshipProgress.waves, Number(remote.daily_mission_waves) || 0);
