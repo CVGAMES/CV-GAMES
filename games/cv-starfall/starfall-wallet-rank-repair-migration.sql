@@ -11,7 +11,10 @@ alter table public.starfall_settings add constraint starfall_settings_cv_coins_c
   check (cv_coins between 0 and 10000000);
 alter table public.starfall_settings drop constraint if exists starfall_settings_unlocked_store_ships_check;
 alter table public.starfall_settings add constraint starfall_settings_unlocked_store_ships_check
-  check (unlocked_store_ships <@ array['aegis', 'chronos', 'tempest', 'flashblade']::text[]);
+  check (unlocked_store_ships <@ array[
+    'aegis', 'chronos', 'tempest', 'flashblade', 'redshift', 'eclipse', 'saurion',
+    'saurion-primal', 'megumi', 'flamestorm', 'vulture'
+  ]::text[]);
 alter table public.starfall_settings drop constraint if exists starfall_settings_nickname_check;
 alter table public.starfall_settings add constraint starfall_settings_nickname_check
   check (nickname = lower(btrim(nickname)) and nickname in (

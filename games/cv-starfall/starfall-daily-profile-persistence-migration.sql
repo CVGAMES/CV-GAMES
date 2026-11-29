@@ -6,6 +6,7 @@ begin;
 alter table public.starfall_settings
   add column if not exists cv_coins integer not null default 0,
   add column if not exists cv_coins_reset_at timestamptz,
+  add column if not exists unlocked_store_ships text[] not null default '{}',
   add column if not exists daily_mission_date date not null default ((now() at time zone 'America/Sao_Paulo')::date),
   add column if not exists daily_mission_kills integer not null default 0,
   add column if not exists daily_mission_waves integer not null default 0,
@@ -16,6 +17,12 @@ alter table public.starfall_settings
 alter table public.starfall_settings drop constraint if exists starfall_settings_cv_coins_check;
 alter table public.starfall_settings add constraint starfall_settings_cv_coins_check
   check (cv_coins between 0 and 10000000);
+alter table public.starfall_settings drop constraint if exists starfall_settings_unlocked_store_ships_check;
+alter table public.starfall_settings add constraint starfall_settings_unlocked_store_ships_check
+  check (unlocked_store_ships <@ array[
+    'aegis', 'chronos', 'tempest', 'flashblade', 'redshift', 'eclipse', 'saurion',
+    'saurion-primal', 'megumi', 'flamestorm', 'vulture'
+  ]::text[]);
 alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_kills_check;
 alter table public.starfall_settings add constraint starfall_settings_daily_mission_kills_check
   check (daily_mission_kills between 0 and 10);

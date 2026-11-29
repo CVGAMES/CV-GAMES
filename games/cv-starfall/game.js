@@ -813,11 +813,16 @@
         if (coinResetApplied) localStorage.setItem(coinResetKey, coinResetMarker);
       }
       const saved = JSON.parse(localStorage.getItem(championshipProgressKey(nickname)) || 'null');
-      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return fallback;
+      const walletCoins = window.CV_GAMES_WALLET?.getBalance?.(nickname) || 0;
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+        fallback.cvCoins = Number.isFinite(Number(walletCoins))
+          ? Math.max(0, Math.min(10000000, Math.floor(Number(walletCoins) || 0)))
+          : 0;
+        return fallback;
+      }
       const savedCoins = coinResetApplied ? 0 : Object.prototype.hasOwnProperty.call(saved, 'cvCoins')
         ? Number(saved.cvCoins)
         : Number(saved.tickets || 0) * 50;
-      const walletCoins = window.CV_GAMES_WALLET?.getBalance?.(nickname) || 0;
       return {
         ...fallback, ...saved, nickname:nickname || 'jogador',
         kills:Math.max(0, Math.min(10, Math.floor(Number(saved.kills) || 0))),
@@ -883,11 +888,13 @@
     championshipProgress.unlockedShips = isTestProfile(nick)
       ? []
       : [...new Set([...(championshipProgress.unlockedShips || []), ...readCampaignShipUnlocks(nick)])];
-    championshipProgress.cvCoins = Math.max(0, Math.min(10000000, Math.floor(Number(championshipProgress.cvCoins) || 0)));
+    const walletBalance = window.CV_GAMES_WALLET?.getBalance?.(nick);
+    championshipProgress.cvCoins = walletBalance != null && Number.isFinite(Number(walletBalance))
+      ? Math.max(0, Math.min(10000000, Math.floor(Number(walletBalance) || 0)))
+      : Math.max(0, Math.min(10000000, Math.floor(Number(championshipProgress.cvCoins) || 0)));
     championshipProgress.coinVersion = 1;
     championshipProgress.tickets = 0;
     try { localStorage.setItem(championshipProgressKey(nick), JSON.stringify(championshipProgress)); } catch { /* O progresso da rodada continua nesta sessão. */ }
-    window.CV_GAMES_WALLET?.setBalance?.(championshipProgress.cvCoins, nick);
   }
   function scheduleChampionshipCloudSave() {
     writeChampionshipProgressLocal();
@@ -926,6 +933,9 @@
     const nickname = await championshipPilotNickname();
     if (!nickname
       || normalizeRankNickname(rankNickname()) !== normalizeRankNickname(nickname)
+      || normalizeRankNickname(championshipProgress.nickname) !== normalizeRankNickname(nickname)) return false;
+    await window.CV_GAMES_WALLET?.waitUntilReady?.(nickname);
+    if (normalizeRankNickname(rankNickname()) !== normalizeRankNickname(nickname)
       || normalizeRankNickname(championshipProgress.nickname) !== normalizeRankNickname(nickname)) return false;
     const base = config.url.replace(/\/$/, '') + '/rest/v1/';
     const dailyRow = {
@@ -1313,7 +1323,11 @@
     const newlyCompleted = championshipMissions.filter((item) => !championshipProgress.claimed.includes(item.id) && championshipProgress[item.id] >= item.target);
     newlyCompleted.forEach((item) => {
       championshipProgress.claimed.push(item.id);
-      championshipProgress.cvCoins = Math.min(10000000, (Number(championshipProgress.cvCoins) || 0) + item.reward);
+      const nickname = championshipProgress.nickname || rankNickname();
+      const balance = window.CV_GAMES_WALLET?.addCoins?.(item.reward, nickname);
+      championshipProgress.cvCoins = Number.isFinite(Number(balance))
+        ? Math.max(0, Math.min(10000000, Math.floor(Number(balance))))
+        : Math.min(10000000, (Number(championshipProgress.cvCoins) || 0) + item.reward);
       toast(`MISSÃO DIÁRIA CONCLUÍDA · +${item.reward} CV COINS`);
     });
     if (championshipProgress[metric] !== before || newlyCompleted.length) {
@@ -2161,12 +2175,14 @@
       return Promise.resolve();
     }
     updateSettingsSyncStatus('Sincronizando preferências do perfil…');
+    let storeShipsColumnMissing = false;
     settingsSyncChain = settingsSyncChain.then(async () => {
       const auth = window.CV_GAMES_AUTH;
       if (normalizedNickname === 'educvv' && !(await auth.getOwnerSession())?.user?.id) throw new Error('A conta educvv precisa estar conectada.');
       if (normalizedNickname === 'poder' && !(await auth.getPowerSession())?.user?.id) throw new Error('A conta Poder precisa estar conectada.');
       let { error } = await auth.client.from('starfall_settings').upsert(payload, { onConflict:'nickname' });
       if (error && isMissingStoreShipUnlocksColumn(error)) {
+        storeShipsColumnMissing = true;
         const withoutStoreUnlocks = { ...payload };
         delete withoutStoreUnlocks.unlocked_store_ships;
         ({ error } = await auth.client.from('starfall_settings').upsert(withoutStoreUnlocks, { onConflict:'nickname' }));
@@ -2179,7 +2195,9 @@
         ({ error } = await auth.client.from('starfall_settings').upsert(legacyPayload, { onConflict:'nickname' }));
       }
       if (error) throw error;
-      if (profileNickname() === normalizedNickname && settingsMutationRevision === revision) updateSettingsSyncStatus('Preferências sincronizadas para ' + displayRankNickname(normalizedNickname) + '.');
+      if (profileNickname() === normalizedNickname && settingsMutationRevision === revision) updateSettingsSyncStatus(storeShipsColumnMissing
+        ? 'Perfil sincronizado, mas os desbloqueios do giro precisam da atualização do banco.'
+        : 'Preferências sincronizadas para ' + displayRankNickname(normalizedNickname) + '.');
     }).catch(() => {
       if (profileNickname() === normalizedNickname && settingsMutationRevision === revision) updateSettingsSyncStatus('Preferências salvas neste aparelho; sincronização indisponível.');
     });
@@ -2210,6 +2228,7 @@
     try {
       if (normalizedNickname === 'educvv' && !(await window.CV_GAMES_AUTH.getOwnerSession())?.user?.id) return;
       if (normalizedNickname === 'poder' && !(await window.CV_GAMES_AUTH.getPowerSession())?.user?.id) return;
+      let storeShipsColumnMissing = false;
       let { data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
         .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships,ships_reset_at,achievements_reset_at')
         .eq('nickname', normalizedNickname).maybeSingle();
@@ -2219,6 +2238,7 @@
           .eq('nickname', normalizedNickname).maybeSingle());
       }
       if (error && isMissingStoreShipUnlocksColumn(error)) {
+        storeShipsColumnMissing = true;
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
           .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,ships_reset_at,achievements_reset_at')
           .eq('nickname', normalizedNickname).maybeSingle());
@@ -2244,7 +2264,9 @@
       writeNicknameSettingsLocally(nickname);
       updateEclipseSkipOption(); updateAbilityButton(); updateControlUI(); updatePerformanceModeUI(); resize();
       if (syncPreviouslyConfigured) saveNicknameSettings();
-      else updateSettingsSyncStatus('Preferências sincronizadas para ' + displayRankNickname(normalizedNickname) + '.');
+      else updateSettingsSyncStatus(storeShipsColumnMissing
+        ? 'Perfil sincronizado, mas os desbloqueios do giro precisam da atualização do banco.'
+        : 'Preferências sincronizadas para ' + displayRankNickname(normalizedNickname) + '.');
       if (state.mode !== 'playing') draw(performance.now());
     } catch {
       updateSettingsSyncStatus('Preferências salvas neste aparelho; sincronização indisponível.');
