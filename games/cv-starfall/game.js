@@ -225,7 +225,7 @@
   });
   const saurionCreatures = Object.freeze([
     { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:22, attack:2, kind:'spino' },
-    { id:'triceratops', name:'Tricerátops', role:'aríete e provocação', radius:33, visualScale:5, duration:22, attack:2, kind:'trike' },
+    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:22, attack:2, kind:'trike', damageReduction:.4 },
     { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:22, attack:6, kind:'titan' },
     { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:22, attack:1.5, kind:'rex' },
     { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:22, attack:.5, kind:'carno' },
@@ -235,7 +235,7 @@
   ]);
   const saurionDinoGuides = Object.freeze({
     spino: { role:'Controle frontal · acompanha a nave', description:'Ao ser invocado, solta uma onda que empurra e atordoa os inimigos próximos; perseguidores também recuam por alguns instantes. Depois, usa garras em um arco à sua frente para atingir vários alvos e uma mordida mais forte em um inimigo dentro do triângulo frontal.' },
-    trike: { role:'Aríete · provoca e abre caminho', description:'A chegada provoca os inimigos por 25 segundos. O Tricerátops não segue a nave: mira no inimigo mais próximo do jogador, avança em linha reta e causa dano de atropelamento. Quando termina a arrancada, fica parado e usa os chifres para se defender até preparar outro avanço.' },
+    trike: { role:'Aríete blindado · provoca e abre caminho', description:'Tem corpo maior, mais vida e reduz em 40% o dano dos tiros recebidos. A chegada provoca os inimigos por 25 segundos. Ele mira no inimigo mais próximo do jogador, avança em linha reta com uma área de atropelamento maior e usa os chifres a maior distância quando para para se defender.' },
     titan: { role:'Suporte pesado · segue lentamente', description:'A invocação cria uma onda sísmica que empurra, atordoa e fere os inimigos. O Titanossauro caminha bem devagar atrás da nave, causa dano ao passar por cima, bate a cauda em uma área à sua frente e pisa no chão para criar outra onda de choque ao redor.' },
     rex: { role:'Predador · persegue o alvo mais resistente', description:'O rugido inicial assusta os inimigos e reduz sua cadência de ataque por 25 segundos. O Rex persegue o inimigo com mais vida e o morde individualmente. Enquanto ele estiver em campo, pressione Z uma vez para aumentar o dano e a cadência da nave em 25% por 15 segundos.' },
     carno: { role:'Perseguidor veloz · caça o mais rápido', description:'Na chegada, desacelera os inimigos próximos e aumenta a cadência de tiro da nave por 15 segundos. Depois, persegue o inimigo mais veloz, morde um alvo por vez e pode usar X para fazer uma investida curta que atropela os inimigos no caminho.' },
@@ -6918,7 +6918,7 @@
       x:sameSlotSummon?.x ?? (creature.kind === 'ankyl' ? state.player.x - Math.cos(state.player.moveAngle ?? state.player.angle) * mobileSize(30) : state.player.x + (slot === 'q' ? -1 : 1) * mobileSize(66)),
       y:sameSlotSummon?.y ?? (creature.kind === 'ankyl' ? state.player.y - Math.sin(state.player.moveAngle ?? state.player.angle) * mobileSize(30) : state.player.y - mobileSize(62)),
       angle:creature.kind === 'ankyl' ? (state.player.moveAngle ?? state.player.angle) : -Math.PI / 2,
-      life:creature.duration, total:creature.duration, hp:creature.kind === 'titan' ? 56 : creature.kind === 'trike' ? 44 : creature.kind === 'rex' ? 38 : creature.kind === 'ankyl' ? 40 : 30,
+      life:creature.duration, total:creature.duration, hp:creature.kind === 'titan' ? 56 : creature.kind === 'trike' ? 84 : creature.kind === 'rex' ? 38 : creature.kind === 'ankyl' ? 40 : 30,
       attackCooldown:.65, stompCooldown:6, tailCooldown:creature.kind === 'spino' ? 2.5 : creature.kind === 'titan' ? 1.1 : creature.kind === 'ankyl' ? 2.2 : 10, rushCooldown:creature.kind === 'trike' ? .15 : 1.8,
       provokeTime:0, fearTime:0, dashTime:0, dashDirection:1, dashHit:new Set(), trampleCooldowns:new Map(), tailPose:0, commandCooldown:0, rageUsed:false
     };
@@ -7195,10 +7195,10 @@
         }
       }
     } else if (summon.kind === 'trike' && summon.dashTime <= 0 && summon.attackCooldown <= 0 && targets.length) {
-      const hornTargets = targets.filter((enemy) => isEnemyInSaurionBiteTriangle(summon, enemy, 142, Math.PI / 5));
+      const hornTargets = targets.filter((enemy) => isEnemyInSaurionBiteTriangle(summon, enemy, 170, Math.PI / 5));
       if (hornTargets.length) {
         summon.attackCooldown = 1.05;
-        state.effects.push({ type:'saurion-trike-horns', x:summon.x, y:summon.y, angle:summon.angle, radius:mobileSize(142), life:.3, total:.3 });
+        state.effects.push({ type:'saurion-trike-horns', x:summon.x, y:summon.y, angle:summon.angle, radius:mobileSize(170), life:.3, total:.3 });
         for (const enemy of hornTargets) {
           applySaurionDamage(enemy, enemy.kind === 'boss' || enemy.kind === 'brute' ? .055 : .16, .012);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .1 : .24);
@@ -7910,7 +7910,10 @@
         : distance(bullet, summon) < bullet.r + mobileSize(summon.radius) * .68);
       if (!saurionInterception) continue;
       bullet.dead = true;
-      saurionInterception.hp -= Math.max(1, bullet.damage || 1);
+      const incomingDinoDamage = Math.max(1, bullet.damage || 1);
+      saurionInterception.hp -= saurionInterception.damageReduction
+        ? Math.max(.25, incomingDinoDamage * (1 - saurionInterception.damageReduction))
+        : incomingDinoDamage;
       burst(bullet.x, bullet.y, '#9eff58', 4, 62);
     }
     for (const bullet of state.enemyBullets) if (!bullet.dead && !bullet.reflected && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
@@ -8461,7 +8464,7 @@
       }
       ctx.restore();
       if (summon.hp < summon.maxHp) {
-        const width = mobileSize(48), y = summon.y - mobileSize(summon.radius + 8);
+        const width = mobileSize(summon.kind === 'trike' ? 64 : 48), y = summon.y - mobileSize(summon.radius + 8);
         ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(summon.x - width / 2, y, width, mobileSize(4));
         ctx.fillStyle = '#8cff4d'; ctx.fillRect(summon.x - width / 2, y, width * clamp(summon.hp / summon.maxHp, 0, 1), mobileSize(4));
       }
