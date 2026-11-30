@@ -195,7 +195,7 @@
     { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'adm'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
     { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 5, cooldownQ: 5, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['educvv dev1', 'educvv dev', 'yago k'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; cada habilidade recarrega em 5 segundos. É possível manter até dois aliados diferentes em campo, um por habilidade. Ao sair de campo, cada espécie inicia uma recarga compartilhada de 10 a 15 segundos.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, ownerOnly: true, description: 'Nave secreta da conta educvv. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
-    { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 14, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
+    { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'felype j'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
     { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['storm', 'educvv dev', 'educvv dev1'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
     { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['johnata h', 'educvv dev'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
@@ -217,7 +217,7 @@
     eclipse: { e:'A Expansão de Domínio inicia com uma abertura cinematográfica e transforma a arena em um santuário. Os cortes cobrem a área por 10 segundos; a nave fica invulnerável durante o efeito e por alguns segundos ao final. Se for ativado durante o Paradoxo, os cortes são reforçados por 3 segundos nos inimigos atingidos pelo Q: +15% contra inimigos comuns e +8% contra chefes. O Q continua ativo normalmente.', q:'Paradoxo Absoluto abre uma distorção espacial que cobre a arena inteira. Inimigos em toda a tela ficam cada vez mais lentos e sofrem pulsos que interrompem movimento e ataques por breves instantes. Quando o campo colapsa, todos os alvos marcados recebem uma Sentença: o dano aumenta conforme o tempo que cada um permaneceu na distorção. Se usar E antes do fim, o Santuário fortalece os cortes por 3 segundos nos alvos atingidos pelo Q sem encerrar o campo; ele continua e aplica a Sentença no fim normal. Melhorias ampliam ainda mais o alcance e a duração, reforçam a supressão e o golpe final, ou reduzem a recarga.' },
     saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.' },
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
-    mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Se repetir um tipo dominado, a recarga do E zera. Recarga normal: 14s.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
+    mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
     flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
     'saurion-primal': { e:'Chamado Primal · escolha ou troque o dinossauro do E. A habilidade recarrega em 5s; cada espécie inicia sua recarga compartilhada de 10–15s quando sai de campo.', q:'Arsenal Jurássico · escolha ou troque o dinossauro do Q. A habilidade recarrega em 5s; a espécie em campo no Q não pode ser escolhida no E.' },
@@ -1696,7 +1696,7 @@
   function hasDeveloperPerks() { return isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun && state.adminNoCooldown; }
   function shipCooldownSummary(skin) {
     if (skin.id === 'training') return 'G Aríete · 4 placas · 5 Q + 3 E · sem recarga';
-    if (skin.id === 'mahoraga') return 'E: redução 89% por 3s · adapta após 3 impactos · até 70% normal / 80% especial';
+    if (skin.id === 'mahoraga') return 'E: escudo 89% por 3s · recarga 3s após o escudo · adapta após 3 impactos · até 70% / 80%';
     if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
@@ -4668,7 +4668,6 @@
     if (alreadyAdapted) {
       state.mahoragaDuplicateBuffBonus = Math.min(.6, state.mahoragaDuplicateBuffBonus + .2);
       state.mahoragaDuplicateBuffTime = 10;
-      state.mahoragaParryCooldown = 0;
       state.mahoragaAdaptationLevels[attackType] = special ? 3 : Math.min(3, previousLevel + 1);
       if (special) state.mahoragaSpecialAdaptations[attackType] = true;
       syncMahoragaResistanceSummary(attackType);
@@ -4677,7 +4676,7 @@
       playMahoragaAdaptationSound();
       showMahoragaAdaptation(attackType, reduction, state.mahoragaAdaptationWaves[attackType] + mahoragaFormWaveLimit - 1, true);
       state.effects.push({ type:'mahoraga-adaptation', x:state.player.x, y:state.player.y, life:.9, total:.9, color:'#e4c477' });
-      toast('ADAPTAÇÃO REPETIDA · ' + mahoragaAttackName(attackType) + ' · E PRONTO · +20% DANO POR 10s');
+      toast('ADAPTAÇÃO REPETIDA · ' + mahoragaAttackName(attackType) + ' · RECARGA DO E APÓS O ESCUDO · +20% DANO POR 10s');
       tone(560, .32, 'sawtooth', .05);
       if (state.mahoragaAdaptationLevels[attackType] >= 3) {
         state.mahoragaMaxRevealShown[attackType] = true;
@@ -5907,8 +5906,7 @@
     if (state.mahoragaParryCooldown > 0) return;
     recordAchievementEvent('ship-ability', 'mahoraga');
     state.mahoragaParryWindow = 3;
-    const targetAlreadyAdapted = mahoragaResistanceFor(state.mahoragaLastType || 'projectile') > 0;
-    state.mahoragaParryCooldown = targetAlreadyAdapted ? 0 : 14;
+    state.mahoragaParryCooldown = 3;
     state.mahoragaAdaptationVisualTime = 3;
     burst(state.player.x, state.player.y, '#f1d38a', 20, 135);
     burst(state.player.x, state.player.y, '#eef3ee', 12, 92);
@@ -5917,8 +5915,7 @@
       const adaptedType = state.mahoragaLastType || 'projectile';
       state.mahoragaWheelReady = false;
       state.mahoragaWheelSegments = 0;
-      const result = advanceMahoragaAdaptation(adaptedType, true);
-      if (result.duplicate) state.mahoragaParryCooldown = 0;
+      advanceMahoragaAdaptation(adaptedType, true);
       specialAdaptation = true;
     }
     updateAbilityButton();
@@ -7504,7 +7501,7 @@
     updateVultureScrapHud();
     state.mahoragaSlashCooldown = Math.max(0, state.mahoragaSlashCooldown - dt);
     state.mahoragaParryWindow = Math.max(0, state.mahoragaParryWindow - dt);
-    state.mahoragaParryCooldown = Math.max(0, state.mahoragaParryCooldown - dt);
+    if (state.mahoragaParryWindow <= 0) state.mahoragaParryCooldown = Math.max(0, state.mahoragaParryCooldown - dt);
     state.prismQCooldown = Math.max(0, state.prismQCooldown - dt);
     if (state.prismHorizonAnchor) {
       state.prismHorizonAnchor.life = Math.max(0, state.prismHorizonAnchor.life - dt);
