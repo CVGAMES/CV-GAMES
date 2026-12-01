@@ -1255,3 +1255,190 @@ body.cv-starfall-page .cv-game-audio-panel.is-windowed-game-audio {
     height:85%;
   }
 }
+
+/* Mobile: keep achievements inside the viewport without horizontal overflow. */
+@media (max-width: 760px) {
+  .starfall-achievements-modal,
+  .ach-backdrop {
+    box-sizing: border-box;
+    width: 100vw;
+    max-width: 100vw;
+    overflow-x: hidden;
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .ach-shell {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: 100%;
+    gap: 8px;
+  }
+
+  .ach-header {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .ach-heading h2 {
+    font-size: clamp(20px, 6vw, 30px);
+    letter-spacing: 1px;
+  }
+
+  .ach-heading p { font-size: 10px; }
+  .ach-x { width: 38px; height: 38px; }
+
+  .ach-list {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-x: hidden;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .ach-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .ach-text,
+  .ach-text h3,
+  .ach-text p { min-width: 0; overflow-wrap: anywhere; }
+
+  .ach-close {
+    box-sizing: border-box;
+    width: min(100%, 280px);
+    min-width: 0;
+  }
+}
+
+/* Mobile: lighter ship switching and no continuously spinning showcase layers. */
+@media (max-width: 700px) {
+  .ss-ship.in-next,
+  .ss-ship.in-prev {
+    animation: ss-mobile-ship-switch .12s ease-out both !important;
+    will-change: opacity;
+  }
+
+  .ss-ship { filter: drop-shadow(0 0 10px rgba(70, 200, 255, .42)); }
+  .ss-title-row { animation: none; }
+  .ss-halo,
+  .ss-ring-a,
+  .ss-ring-b { animation: none; }
+}
+
+@keyframes ss-mobile-ship-switch {
+  from { opacity: .72; }
+  to { opacity: 1; }
+}
+/* Mobile: slightly smaller hub header controls. */
+@media (max-width: 760px) {
+  .top-bar { height: 52px; padding-inline: 10px; }
+  .top-actions { gap: 6px; }
+
+  .coin-pill {
+    height: 36px;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+
+  .coin-icon { width: 24px; height: 24px; }
+  .coin-copy strong { min-width: 32px; font-size: 12px; }
+  .coin-add { width: 23px; height: 23px; font-size: 16px; }
+
+  .rank-pill {
+    height: 36px;
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 11px;
+    letter-spacing: .7px;
+  }
+
+  .rank-pill img { width: 24px; height: 19px; }
+  .square-action { width: 36px; height: 36px; }
+  .square-action svg { width: 17px; height: 17px; }
+
+  .starfall-hub-audio-slot .starfall-hub-menu-fullscreen {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    font-size: 16px;
+  }
+}
+/* Keep the mobile audio popover above the hub menu and profile control. */
+@media (max-width: 760px) {
+  .top-bar { z-index: 30; }
+  .top-bar .starfall-hub-audio-slot { position: relative; z-index: 31; }
+  body.cv-starfall-page .top-bar .cv-game-audio-panel:not([hidden]) {
+    z-index: 10030 !important;
+  }
+}
+/* Mobile hub: move the CV STARFALL title slightly lower. */
+@media (max-width: 760px) {
+  .center-col .title-block {
+    transform: translateY(clamp(14px, 2.5vh, 22px));
+  }
+}
+/* Mobile scoreboard: cover hub controls and keep details buttons in each row. */
+@media (max-width: 760px) {
+  .modal-backdrop[data-hub-rank-panel] {
+    z-index: 40;
+  }
+}
+
+@media (max-width: 560px) {
+  .starfall-hub-rank-list .starfall-rank-item:not(.is-empty) {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+    min-height: 54px;
+    padding: 6px;
+  }
+
+  .starfall-hub-rank-list .starfall-rank-body {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .starfall-hub-rank-list .starfall-rank-actions {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    width: auto;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .starfall-hub-rank-list .starfall-rank-inspect {
+    min-height: 29px;
+    padding: 4px 7px;
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+
+  .starfall-hub-rank-list .starfall-rank-admin-moves button {
+    width: 24px;
+    height: 24px;
+  }
+}
+/* Desktop hub: keep the open audio panel above the fullscreen shortcut. */
+@media (min-width: 761px) {
+  .starfall-hub-audio-slot .cv-game-audio {
+    z-index: 12;
+  }
+}

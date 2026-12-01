@@ -273,7 +273,7 @@
     { name: 'Abismo Ciano', colors: ['#061f29', '#0a2633'], stars: '170,241,255' }
   ];
   const bossTypes = {
-    aurora: { name: 'Aurora', color: '#7df7e8', attackCooldown: 1.02 },
+    aurora: { name: 'Aurora', color: '#7df7e8', attackCooldown: .88 },
     meteor: { name: 'Colosso de Cinzas', color: '#ff925f', attackCooldown:.94 },
     drone: { name: 'Mãe de Enxame', color: '#ff5fa4', attackCooldown:.76 },
     brute: { name: 'Titã Âmbar', color: '#ffcf69', attackCooldown:.94 },
@@ -294,7 +294,7 @@
     { shotCount:4, fragmentCount:8, shellRadius:14, blastRadius:104, fuse:1.36, fragmentSpeed:188, fragmentDamage:1 },
     { shotCount:4, fragmentCount:10, shellRadius:15.5, blastRadius:118, fuse:1.3, fragmentSpeed:206, fragmentDamage:2 }
   ];
-  const auroraBossDefaults = Object.freeze({ eCooldown:22, eRadius:360, qCooldown:24, qDuration:7, qTargets:8, qPulseInterval:.78, qPulseDamage:1.8, eOpeningDelay:2.8, qOpeningDelay:4.8 });
+  const auroraBossDefaults = Object.freeze({ eCooldown:18, eRadius:360, qCooldown:24, qDuration:7, qTargets:8, qPulseInterval:.78, qPulseDamage:1.8, eOpeningDelay:2.8, qOpeningDelay:4.8 });
   function detectMobileDevice() {
     const handheldAgent = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches || false;
@@ -862,6 +862,8 @@
   let storeRouletteResults = [];
   let storeRouletteResultIndex = 0;
   let storeRouletteCost = 0;
+  let storeRouletteDuplicateCount = 0;
+  let storeRouletteDuplicateCoins = 0;
   let storeRouletteSelectedId = 'aegis';
   function applyChampionshipProfileBonus(progress) {
     const nickname = normalizeRankNickname(progress.nickname || rankNickname());
@@ -3726,7 +3728,7 @@
     const tier = Math.floor((state.wave - 1) / 10);
     const hp = isMini
       ? Math.round(Math.min(18, 5 + tier * 2) * enemyUpgradeHpScale())
-      : Math.round((115 + state.wave * 8 + Math.pow(state.wave / 5, 2) * 10 + tier * 42) * .64 * enemyUpgradeHpScale() * enemyWaveHpScale() * (bossType === 'vulture' ? 1.8 : 1));
+      : Math.round((115 + state.wave * 8 + Math.pow(state.wave / 5, 2) * 10 + tier * 42) * .64 * enemyUpgradeHpScale() * enemyWaveHpScale() * (bossType === 'vulture' ? 2.05 : bossType === 'aurora' ? 1.25 : 1));
     const boss = bossTypes[bossType];
     const radius = isMini ? random(21, 26, 'boss') : bossType === 'brute' || bossType === 'mine' ? 47 : bossType === 'vulture' ? 60 : 40;
     state.enemies.push({
@@ -3737,8 +3739,8 @@
       color: boss.color, kind: 'boss', bossType, bossName: (isMini ? 'Mini-chefe ' : '') + boss.name,
       isMiniBoss: isMini, phase: 1, cooldown: isMini ? (isBuffedBossType(bossType) ? 1.9 : 2.25) : bossType === 'vulture' ? 1.3 : .72,
       angle: 0, spin: .35, ramCooldown: 0, dashTime: 0, dashCooldown: 2.2, hitFlash: 0,
-      vultureBossCannonCooldown: bossType === 'vulture' ? 3.6 : 0, vultureBossCannonWarning: 0, vultureBossTargetX: 0, vultureBossTargetY: 0, vultureBossCannonEmpowered: false,
-      vultureBossFoldCooldown: bossType === 'vulture' ? 6.2 : 0, vultureBossFoldWarning: 0, vultureBossFoldTargetX: 0, vultureBossFoldTargetY: 0, vultureBossFoldEmpowered: false, vultureBossCloakTime: 0,
+      vultureBossCannonCooldown: bossType === 'vulture' ? 3.2 : 0, vultureBossCannonWarning: 0, vultureBossTargetX: 0, vultureBossTargetY: 0, vultureBossCannonEmpowered: false,
+      vultureBossFoldCooldown: bossType === 'vulture' ? 5.8 : 0, vultureBossFoldWarning: 0, vultureBossFoldTargetX: 0, vultureBossFoldTargetY: 0, vultureBossFoldEmpowered: false, vultureBossCloakTime: 0,
       vultureBossUltUsed: false, vultureBossUltWarning: 0, vultureBossPowerTime: 0, vultureBossEvolved: false,
       vultureBossFieldWarning: 0, vultureBossFieldTime: 0, vultureBossFieldPulseCooldown: 0, vultureBossFieldX: 0, vultureBossFieldY: 0, vultureBossFieldRadius: 0,
       vultureBossFinalWarning: 0, vultureBossBlastRadius: 0,
@@ -4116,7 +4118,7 @@
       enemy.vultureBossCannonEmpowered = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0;
       enemy.vultureBossCannonWarning = 1.25;
       const phase = enemy.phase || 1;
-      enemy.vultureBossCannonCooldown = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? (phase >= 4 ? 2.9 : 3.4) : phase >= 3 ? 4.7 : phase === 2 ? 5.8 : 7.2;
+      enemy.vultureBossCannonCooldown = enemy.vultureBossEvolved || enemy.vultureBossPowerTime > 0 ? (phase >= 4 ? 2.6 : 3) : phase >= 3 ? 4.2 : phase === 2 ? 5 : 6.2;
       toast('VULTURE CARREGA O MÍSSIL · SAIA DO CÍRCULO');
     }
 
@@ -4150,7 +4152,7 @@
       enemy.vultureBossFoldTargetX = state.player.x + Math.cos(angle) * range;
       enemy.vultureBossFoldTargetY = state.player.y + Math.sin(angle) * range;
       enemy.vultureBossFoldWarning = 1.05;
-      enemy.vultureBossFoldCooldown = empowered ? (phase >= 4 ? 2.8 : 3.3) : phase >= 3 ? 4.1 : phase === 2 ? 5.2 : 6.5;
+      enemy.vultureBossFoldCooldown = empowered ? (phase >= 4 ? 2.55 : 3) : phase >= 3 ? 3.8 : phase === 2 ? 4.7 : 5.8;
       toast('VULTURE PREPARA A DOBRA · DESVIE DA LINHA');
     }
 
@@ -4288,10 +4290,10 @@
     if (enemy.kind !== 'boss' || enemy.isMiniBoss || enemy.bossType !== 'aurora') return;
     const phase = clamp(enemy.phase || 1, 1, 4);
     const tuning = [
-      { qWarning:1.18, qRadius:56, qDuration:3.6, qCooldown:18, qPulse:.92, qDamage:.85, qAttempts:2, ultRadius:150, ultWarning:1.22, ultDuration:1.8 },
-      { qWarning:.96, qRadius:68, qDuration:4.2, qCooldown:15, qPulse:.8, qDamage:1, qAttempts:3, ultRadius:185, ultWarning:1.02, ultDuration:2 },
-      { qWarning:.72, qRadius:84, qDuration:4.8, qCooldown:12, qPulse:.68, qDamage:1.15, qAttempts:4, ultRadius:220, ultWarning:.78, ultDuration:2.35 },
-      { qWarning:.5, qRadius:104, qDuration:5.5, qCooldown:9.5, qPulse:.58, qDamage:1.3, qAttempts:5, ultRadius:258, ultWarning:.58, ultDuration:2.7 }
+      { qWarning:1.18, qRadius:56, qDuration:3.6, qCooldown:15, qPulse:.92, qDamage:.85, qAttempts:2, ultRadius:150, ultWarning:1.22, ultDuration:1.8 },
+      { qWarning:.96, qRadius:68, qDuration:4.2, qCooldown:13, qPulse:.8, qDamage:1, qAttempts:3, ultRadius:185, ultWarning:1.02, ultDuration:2 },
+      { qWarning:.72, qRadius:84, qDuration:4.8, qCooldown:10, qPulse:.68, qDamage:1.15, qAttempts:4, ultRadius:220, ultWarning:.78, ultDuration:2.35 },
+      { qWarning:.5, qRadius:104, qDuration:5.5, qCooldown:8, qPulse:.58, qDamage:1.3, qAttempts:5, ultRadius:258, ultWarning:.58, ultDuration:2.7 }
     ][phase - 1];
     enemy.auroraECooldown = Math.max(0, (enemy.auroraECooldown || 0) - dt);
     if (enemy.auroraEWarning > 0) {
@@ -7875,7 +7877,7 @@
           if (enemy.cooldown <= 0 && enemy.y > 0 && enemy.y < state.height - 25) {
             enemyFire(enemy);
             const baseCooldown = enemy.kind === 'boss'
-              ? (enemy.isMiniBoss ? (isBuffedBossType(enemy.bossType) ? random(1.8, 2.35, 'attack') : random(2.1, 2.7, 'attack')) : enemy.bossType === 'vulture' ? (enemy.phase >= 4 ? random(.78, 1.02, 'attack') : enemy.vultureBossEvolved ? random(.98, 1.28, 'attack') : enemy.phase >= 3 ? random(1.18, 1.48, 'attack') : enemy.phase === 2 ? random(1.48, 1.82, 'attack') : random(1.85, 2.3, 'attack')) : Math.max(.5, (bossTypes[enemy.bossType]?.attackCooldown || 1.1) * (1 - (enemy.phase - 1) * .1)))
+              ? (enemy.isMiniBoss ? (isBuffedBossType(enemy.bossType) ? random(1.8, 2.35, 'attack') : random(2.1, 2.7, 'attack')) : enemy.bossType === 'vulture' ? (enemy.phase >= 4 ? random(.7, .9, 'attack') : enemy.vultureBossEvolved ? random(.86, 1.12, 'attack') : enemy.phase >= 3 ? random(1.02, 1.3, 'attack') : enemy.phase === 2 ? random(1.28, 1.6, 'attack') : random(1.6, 2, 'attack')) : Math.max(.5, (bossTypes[enemy.bossType]?.attackCooldown || 1.1) * (1 - (enemy.phase - 1) * .1)))
               : enemy.kind === 'drone' ? random(.88, 1.35, 'attack')
                 : enemy.kind === 'ionling' ? random(1.25, 1.7, 'attack')
                   : enemy.kind === 'prismling' ? random(1.35, 1.8, 'attack')
@@ -9138,7 +9140,10 @@
       const immersive = ui.panel && (document.fullscreenElement === ui.panel || document.webkitFullscreenElement === ui.panel || ui.panel.classList.contains('is-fullscreen-fallback'));
       const canvasTop = canvas.getBoundingClientRect().top;
       const belowHud = ui.hud ? ui.hud.getBoundingClientRect().bottom - canvasTop + 12 : 0;
-      const barY = immersive ? Math.max(window.innerWidth <= 700 ? 88 : 78, belowHud) : 15;
+      const mobileLayout = state.mobileSizing || window.innerWidth <= 700;
+      const barY = mobileLayout
+        ? Math.max(112, belowHud + 24)
+        : immersive ? Math.max(78, belowHud) : 15;
       ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(state.width / 2 - barWidth / 2, barY, barWidth, 7);
       ctx.fillStyle = enemy.color; ctx.fillRect(state.width / 2 - barWidth / 2, barY, barWidth * ratio, 8);
       ctx.fillStyle = '#ffdbe4'; ctx.font = '800 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(enemy.bossName.toUpperCase() + ' · FASE ' + (enemy.phase || 1), state.width / 2, barY + 20);
@@ -11898,7 +11903,6 @@
     saveNicknameSettings();
   }));
   ui.performanceModeButtons.forEach((button) => button.addEventListener('click', () => setPerformanceMode(button.dataset.performanceMode)));
-  $('[data-open-settings]')?.addEventListener('click', openSettings);
   ui.pauseMenu?.querySelector('[data-pause-resume]')?.addEventListener('click', pauseGame);
   ui.pauseMenu?.querySelector('[data-pause-settings]')?.addEventListener('click', openSettings);
   ui.pauseMenu?.querySelector('[data-pause-main-menu]')?.addEventListener('click', returnToMenu);
@@ -11934,21 +11938,36 @@
     const value = window.CV_GAMES_WALLET?.getBalance?.(nickname);
     return value == null ? Math.max(0, Number(championshipProgress.cvCoins) || 0) : Math.max(0, Number(value) || 0);
   }
+  function storeRouletteShipClaimed(skin, nickname) {
+    const progressMatchesProfile = normalizeRankNickname(championshipProgress.nickname) === normalizeRankNickname(nickname);
+    return isCampaignShipUnlocked(skin.id, nickname)
+      || progressMatchesProfile && (championshipProgress.unlockedShips || []).includes(skin.id);
+  }
   function storeShipOwned(skin, nickname) {
-    if (isCampaignShipUnlocked(skin.id, nickname) || (championshipProgress.unlockedShips || []).includes(skin.id)) return true;
+    if (storeRouletteShipClaimed(skin, nickname)) return true;
     if (isTestProfile(nickname)) return false;
     if (isAllShipsProfile()) return true;
     if (accountShipProgressLoaded && accountUnlockedShipIds.has(skin.id)) return true;
     return Boolean(skin.unlockWave && Math.max(readBestWave(), state.bestCompletedWave) >= skin.unlockWave);
   }
+  function storeShipGrantedByProfile(skin, nickname) {
+    const normalizedNickname = normalizeRankNickname(nickname);
+    if (Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.some((profile) => normalizeRankNickname(profile) === normalizedNickname)) return true;
+    return Boolean(skin.ownerOnly && hasSecretShipAccess(skin));
+  }
+  function storePrizeAlreadyOwned(skin, nickname) {
+    return storeShipOwned(skin, nickname) || storeShipGrantedByProfile(skin, nickname);
+  }
   function storePool() {
     const nickname = rankNickname() || championshipProgress.nickname;
-    return storeRouletteShipIds.map((id) => skins.find((skin) => skin.id === id)).filter((skin) => skin && !storeShipOwned(skin, nickname));
+    return storeRouletteShipIds.map((id) => skins.find((skin) => skin.id === id)).filter((skin) => skin
+      && !storeRouletteShipClaimed(skin, nickname)
+      && (!storeShipOwned(skin, nickname) || storeShipGrantedByProfile(skin, nickname)));
   }
   function storeShipCard(skin, active, result = false) {
     const meta = storeShipMeta[skin.id];
     const card = document.createElement('article');
-    card.className = (result ? 'starfall-store-result-card ' : 'starfall-store-card ') + meta.className + (active ? ' is-active' : '');
+    card.className = (result ? 'starfall-store-result-card ' : 'starfall-store-card ') + meta.className + (result && skin.id === 'flamestorm' ? ' is-flamestorm' : '') + (active ? ' is-active' : '');
     card.style.setProperty('--store-accent', meta.accent);
     if (!result) card.setAttribute('aria-label', skin.name + ', ' + meta.rarity.toLocaleLowerCase('pt-BR'));
     if (!result) {
@@ -12048,9 +12067,29 @@
     const skin = winners[storeRouletteResultIndex];
     const result = $('[data-store-result-ships]');
     const selector = $('[data-store-result-selector]');
-    if (!skin || !result || !selector) return;
-    result.replaceChildren(storeShipCard(skin, false, true));
+    if (!result || !selector) return;
+    result.replaceChildren();
     selector.replaceChildren();
+    if (!winners.length) {
+      const reward = document.createElement('div');
+      reward.className = 'starfall-store-duplicate-reward';
+      const emblem = document.createElement('span');
+      emblem.className = 'starfall-store-duplicate-emblem';
+      emblem.setAttribute('aria-hidden', 'true');
+      emblem.textContent = 'CV';
+      const amount = document.createElement('strong');
+      amount.textContent = '+' + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV COINS';
+      const breakdown = document.createElement('small');
+      breakdown.textContent = '50 de devolução + 25 de bônus por nave repetida';
+      reward.append(emblem, amount, breakdown);
+      result.append(reward);
+      $('[data-store-result-title]').textContent = storeRouletteDuplicateCount > 1 ? 'NAVES REPETIDAS' : 'NAVE REPETIDA';
+      $('[data-store-result-summary]').textContent = 'Você já tinha ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave desta rodada.' : ' naves desta rodada.');
+      $('[data-store-open-hangar]').textContent = 'VOLTAR À ROLETA';
+      return;
+    }
+    if (!skin) return;
+    result.replaceChildren(storeShipCard(skin, false, true));
     winners.forEach((winner, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -12063,15 +12102,20 @@
       });
       selector.append(button);
     });
-    $('[data-store-result-title]').textContent = winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
-    $('[data-store-result-summary]').textContent = winners.length > 1
-      ? 'Nave ' + (storeRouletteResultIndex + 1) + ' de ' + winners.length + ' · Pacote: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.'
-      : skin.name + ' está disponível no seu hangar. Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
-    $('[data-store-open-hangar]').textContent = winners.length === 1 ? 'VER NAVE NO HANGAR' : 'VER ESTA NAVE NO HANGAR';
+    const duplicateSummary = storeRouletteDuplicateCount
+      ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (50 de devolução + 25 de bônus por nave).'
+      : '';
+    $('[data-store-result-title]').textContent = storeRouletteDuplicateCount ? 'PRÊMIOS RECEBIDOS' : winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
+    $('[data-store-result-summary]').textContent = winners.length > 1 || storeRouletteDuplicateCount
+      ? 'Naves desbloqueadas: ' + winners.length + ' · Pacote: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.' + duplicateSummary
+      : skin.name + ' está disponível no seu hangar. Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.' + duplicateSummary;
+    $('[data-store-open-hangar]').textContent = winners.length === 1 && !storeRouletteDuplicateCount ? 'VER NAVE NO HANGAR' : 'VER ESTA NAVE NO HANGAR';
   }
-  function renderStoreResults(winners, cost) {
-    if (!winners.length) return;
+  function renderStoreResults(winners, cost, duplicateCount = 0) {
+    if (!winners.length && !duplicateCount) return;
     storeRouletteResults = winners;
+    storeRouletteDuplicateCount = duplicateCount;
+    storeRouletteDuplicateCoins = duplicateCount * 75;
     storeRouletteResultIndex = 0;
     storeRouletteCost = cost;
     renderStoreResultSelection();
@@ -12090,15 +12134,17 @@
       nicknameSettingsLoadPromise
     ]);
     if (profileNickname() !== nickname) { storeRouletteBusy = false; return; }
+    if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
     if (nickname === 'educvv' && !accountShipProgressLoaded) await loadAccountShipProgress();
     const pool = storePool();
     if (!pool.length) { storeRouletteBusy = false; renderStoreRoulette(); return; }
     const drawCount = mode === 'bundle' ? Math.min(10, pool.length) : 1;
     if (mode === 'bundle' && drawCount < 2) { storeRouletteBusy = false; return; }
     const cost = mode === 'bundle' ? drawCount * 45 : 50;
-    if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
     const balance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
     if (balance < cost) { storeRouletteBusy = false; updateStoreActions(pool); return; }
+    storeRouletteDuplicateCount = 0;
+    storeRouletteDuplicateCoins = 0;
     const panel = $('[data-hub-store-panel]');
     panel?.setAttribute('data-store-spinning', 'true');
     if (wallet?.spendCoins) {
@@ -12114,27 +12160,45 @@
     }
     championshipProgress.nickname = nickname;
     const remaining = [...pool];
+    const drawnShips = [];
+    for (let i = 0; i < drawCount; i++) drawnShips.push(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
     const winners = [];
-    for (let i = 0; i < drawCount; i++) winners.push(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
+    let duplicateCount = 0;
+    drawnShips.forEach((skin) => {
+      if (storePrizeAlreadyOwned(skin, nickname)) duplicateCount += 1;
+      else winners.push(skin);
+    });
+    const duplicateCoins = duplicateCount * 75;
+    storeRouletteDuplicateCount = duplicateCount;
+    storeRouletteDuplicateCoins = duplicateCoins;
+    if (duplicateCoins > 0) {
+      if (wallet?.addCoins) {
+        const nextBalance = wallet.addCoins(duplicateCoins, nickname);
+        championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Number(wallet.getBalance?.(nickname) || 0);
+      } else {
+        championshipProgress.cvCoins = Math.min(10000000, Math.max(0, Number(championshipProgress.cvCoins) || 0) + duplicateCoins);
+        writeChampionshipProgressLocal();
+      }
+    }
     const unlocks = readCampaignShipUnlocks(nickname);
-    winners.forEach((skin) => unlocks.add(skin.id));
-    saveCampaignShipUnlocks(unlocks, nickname);
-    championshipProgress.unlockedShips = isTestProfile(nickname) ? [] : [...new Set([...(championshipProgress.unlockedShips || []), ...winners.map((skin) => skin.id)])];
+    drawnShips.forEach((skin) => unlocks.add(skin.id));
+    if (drawnShips.length) saveCampaignShipUnlocks(unlocks, nickname);
+    championshipProgress.unlockedShips = isTestProfile(nickname) ? [] : [...new Set([...(championshipProgress.unlockedShips || []), ...drawnShips.map((skin) => skin.id)])];
     scheduleChampionshipCloudSave();
-    if (nickname === 'educvv' && accountShipProgressLoaded) {
+    if (nickname === 'educvv' && accountShipProgressLoaded && winners.length) {
       winners.forEach((skin) => accountUnlockedShipIds.add(skin.id));
       void persistAccountShipProgress();
     }
     const storeUnlockSave = saveNicknameSettings();
     renderSkinPicker(); updateEquippedShip(); updateControlUI(); renderChampionshipMenu();
-    for (let draw = 0; draw < winners.length; draw++) {
-      const winner = winners[draw];
+    for (let draw = 0; draw < drawnShips.length; draw++) {
+      const winner = drawnShips[draw];
       const start = Math.max(0, pool.findIndex((skin) => skin.id === storeRouletteSelectedId));
       const steps = 13 + Math.floor(Math.random() * 4);
       for (let step = 0; step < steps; step++) {
         renderStoreCarousel(pool, pool[(start + step + 1) % pool.length].id, true);
         updateStoreActions(pool);
-        $('[data-store-status]').textContent = 'Giro ' + (draw + 1) + ' de ' + winners.length + ' · buscando nave…';
+        $('[data-store-status]').textContent = 'Giro ' + (draw + 1) + ' de ' + drawnShips.length + ' · buscando nave…';
         await storeWait(46 + step * 7);
       }
       renderStoreCarousel(pool, winner.id, true);
@@ -12144,10 +12208,12 @@
     await storeUnlockSave;
     await wallet?.persistBalance?.(nickname);
     storeRouletteResults = winners;
+    storeRouletteDuplicateCount = duplicateCount;
+    storeRouletteDuplicateCoins = duplicateCoins;
     storeRouletteBusy = false;
     panel?.removeAttribute('data-store-spinning');
     renderStoreRoulette();
-    renderStoreResults(winners, cost);
+    renderStoreResults(winners, cost, duplicateCount);
   }
   function openHubStore() {
     const panel = $('[data-hub-store-panel]');
@@ -12162,6 +12228,8 @@
   }));
   $('[data-store-close-result]')?.addEventListener('click', () => {
     storeRouletteResults = [];
+    storeRouletteDuplicateCount = 0;
+    storeRouletteDuplicateCoins = 0;
     storeRouletteResultIndex = 0;
     $('[data-store-result]')?.setAttribute('hidden', '');
     $('[data-store-main]')?.removeAttribute('hidden');
@@ -12170,6 +12238,13 @@
   });
   $('[data-store-open-hangar]')?.addEventListener('click', () => {
     const previewId = storeRouletteResults[storeRouletteResultIndex]?.id;
+    if (!previewId) {
+      $('[data-store-result]')?.setAttribute('hidden', '');
+      $('[data-store-main]')?.removeAttribute('hidden');
+      renderStoreRoulette();
+      $('[data-store-spin="single"]')?.focus();
+      return;
+    }
     const panel = $('[data-hub-store-panel]');
     if (panel) panel.hidden = true;
     $('[data-store-result]')?.setAttribute('hidden', '');

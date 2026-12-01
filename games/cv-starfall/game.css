@@ -1445,3 +1445,61 @@ body.cv-starfall-page .starfall-controls .starfall-stop-button { display: none !
     width:min(43vw,11rem) !important;
   }
 }
+/* Mobile: simplify the hub by keeping the selected ship name only. */
+@media (max-width: 760px) {
+  .center-col .ship-stage,
+  .center-col .stage-glow,
+  .center-col .stage-ring,
+  .center-col .stage-floor,
+  .center-col .spark,
+  .center-col .starfall-hub-ship-visual,
+  .starfall-hub-hero .starfall-hub-ship-stage,
+  .starfall-hub-hero .starfall-hub-orbit,
+  .starfall-hub-hero .starfall-hub-ship-glow,
+  .starfall-hub-hero .starfall-hub-ship-trail {
+    display: none !important;
+  }
+
+  .center-col .ship-name,
+  .starfall-hub-hero .starfall-equipped-ship {
+    position: absolute;
+    right: .75rem;
+    bottom: max(.7rem, env(safe-area-inset-bottom));
+    left: .75rem;
+    width: auto;
+    min-height: 0;
+    justify-content: center;
+    margin: 0;
+    padding: .25rem .4rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .center-col .ship-name small,
+  .starfall-hub-hero .starfall-equipped-ship .starfall-equipped-icon,
+  .starfall-hub-hero .starfall-equipped-ship small {
+    display: none !important;
+  }
+
+  .center-col .ship-name strong,
+  .starfall-hub-hero .starfall-equipped-ship strong {
+    color: #fff;
+    font-size: clamp(18px, 5vw, 30px);
+    letter-spacing: .12em;
+    line-height: 1;
+    text-shadow: 0 0 12px #2f8cff, 0 2px 0 #04103a;
+  }
+}
+/* Lift the equipped ship name above the mobile profile and daily mission controls. */
+@media (max-width: 760px) {
+  .center-col .ship-name,
+  .starfall-hub-hero .starfall-equipped-ship {
+    bottom: calc(clamp(5.5rem, 14vh, 8rem) + env(safe-area-inset-bottom));
+  }
+}
+/* Oculta o controle de volume dentro do HUD apenas em dispositivos móveis. */
+@media (max-width:700px) and (pointer:coarse) {
+  .starfall-controls > .cv-game-audio { display:none !important; }
+}

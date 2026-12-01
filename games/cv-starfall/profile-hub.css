@@ -83,3 +83,68 @@
 @media (prefers-reduced-motion:reduce) {
   .starfall-profile-button-dot::before,.starfall-profile-panel,.starfall-profile-modal-scrim,.starfall-profile-modal-card { animation:none !important; }
 }
+
+/* Mobile: compact the profile button while keeping the nick readable. */
+@media (max-width: 760px) {
+  .starfall-profile-menu {
+    width: min(300px, calc(100vw - 40px));
+  }
+
+  .starfall-profile-button {
+    min-height: 42px;
+    height: 42px;
+    gap: 9px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+
+  .starfall-profile-button .button-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .starfall-profile-button .button-label {
+    font-size: 12px;
+    letter-spacing: .5px;
+  }
+
+  .starfall-profile-chevron { font-size: 14px; }
+}
+
+@media (max-width: 560px) {
+  .starfall-profile-button {
+    min-height: 40px;
+    height: 40px;
+    gap: 7px;
+    padding-inline: 10px;
+  }
+
+  .starfall-profile-button .button-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .starfall-profile-button .button-label { font-size: 11px; }
+}
+/* Small mobile refinement requested for the profile control. */
+@media (max-width: 760px) {
+  .starfall-profile-menu { width: min(290px, calc(100vw - 40px)); }
+  .starfall-profile-button {
+    min-height: 39px;
+    height: 39px;
+    gap: 7px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 560px) {
+  .starfall-profile-menu { width: min(280px, calc(100vw - 40px)); }
+  .starfall-profile-button {
+    min-height: 37px;
+    height: 37px;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .starfall-profile-button .button-icon { width: 20px; height: 20px; }
+  .starfall-profile-button .button-label { font-size: 10px; }
+  .starfall-profile-chevron { font-size: 13px; }
+}
