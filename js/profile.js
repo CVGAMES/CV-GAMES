@@ -172,11 +172,15 @@
         : await accountAuth.client.rpc('starfall_admin_reset_player_progress', { p_nickname:nickname, p_category:category });
       if (error) throw error;
       const currentNickname = normalizedNickname(profileStore?.getProfile?.()?.nickname);
-      if ((category === 'coins' && currentNickname === nickname) || isBulkReset) {
-        window.CV_GAMES_WALLET?.setBalance?.(0, isBulkReset ? currentNickname : nickname);
+      if (isBulkReset) {
+        window.CV_GAMES_WALLET?.resetSynchronizedBalances?.();
+        await window.CV_GAMES_WALLET?.persistBalance?.(currentNickname);
+      } else if (category === 'coins') {
+        window.CV_GAMES_WALLET?.setBalance?.(0, nickname);
+        if (currentNickname === nickname) await window.CV_GAMES_WALLET?.persistBalance?.(nickname);
       }
       resultMessage = isBulkReset
-        ? `${Number(data?.players_reset) || 0} perfil(is) redefinido(s). Os dados serão limpos em cada dispositivo ao abrir o Starfall; o placar foi mantido.`
+        ? `${Number(data?.players_reset) || 0} perfil(is) redefinido(s). As moedas locais deste navegador foram limpas; nos outros dispositivos, a redefinição será aplicada ao abrir o Starfall. O placar foi mantido.`
         : data?.reset_at
           ? `${label} de ${pilotName} zerados. A redefinição será aplicada quando ele abrir o Starfall.`
           : `${label} de ${pilotName} redefinidos.`;

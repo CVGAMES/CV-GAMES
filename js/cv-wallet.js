@@ -226,6 +226,14 @@
     if (syncNickname === targetNickname && syncReadyNickname === targetNickname) scheduleCloudWrite();
     return safeValue;
   };
+  function resetSynchronizedBalances() {
+    synchronizedProfiles.forEach((nickname) => writeLocalBalance(0, nickname));
+    walletMutationRevision += 1;
+    const nickname = currentNickname();
+    refreshBadges();
+    dispatchBalanceChange(getBalance(nickname), nickname);
+    if (syncNickname === nickname && syncReadyNickname === nickname) scheduleCloudWrite();
+  }
   const addCoins = (amount, nickname) => isUnlimitedProfile(nickname || currentNickname())
     ? Infinity
     : setBalance(getBalance(nickname) + Math.max(0, Math.floor(Number(amount) || 0)), nickname);
@@ -259,7 +267,7 @@
   function getResetMarker(nickname = currentNickname()) {
     try { return localStorage.getItem(resetMarkerKey(nickname)) || ''; } catch { return ''; }
   }
-  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getResetMarker, getSyncError: () => syncLastError });
+  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, resetSynchronizedBalances, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getResetMarker, getSyncError: () => syncLastError });
   window.addEventListener('cv-games-profile-change', () => { refreshBadges(); void activateAccountSync(); });
   window.addEventListener('cv-games-wallet-change', refreshBadges);
   window.addEventListener('storage', (event) => {
