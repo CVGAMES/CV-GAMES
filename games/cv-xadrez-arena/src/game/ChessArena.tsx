@@ -31,7 +31,9 @@ import {
   stepWorldPhysics,
   verifyWorldIntegrity,
   type CharacterInput,
+  type CharacterPhysicsState,
   type PendingPromotion,
+  type PiecePhysicsState,
   type PhysicsEvent,
   type WorldPhysicsState,
 } from './physics';
@@ -59,7 +61,7 @@ import {
   failLoadingState,
   type LoadingProgressState,
 } from './loadingProgress';
-import type { OnlineMove } from '../online/onlineRoom';
+import type { OnlineArenaFrame, OnlineMove } from '../online/onlineRoom';
 
 export interface PlayerCombatHud {
   punchesRemaining: number;
@@ -113,6 +115,7 @@ export interface ArenaController {
   choosePromotion: (pieceType: Exclude<PieceType, 'p' | 'k'>) => void;
   reinitialize: () => void;
   applyOnlineMove: (move: OnlineMove) => boolean;
+  applyOnlineFrame: (frame: OnlineArenaFrame) => boolean;
 }
 
 interface ChessArenaProps {
@@ -129,6 +132,7 @@ interface ChessArenaProps {
   onGameOver: (snapshot: HudSnapshot) => void;
   onPauseRequest: () => void;
   onOnlineMove: (move: OnlineMove) => void;
+  onOnlineFrame: (frame: OnlineArenaFrame) => void;
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
@@ -152,6 +156,48 @@ const ONLINE_IDLE_INPUT: CharacterInput = {
   rightPunchPressed: false,
   grappleHeld: false,
 };
+
+function copyOnlineCharacter(character: CharacterPhysicsState): CharacterPhysicsState {
+  return {
+    ...character,
+    leftHand: { ...character.leftHand },
+    rightHand: { ...character.rightHand },
+  };
+}
+
+function createOnlineArenaFrame(world: WorldPhysicsState, actorColor: PlayerColor): OnlineArenaFrame {
+  const actor = world.characters[actorColor];
+  const affectedColor: PlayerColor = actorColor === 'w' ? 'b' : 'w';
+  const affected = world.characters[affectedColor];
+  const isAffected =
+    actor.grappleTargetColor === affectedColor ||
+    affected.grabbedByColor === actorColor ||
+    affected.hitFlashTimer > 0 ||
+    affected.stunTimer > 0 ||
+    affected.stumbleTimer > 0 ||
+    affected.isKnockedDown;
+  const pieces = Array.from(world.pieces.values())
+    .filter((piece) => {
+      if (piece.captured || piece.heldBy === affectedColor) return false;
+      if (piece.heldBy === actorColor) return true;
+      return piece.heldBy === null && (
+        piece.fallingFromDrop ||
+        piece.settlingTarget !== null ||
+        Math.hypot(piece.vx, piece.vy, piece.vz) > 0.06 ||
+        Math.abs(piece.tiltX) > 0.025 ||
+        Math.abs(piece.tiltZ) > 0.025
+      );
+    })
+    .map((piece): PiecePhysicsState => ({
+      ...piece,
+      settlingTarget: piece.settlingTarget ? { ...piece.settlingTarget } : null,
+    }));
+  return {
+    actor: copyOnlineCharacter(actor),
+    affected: isAffected ? copyOnlineCharacter(affected) : null,
+    pieces,
+  };
+}
 
 interface Particle {
   active: boolean;
@@ -227,6 +273,7 @@ export function ChessArena({
   onGameOver,
   onPauseRequest,
   onOnlineMove,
+  onOnlineFrame,
   controllerRef,
 }: ChessArenaProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -245,6 +292,7 @@ export function ChessArena({
     onGameOver,
     onPauseRequest,
     onOnlineMove,
+    onOnlineFrame,
   });
   const [initAttempt, setInitAttempt] = useState(0);
 
@@ -295,8 +343,9 @@ export function ChessArena({
       onGameOver,
       onPauseRequest,
       onOnlineMove,
+      onOnlineFrame,
     };
-  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest, onOnlineMove]);
+  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest, onOnlineMove, onOnlineFrame]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -450,6 +499,16 @@ export function ChessArena({
 
     const engine = new ChessMatchEngine();
     let world: WorldPhysicsState = createWorldPhysics(engine);
+    const initialRemoteCharacter = world.characters[humanColorRef.current === 'w' ? 'b' : 'w'];
+    let remoteRenderPose = {
+      x: initialRemoteCharacter.x,
+      y: initialRemoteCharacter.y,
+      z: initialRemoteCharacter.z,
+      yaw: initialRemoteCharacter.yaw,
+    };
+    let pendingOnlineFrame: OnlineArenaFrame | null = null;
+    let remoteOnlineInput: CharacterInput = ONLINE_IDLE_INPUT;
+    let lastOnlineFrameSentAt = 0;
 
     const pieceMeshes = new Map<string, THREE.Group>();
     const rebuildAllPieceMeshes = () => {
@@ -932,11 +991,21 @@ export function ChessArena({
         const hColor = nextHumanColor ?? humanColorRef.current;
         humanColorRef.current = hColor;
         onlineModeRef.current = options?.onlineMode ?? false;
+        pendingOnlineFrame = null;
+        remoteOnlineInput = ONLINE_IDLE_INPUT;
+        lastOnlineFrameSentAt = 0;
         const aColor: PlayerColor = hColor === 'w' ? 'b' : 'w';
         const lockMouse = options?.lockMouse ?? true;
 
         engine.reset();
         world = createWorldPhysics(engine);
+        const remoteCharacter = world.characters[hColor === 'w' ? 'b' : 'w'];
+        remoteRenderPose = {
+          x: remoteCharacter.x,
+          y: remoteCharacter.y,
+          z: remoteCharacter.z,
+          yaw: remoteCharacter.yaw,
+        };
         currentAiController.reset(aColor);
         combatInput.reset();
         keysDown.clear();
@@ -1047,6 +1116,11 @@ export function ChessArena({
         }
         hudDirty = true;
         emitHud(true);
+        return true;
+      },
+      applyOnlineFrame: (frame: OnlineArenaFrame) => {
+        if (!onlineModeRef.current || frame.actor.color === humanColorRef.current) return false;
+        pendingOnlineFrame = frame;
         return true;
       },
       reinitialize: () => {
@@ -1487,6 +1561,37 @@ export function ChessArena({
         );
         camera.lookAt(0, 1.2, 0);
       } else if (curPhase === 'playing') {
+        if (onlineModeRef.current && pendingOnlineFrame) {
+          const frame = pendingOnlineFrame;
+          pendingOnlineFrame = null;
+          const localColor = humanColorRef.current;
+          const remoteColor: PlayerColor = localColor === 'w' ? 'b' : 'w';
+          if (frame.actor.color === remoteColor) {
+            const remoteCharacter = world.characters[remoteColor];
+            Object.assign(remoteCharacter, copyOnlineCharacter(frame.actor));
+            remoteOnlineInput = {
+              ...ONLINE_IDLE_INPUT,
+              leftHandHeld: frame.actor.leftHand.prevHeld,
+              rightHandHeld: frame.actor.rightHand.prevHeld,
+              grappleHeld: Boolean(
+                frame.actor.grappleTargetColor ||
+                (frame.actor.leftHand.prevHeld && frame.actor.rightHand.prevHeld),
+              ),
+            };
+            if (frame.affected?.color === localColor) {
+              Object.assign(world.characters[localColor], copyOnlineCharacter(frame.affected));
+            }
+            for (const pieceFrame of frame.pieces) {
+              const piece = world.pieces.get(pieceFrame.id);
+              if (!piece || piece.heldBy === localColor) continue;
+              Object.assign(piece, {
+                ...pieceFrame,
+                settlingTarget: pieceFrame.settlingTarget ? { ...pieceFrame.settlingTarget } : null,
+              });
+            }
+          }
+        }
+
         const activeRefYaw = world.cameraMode === 'character' ? charCamYaw : obsYaw;
         const subSteps = Math.max(1, Math.min(22, Math.ceil(dt / 0.035)));
         const subDt = dt / subSteps;
@@ -1515,7 +1620,6 @@ export function ChessArena({
           const hChar = world.characters[hColor];
           const grabVsGrapple = evaluateGrabVsGrapplePriority(hChar, world, engine);
           const canPunchNow =
-            !onlineModeRef.current &&
             !world.pendingPromotion &&
             !hChar.isKnockedDown &&
             hChar.stunTimer <= 0 &&
@@ -1561,13 +1665,13 @@ export function ChessArena({
             sprintHeld,
             leftHandHeld: resolvedCombat.leftHandHeld,
             rightHandHeld: resolvedCombat.rightHandHeld,
-            leftPunchPressed: onlineModeRef.current ? false : resolvedCombat.leftPunchPressed,
-            rightPunchPressed: onlineModeRef.current ? false : resolvedCombat.rightPunchPressed,
-            grappleHeld: onlineModeRef.current ? false : resolvedCombat.grappleHeld,
+            leftPunchPressed: resolvedCombat.leftPunchPressed,
+            rightPunchPressed: resolvedCombat.rightPunchPressed,
+            grappleHeld: resolvedCombat.grappleHeld,
           };
 
           const aiInput: CharacterInput = onlineModeRef.current
-            ? ONLINE_IDLE_INPUT
+            ? remoteOnlineInput
             : currentAiController.step(
                 world,
                 engine,
@@ -1661,9 +1765,36 @@ export function ChessArena({
         }
       }
 
+      if (onlineModeRef.current && curPhase === 'playing' && now - lastOnlineFrameSentAt >= 50) {
+        lastOnlineFrameSentAt = now;
+        callbacksRef.current.onOnlineFrame(createOnlineArenaFrame(world, humanColorRef.current));
+      }
+
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
-      updateCharacterRigAnimation(whiteRig, world.characters.w, elapsed);
-      updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
+      if (onlineModeRef.current) {
+        const remoteColor: PlayerColor = humanColorRef.current === 'w' ? 'b' : 'w';
+        const remoteCharacter = world.characters[remoteColor];
+        const blend = 1 - Math.exp(-28 * dt);
+        remoteRenderPose.x += (remoteCharacter.x - remoteRenderPose.x) * blend;
+        remoteRenderPose.y += (remoteCharacter.y - remoteRenderPose.y) * blend;
+        remoteRenderPose.z += (remoteCharacter.z - remoteRenderPose.z) * blend;
+        const yawDelta = Math.atan2(
+          Math.sin(remoteCharacter.yaw - remoteRenderPose.yaw),
+          Math.cos(remoteCharacter.yaw - remoteRenderPose.yaw),
+        );
+        remoteRenderPose.yaw += yawDelta * blend;
+        const displayedRemote = { ...remoteCharacter, ...remoteRenderPose };
+        if (remoteColor === 'w') {
+          updateCharacterRigAnimation(whiteRig, displayedRemote, elapsed);
+          updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
+        } else {
+          updateCharacterRigAnimation(whiteRig, world.characters.w, elapsed);
+          updateCharacterRigAnimation(blackRig, displayedRemote, elapsed);
+        }
+      } else {
+        updateCharacterRigAnimation(whiteRig, world.characters.w, elapsed);
+        updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
+      }
 
       let activeCarriedPieceId: string | null = null;
       for (const piece of world.pieces.values()) {
@@ -1831,6 +1962,7 @@ export function ChessArena({
           cycleFocusTarget: () => {},
           choosePromotion: () => {},
           applyOnlineMove: () => false,
+          applyOnlineFrame: () => false,
           reinitialize: () => setInitAttempt((n) => n + 1),
         };
       }

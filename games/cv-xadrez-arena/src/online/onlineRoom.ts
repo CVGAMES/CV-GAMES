@@ -1,4 +1,5 @@
 import type { PieceType, PlayerColor } from '../game/constants';
+import type { CharacterPhysicsState, PiecePhysicsState } from '../game/physics';
 
 export type OnlineRoomRole = 'host' | 'guest';
 export type OnlineRoomStatus = 'connecting' | 'waiting' | 'ready' | 'disconnected' | 'error';
@@ -8,6 +9,12 @@ export interface OnlineMove {
   to: string;
   color: PlayerColor;
   promotion?: Exclude<PieceType, 'p' | 'k'>;
+}
+
+export interface OnlineArenaFrame {
+  actor: CharacterPhysicsState;
+  affected: CharacterPhysicsState | null;
+  pieces: PiecePhysicsState[];
 }
 
 export interface OnlineRoomState {
@@ -34,10 +41,10 @@ interface PresenceMessage {
 
 interface RealtimeChannel {
   on(type: 'presence', filter: { event: 'sync' }, callback: () => void): this;
-  on(type: 'broadcast', filter: { event: 'move' }, callback: (message: PresenceMessage) => void): this;
+  on(type: 'broadcast', filter: { event: 'move' | 'frame' }, callback: (message: PresenceMessage) => void): this;
   subscribe(callback: (status: string) => void): this;
   track(state: PresenceMember): Promise<unknown>;
-  send(message: { type: 'broadcast'; event: 'move'; payload: OnlineMove }): Promise<unknown>;
+  send(message: { type: 'broadcast'; event: 'move'; payload: OnlineMove } | { type: 'broadcast'; event: 'frame'; payload: OnlineArenaFrame }): Promise<unknown>;
   presenceState(): Record<string, PresenceMember[]>;
   unsubscribe(): Promise<unknown>;
 }
@@ -115,6 +122,142 @@ function parseOnlineMove(value: unknown): OnlineMove | null {
   };
 }
 
+const characterNumberFields = [
+  'x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw', 'coyoteTimer', 'jumpBufferTimer', 'walkCycle',
+  'speedRatio', 'leanPitch', 'leanRoll', 'squashY', 'balance', 'stumbleTimer', 'stumbleTwist',
+  'stunTimer', 'pushCooldown', 'knockdownProtectionTimer', 'knockdownBlend', 'hitFlashTimer',
+  'comboTimer', 'comboHits', 'strongComboCooldown', 'combatEnergy', 'energyRegenDelay',
+  'punchesRemaining', 'punchSequenceCooldown', 'grappleDuration', 'grappleAttemptTimer',
+  'grappleStruggleMeter', 'grappleEscapeCooldown', 'grappleTapCooldown', 'grappleBreakAnimTimer',
+  'twoHandHitsTaken',
+] as const;
+
+const handNumberFields = [
+  'reachBlend', 'worldX', 'worldY', 'worldZ', 'punchTimer', 'punchCooldown',
+] as const;
+
+function readOnlineNumbers(
+  value: Record<string, unknown>,
+  fields: readonly string[],
+): Record<string, number> | null {
+  const result: Record<string, number> = {};
+  for (const field of fields) {
+    const number = value[field];
+    if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) > 100_000) {
+      return null;
+    }
+    result[field] = number;
+  }
+  return result;
+}
+
+function parseOnlineHand(value: unknown): CharacterPhysicsState['leftHand'] | null {
+  if (!value || typeof value !== 'object') return null;
+  const hand = value as Record<string, unknown>;
+  const numbers = readOnlineNumbers(hand, handNumberFields);
+  const grabbedPieceId = hand.grabbedPieceId;
+  if (
+    !numbers ||
+    typeof hand.reaching !== 'boolean' ||
+    typeof hand.punchHitRegistered !== 'boolean' ||
+    typeof hand.punchChargeConsumed !== 'boolean' ||
+    typeof hand.prevHeld !== 'boolean' ||
+    !(grabbedPieceId === null || (typeof grabbedPieceId === 'string' && grabbedPieceId.length <= 64))
+  ) return null;
+  return {
+    ...numbers,
+    reaching: hand.reaching,
+    grabbedPieceId,
+    punchHitRegistered: hand.punchHitRegistered,
+    punchChargeConsumed: hand.punchChargeConsumed,
+    prevHeld: hand.prevHeld,
+  } as CharacterPhysicsState['leftHand'];
+}
+
+function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
+  if (!value || typeof value !== 'object') return null;
+  const character = value as Record<string, unknown>;
+  const color = character.color;
+  const numbers = readOnlineNumbers(character, characterNumberFields);
+  const leftHand = parseOnlineHand(character.leftHand);
+  const rightHand = parseOnlineHand(character.rightHand);
+  const colorOrNull = (candidate: unknown) => candidate === null || candidate === 'w' || candidate === 'b';
+  const comboLastHand = character.comboLastHand;
+  const twoHandPieceId = character.twoHandPieceId;
+  if (
+    (color !== 'w' && color !== 'b') || !numbers || !leftHand || !rightHand ||
+    typeof character.grounded !== 'boolean' || typeof character.isKnockedDown !== 'boolean' ||
+    !colorOrNull(character.grappleTargetColor) || !colorOrNull(character.grabbedByColor) ||
+    !colorOrNull(character.comboTargetColor) ||
+    !(comboLastHand === null || comboLastHand === 'left' || comboLastHand === 'right') ||
+    !(twoHandPieceId === null || (typeof twoHandPieceId === 'string' && twoHandPieceId.length <= 64))
+  ) return null;
+
+  return {
+    ...numbers,
+    color,
+    grounded: character.grounded,
+    isKnockedDown: character.isKnockedDown,
+    comboLastHand,
+    comboTargetColor: character.comboTargetColor,
+    grappleTargetColor: character.grappleTargetColor,
+    grabbedByColor: character.grabbedByColor,
+    twoHandPieceId,
+    leftHand,
+    rightHand,
+  } as CharacterPhysicsState;
+}
+
+function parseOnlinePiece(value: unknown): PiecePhysicsState | null {
+  if (!value || typeof value !== 'object') return null;
+  const piece = value as Record<string, unknown>;
+  const numbers = readOnlineNumbers(piece, [
+    'x', 'y', 'z', 'vx', 'vy', 'vz', 'tiltX', 'tiltZ', 'heldHands', 'capturedSlotIndex',
+  ]);
+  const settlingTarget = piece.settlingTarget;
+  let parsedTarget: PiecePhysicsState['settlingTarget'] = null;
+  if (settlingTarget !== null) {
+    if (!settlingTarget || typeof settlingTarget !== 'object') return null;
+    const target = settlingTarget as Record<string, unknown>;
+    if (['x', 'y', 'z'].some((field) => typeof target[field] !== 'number' || !Number.isFinite(target[field]))) return null;
+    parsedTarget = { x: target.x as number, y: target.y as number, z: target.z as number };
+  }
+  if (
+    !numbers || typeof piece.id !== 'string' || piece.id.length < 1 || piece.id.length > 64 ||
+    typeof piece.originSquare !== 'string' || !/^[a-h][1-8]$/.test(piece.originSquare) ||
+    (piece.color !== 'w' && piece.color !== 'b') ||
+    !['p', 'r', 'n', 'b', 'q', 'k'].includes(String(piece.type)) ||
+    !(piece.heldBy === null || piece.heldBy === 'w' || piece.heldBy === 'b') ||
+    typeof piece.fallingFromDrop !== 'boolean' || typeof piece.captured !== 'boolean'
+  ) return null;
+  return {
+    ...numbers,
+    id: piece.id,
+    color: piece.color,
+    type: piece.type as PieceType,
+    originSquare: piece.originSquare,
+    heldBy: piece.heldBy,
+    fallingFromDrop: piece.fallingFromDrop,
+    settlingTarget: parsedTarget,
+    captured: piece.captured,
+  } as PiecePhysicsState;
+}
+
+function parseOnlineArenaFrame(value: unknown, remoteColor: PlayerColor, localColor: PlayerColor): OnlineArenaFrame | null {
+  if (!value || typeof value !== 'object') return null;
+  const frame = value as Record<string, unknown>;
+  const actor = parseOnlineCharacter(frame.actor);
+  const affected = frame.affected === null ? null : parseOnlineCharacter(frame.affected);
+  if (
+    !actor || actor.color !== remoteColor ||
+    (frame.affected !== null && (!affected || affected.color !== localColor)) ||
+    !Array.isArray(frame.pieces) || frame.pieces.length > 32
+  ) return null;
+  const pieces = frame.pieces.map(parseOnlinePiece);
+  if (pieces.some((piece) => piece === null)) return null;
+  return { actor, affected, pieces: pieces as PiecePhysicsState[] };
+}
+
 export class OnlineRoomSession {
   readonly code: string;
   readonly role: OnlineRoomRole;
@@ -125,6 +268,7 @@ export class OnlineRoomSession {
   private readonly channel: RealtimeChannel;
   private readonly onState: (state: OnlineRoomState) => void;
   private readonly onMove: (move: OnlineMove) => void;
+  private readonly onFrame: (frame: OnlineArenaFrame) => void;
   private state: OnlineRoomState;
   private lastPublishedState = '';
   private tracked = false;
@@ -132,6 +276,7 @@ export class OnlineRoomSession {
   private opponentWasConnected = false;
   private roomLocked = false;
   private guestTimeout = 0;
+  private lastFrameSentAt = 0;
 
   constructor(
     code: string,
@@ -139,6 +284,7 @@ export class OnlineRoomSession {
     nickname: string,
     onState: (state: OnlineRoomState) => void,
     onMove: (move: OnlineMove) => void,
+    onFrame: (frame: OnlineArenaFrame) => void,
   ) {
     const config = window.parent.CV_GAMES_SUPABASE;
     const sdk = window.parent.supabase;
@@ -152,6 +298,7 @@ export class OnlineRoomSession {
     this.localNickname = nickname;
     this.onState = onState;
     this.onMove = onMove;
+    this.onFrame = onFrame;
     this.state = {
       code: this.code,
       role,
@@ -163,7 +310,7 @@ export class OnlineRoomSession {
     };
     this.client = sdk.createClient(config.url, config.publicKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      realtime: { params: { eventsPerSecond: 5 } },
+      realtime: { params: { eventsPerSecond: 30 } },
     });
     this.channel = this.client.channel(`cv-xadrez-arena:${this.code}`, {
       config: { presence: { key: this.sessionId }, broadcast: { self: false } },
@@ -173,6 +320,10 @@ export class OnlineRoomSession {
     this.channel.on('broadcast', { event: 'move' }, ({ payload }) => {
       const move = parseOnlineMove(payload);
       if (move && move.color !== this.localColor && !this.disposed) this.onMove(move);
+    });
+    this.channel.on('broadcast', { event: 'frame' }, ({ payload }) => {
+      const frame = parseOnlineArenaFrame(payload, this.localColor === 'w' ? 'b' : 'w', this.localColor);
+      if (frame && !this.disposed) this.onFrame(frame);
     });
     this.channel.subscribe((status) => {
       if (this.disposed) return;
@@ -295,6 +446,18 @@ export class OnlineRoomSession {
       if (status !== 'ok') this.fail('O lance não foi sincronizado. A partida foi pausada para evitar divergência.');
     } catch {
       this.fail('A conexão caiu antes de sincronizar o lance. A partida foi pausada.');
+    }
+  }
+
+  async sendFrame(frame: OnlineArenaFrame): Promise<void> {
+    const now = performance.now();
+    if (this.disposed || this.state.status !== 'ready' || frame.actor.color !== this.localColor || now - this.lastFrameSentAt < 50) return;
+    this.lastFrameSentAt = now;
+    try {
+      const status = await this.channel.send({ type: 'broadcast', event: 'frame', payload: frame });
+      if (status !== 'ok') this.fail('A sincronização das ações caiu. A partida foi pausada.');
+    } catch {
+      this.fail('A conexão caiu durante a partida. A partida foi pausada.');
     }
   }
 

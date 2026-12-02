@@ -20,6 +20,7 @@ import {
   createRoomCode,
   OnlineRoomSession,
   readCurrentProfileNickname,
+  type OnlineArenaFrame,
   type OnlineMove,
   type OnlineRoomRole,
   type OnlineRoomState,
@@ -413,6 +414,10 @@ export default function App() {
     controllerRef.current?.applyOnlineMove(move);
   }, []);
 
+  const applyRemoteFrame = useCallback((frame: OnlineArenaFrame) => {
+    controllerRef.current?.applyOnlineFrame(frame);
+  }, []);
+
   const handleOnlineRoomState = useCallback((next: OnlineRoomState) => {
     setOnlineRoom(next);
     if (
@@ -452,6 +457,7 @@ export default function App() {
         readCurrentProfileNickname(),
         handleOnlineRoomState,
         applyRemoteMove,
+        applyRemoteFrame,
       );
       onlineSessionRef.current = session;
       setOnlineRoom(session.getState());
@@ -467,7 +473,7 @@ export default function App() {
         message,
       });
     }
-  }, [applyRemoteMove, handleOnlineRoomState]);
+  }, [applyRemoteFrame, applyRemoteMove, handleOnlineRoomState]);
 
   const toggleMute = useCallback(() => {
     handleUpdateSettings({ ...settings, muted: !settings.muted });
@@ -554,6 +560,15 @@ export default function App() {
           ? 'IA jogando…'
           : null
       : null;
+  const combatHudPlayers = onlineMode
+    ? [
+        { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
+        { id: 'p2', label: onlineOpponentNickname || 'Adversário', swatch: '#e05d44', data: hud.combat.ai },
+      ]
+    : [
+        { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
+        { id: 'p2', label: 'Computador', swatch: '#e05d44', data: hud.combat.ai },
+      ];
 
   return (
     <div
@@ -577,6 +592,7 @@ export default function App() {
             onGameOver={handleGameOver}
             onPauseRequest={handlePauseRequest}
             onOnlineMove={(move) => { void onlineSessionRef.current?.sendMove(move); }}
+            onOnlineFrame={(frame) => { void onlineSessionRef.current?.sendFrame(frame); }}
             controllerRef={controllerRef}
           />
         </Suspense>
@@ -756,17 +772,12 @@ export default function App() {
               </div>
 
               <div className="pointer-events-none flex flex-wrap items-center gap-2">
-                {onlineMode ? (
+                {onlineMode && (
                   <div className="rounded-lg border border-[#a78bfa]/30 bg-[rgba(10,16,34,0.88)] px-2.5 py-1 text-[11px] font-semibold text-[#ddd6fe]">
-                    XADREZ ONLINE · LANCES SINCRONIZADOS
+                    XADREZ ONLINE · AÇÕES SINCRONIZADAS
                   </div>
-                ) : (
-                  (
-                  [
-                    { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
-                    { id: 'p2', label: 'Computador', swatch: '#e05d44', data: hud.combat.ai },
-                  ] as const
-                ).map(({ id, label, swatch, data }) => {
+                )}
+                {combatHudPlayers.map(({ id, label, swatch, data }) => {
                   const recharging = data.cooldownSeconds > 0;
                   const punchLabel = recharging
                     ? `RECARGA ${data.cooldownSeconds}s (0/${MAX_PUNCHES_PER_SEQUENCE})`
@@ -855,8 +866,7 @@ export default function App() {
                       />
                     </div>
                   );
-                  })
-                )}
+                })}
 
                 {aiActivityLabel && (
                   <div
