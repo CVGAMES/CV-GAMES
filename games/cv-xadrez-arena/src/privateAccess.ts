@@ -1,5 +1,3 @@
-const ALLOWED_PROFILES = new Set(['educvv dev', 'educvv dev1', 'lista']);
-
 export function normalizeArenaProfileName(value: unknown): string {
   return String(value ?? '')
     .trim()
@@ -8,11 +6,13 @@ export function normalizeArenaProfileName(value: unknown): string {
 }
 
 export function canAccessArenaProfile(serializedProfile: string | null): boolean {
-  if (!serializedProfile) return false;
+  // O CV GAMES mostra "Jogador" como perfil padrão quando ainda não existe nick salvo.
+  if (!serializedProfile) return true;
 
   try {
     const profile = JSON.parse(serializedProfile) as { nickname?: unknown } | null;
-    return ALLOWED_PROFILES.has(normalizeArenaProfileName(profile?.nickname));
+    const nickname = normalizeArenaProfileName(profile?.nickname);
+    return Array.from(nickname).length > 0 && Array.from(nickname).length <= 24;
   } catch {
     return false;
   }

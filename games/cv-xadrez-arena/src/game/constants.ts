@@ -68,6 +68,7 @@ export type GamePhase =
   | 'loading'
   | 'menu'
   | 'mode'
+  | 'onlineLobby'
   | 'difficulty'
   | 'howto'
   | 'settings'

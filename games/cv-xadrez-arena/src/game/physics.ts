@@ -875,7 +875,7 @@ export function completePendingPromotion(
   }
 }
 
-function applyAcceptedMoveToPhysics(
+export function applyAcceptedMoveToPhysics(
   piece: PiecePhysicsState,
   outcome: MoveOutcome,
   world: WorldPhysicsState,

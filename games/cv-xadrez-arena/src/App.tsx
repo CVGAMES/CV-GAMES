@@ -17,6 +17,14 @@ import { LoadingScreen } from './components/LoadingScreen';
 import type { GameSettings } from './components/SettingsScreen';
 import type { ArenaController, HudSnapshot } from './game/ChessArena';
 import {
+  createRoomCode,
+  OnlineRoomSession,
+  readCurrentProfileNickname,
+  type OnlineMove,
+  type OnlineRoomRole,
+  type OnlineRoomState,
+} from './online/onlineRoom';
+import {
   AI_DIFFICULTIES,
   AI_DIFFICULTY_STORAGE_KEY,
   MAX_PUNCHES_PER_SEQUENCE,
@@ -53,6 +61,9 @@ const SettingsScreen = lazy(() =>
 );
 const MoveHistoryPanel = lazy(() =>
   import('./components/MoveHistoryPanel').then((m) => ({ default: m.MoveHistoryPanel })),
+);
+const OnlineRoomScreen = lazy(() =>
+  import('./components/OnlineRoomScreen').then((m) => ({ default: m.OnlineRoomScreen })),
 );
 
 class ArenaErrorBoundary extends Component<
@@ -244,8 +255,13 @@ export default function App() {
   const [arenaMountKey, setArenaMountKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
+  const [onlineRoom, setOnlineRoom] = useState<OnlineRoomState | null>(null);
+  const [onlineMode, setOnlineMode] = useState(false);
+  const [onlineOpponentNickname, setOnlineOpponentNickname] = useState('');
 
   const controllerRef = useRef<ArenaController | null>(null);
+  const onlineSessionRef = useRef<OnlineRoomSession | null>(null);
+  const onlineStartRoomRef = useRef('');
 
   useEffect(() => {
     const updateFullscreenState = () => {
@@ -361,6 +377,14 @@ export default function App() {
       document.activeElement.blur();
     }
     saveDifficultyLocally(difficulty);
+    setOnlineMode(false);
+    onlineStartRoomRef.current = '';
+    setOnlineOpponentNickname('');
+    if (onlineSessionRef.current) {
+      void onlineSessionRef.current.leave();
+      onlineSessionRef.current = null;
+    }
+    setOnlineRoom(null);
     const nextColor = pickRandomHumanColor();
     setHumanColor(nextColor);
     setHud(createInitialHud(nextColor, true));
@@ -371,11 +395,79 @@ export default function App() {
   }, [difficulty]);
 
   const returnToMainMenu = useCallback(() => {
+    if (onlineSessionRef.current) {
+      void onlineSessionRef.current.leave();
+      onlineSessionRef.current = null;
+    }
+    setOnlineRoom(null);
+    setOnlineMode(false);
+    onlineStartRoomRef.current = '';
+    setOnlineOpponentNickname('');
     setColorBanner(null);
     setHistoryOpen(false);
     controllerRef.current?.resetMatch(humanColor, { lockMouse: false });
     setPhase('menu');
   }, [humanColor]);
+
+  const applyRemoteMove = useCallback((move: OnlineMove) => {
+    controllerRef.current?.applyOnlineMove(move);
+  }, []);
+
+  const handleOnlineRoomState = useCallback((next: OnlineRoomState) => {
+    setOnlineRoom(next);
+    if (
+      onlineStartRoomRef.current === next.code &&
+      (next.status === 'disconnected' || next.status === 'error')
+    ) {
+      setPhase((current) => current === 'playing' ? 'paused' : current);
+    }
+    if (next.status === 'ready' && onlineStartRoomRef.current !== next.code) {
+      onlineStartRoomRef.current = next.code;
+      setOnlineMode(true);
+      setOnlineOpponentNickname(next.opponentNickname ?? 'Adversário');
+      setHumanColor(next.localColor);
+      setHud(createInitialHud(next.localColor, false));
+      setHistoryOpen(false);
+      setColorBanner(null);
+      controllerRef.current?.resetMatch(next.localColor, { lockMouse: false, onlineMode: true });
+      setPhase('playing');
+    } else if (next.status === 'ready' && onlineStartRoomRef.current === next.code) {
+      setPhase((current) => current === 'paused' ? 'playing' : current);
+    }
+  }, []);
+
+  const startOnlineRoom = useCallback((role: OnlineRoomRole, requestedCode?: string) => {
+    if (onlineSessionRef.current) {
+      void onlineSessionRef.current.leave();
+      onlineSessionRef.current = null;
+    }
+    setOnlineMode(false);
+    onlineStartRoomRef.current = '';
+    setOnlineRoom(null);
+    const code = requestedCode ?? createRoomCode();
+    try {
+      const session = new OnlineRoomSession(
+        code,
+        role,
+        readCurrentProfileNickname(),
+        handleOnlineRoomState,
+        applyRemoteMove,
+      );
+      onlineSessionRef.current = session;
+      setOnlineRoom(session.getState());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível criar a sala online.';
+      setOnlineRoom({
+        code,
+        role,
+        localColor: role === 'host' ? 'w' : 'b',
+        localNickname: readCurrentProfileNickname(),
+        opponentNickname: null,
+        status: 'error',
+        message,
+      });
+    }
+  }, [applyRemoteMove, handleOnlineRoomState]);
 
   const toggleMute = useCallback(() => {
     handleUpdateSettings({ ...settings, muted: !settings.muted });
@@ -451,7 +543,7 @@ export default function App() {
   const aiColor: PlayerColor = hud.humanColor === 'w' ? 'b' : 'w';
   const humanColorLabel = hud.humanColor === 'w' ? 'Brancas' : 'Pretas';
 
-  const aiActivityLabel =
+  const aiActivityLabel = !onlineMode &&
     hud.status.turn === aiColor && !hud.status.isGameOver
       ? hud.aiPhase === 'thinking'
         ? 'IA pensando…'
@@ -476,6 +568,7 @@ export default function App() {
             phase={phase}
             difficulty={difficulty}
             humanColor={humanColor}
+            onlineMode={onlineMode}
             cameraSensitivity={settings.cameraSensitivity}
             mouseLockSensitivity={settings.mouseLockSensitivity}
             graphicsQuality={settings.graphicsQuality}
@@ -483,6 +576,7 @@ export default function App() {
             onHudUpdate={handleHudUpdate}
             onGameOver={handleGameOver}
             onPauseRequest={handlePauseRequest}
+            onOnlineMove={(move) => { void onlineSessionRef.current?.sendMove(move); }}
             controllerRef={controllerRef}
           />
         </Suspense>
@@ -516,7 +610,39 @@ export default function App() {
         <Suspense fallback={null}>
           <ModeSelectScreen
             onSelectVsComputer={() => setPhase('difficulty')}
+            onSelectOnline={() => {
+              setOnlineRoom(null);
+              setPhase('onlineLobby');
+            }}
             onBack={() => setPhase('menu')}
+          />
+        </Suspense>
+      )}
+
+      {phase === 'onlineLobby' && (
+        <Suspense fallback={null}>
+          <OnlineRoomScreen
+            nickname={readCurrentProfileNickname()}
+            room={onlineRoom}
+            onCreateRoom={() => startOnlineRoom('host')}
+            onJoinRoom={(code) => startOnlineRoom('guest', code)}
+            onBack={() => {
+              if (onlineSessionRef.current) {
+                void onlineSessionRef.current.leave();
+                onlineSessionRef.current = null;
+              }
+              setOnlineRoom(null);
+              onlineStartRoomRef.current = '';
+              setPhase('mode');
+            }}
+            onCancelRoom={() => {
+              if (onlineSessionRef.current) {
+                void onlineSessionRef.current.leave();
+                onlineSessionRef.current = null;
+              }
+              setOnlineRoom(null);
+              onlineStartRoomRef.current = '';
+            }}
           />
         </Suspense>
       )}
@@ -587,8 +713,17 @@ export default function App() {
                 <span className="text-[#475569]" aria-hidden="true">·</span>
 
                 <div className="text-xs font-medium text-[#a78bfa] whitespace-nowrap">
-                  Nível {difficulty}: {activeDifficultyInfo.name}
+                  {onlineMode ? `Contra ${onlineOpponentNickname || 'Adversário'}` : `Nível ${difficulty}: ${activeDifficultyInfo.name}`}
                 </div>
+
+                {onlineMode && onlineRoom && (
+                  <>
+                    <span className="text-[#475569]" aria-hidden="true">·</span>
+                    <div className="text-xs font-mono font-semibold tracking-wider text-[#c4b5fd] whitespace-nowrap">
+                      SALA {onlineRoom.code}
+                    </div>
+                  </>
+                )}
 
                 <span className="text-[#475569]" aria-hidden="true">·</span>
 
@@ -620,9 +755,13 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Indicadores discretos de combate (6 cargas para socos/agarrões / recarga 10s) */}
               <div className="pointer-events-none flex flex-wrap items-center gap-2">
-                {(
+                {onlineMode ? (
+                  <div className="rounded-lg border border-[#a78bfa]/30 bg-[rgba(10,16,34,0.88)] px-2.5 py-1 text-[11px] font-semibold text-[#ddd6fe]">
+                    XADREZ ONLINE · LANCES SINCRONIZADOS
+                  </div>
+                ) : (
+                  (
                   [
                     { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
                     { id: 'p2', label: 'Computador', swatch: '#e05d44', data: hud.combat.ai },
@@ -716,7 +855,8 @@ export default function App() {
                       />
                     </div>
                   );
-                })}
+                  })
+                )}
 
                 {aiActivityLabel && (
                   <div
@@ -906,7 +1046,11 @@ export default function App() {
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#22d3ee] mb-1.5 text-left md:text-center">
                   CONTROLES DO JOGADOR
                 </div>
-                <div className="flex flex-wrap items-center justify-start md:justify-center gap-x-3.5 gap-y-1 text-xs text-[#e2e8f0]">
+                {onlineMode ? (
+                  <div className="text-xs leading-relaxed text-[#e2e8f0]">
+                    <strong className="text-white">WASD</strong> mover · <strong className="text-white">Mouse</strong> câmera · <strong className="text-white">Botão esquerdo/direito</strong> pegar e mover peças · golpes e agarrões ficam desativados nesta sala · <strong className="text-white">ESC</strong> pausa
+                  </div>
+                ) : <div className="flex flex-wrap items-center justify-start md:justify-center gap-x-3.5 gap-y-1 text-xs text-[#e2e8f0]">
                   <span><strong className="text-white">WASD</strong> – Mover / Arrastar</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">Mouse</strong> – Câmera</span>
@@ -922,7 +1066,7 @@ export default function App() {
                   <span><strong className="text-white">CTRL</strong> – Travar mira</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">TAB</strong> – Histórico</span>
-                </div>
+                </div>}
               </div>
             )}
           </div>
@@ -979,7 +1123,7 @@ export default function App() {
               Jogo Pausado
             </h2>
             <p className="text-xs sm:text-sm text-[#94a3b8] mb-6">
-              CV XADREZ ARENA 3D · Você ({humanColorLabel}) · Lance {hud.status.moveNumber} · Nível {difficulty}
+              CV XADREZ ARENA 3D · Você ({humanColorLabel}) · Lance {hud.status.moveNumber} · {onlineMode ? `Adversário: ${onlineOpponentNickname}` : `Nível ${difficulty}`}
             </p>
             <div className="flex flex-col gap-3">
               <button
@@ -990,7 +1134,7 @@ export default function App() {
               >
                 CONTINUAR
               </button>
-              <button
+              {!onlineMode && <button
                 type="button"
                 data-testid="pause-restart-btn"
                 onClick={beginMatchWithRandomColor}
@@ -998,7 +1142,7 @@ export default function App() {
               >
                 <RotateCcw className="w-4 h-4 text-[#22d3ee]" />
                 <span>REINICIAR PARTIDA</span>
-              </button>
+              </button>}
               <button
                 type="button"
                 data-testid="pause-settings-btn"
@@ -1025,6 +1169,17 @@ export default function App() {
         </div>
       )}
 
+      {onlineMode && phase !== 'gameover' && onlineRoom && (onlineRoom.status === 'disconnected' || onlineRoom.status === 'error') && (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="online-disconnect-title" className="w-full max-w-md rounded-3xl border border-[#a78bfa]/45 bg-[#0e1529] p-6 shadow-2xl cv-animate-in">
+            <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#c4b5fd]">SALA {onlineRoom.code}</div>
+            <h2 id="online-disconnect-title" className="mt-2 font-display text-2xl font-bold text-white">Conexão da partida interrompida</h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#cbd5e1]">{onlineRoom.message} Para evitar que os tabuleiros fiquem diferentes, a partida foi pausada.</p>
+            <button type="button" onClick={returnToMainMenu} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#2563eb] px-4 py-3 font-bold text-white">VOLTAR AO MENU</button>
+          </section>
+        </div>
+      )}
+
       {/* MODAL DE FIM DE JOGO (VITÓRIA / DERROTA / EMPATE) */}
       {phase === 'gameover' && (
         <div data-testid="gameover-modal" className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4">
@@ -1040,7 +1195,13 @@ export default function App() {
               {hud.status.outcomeText}
             </h2>
             <p className="text-sm text-[#cbd5e1] mb-6">
-              {hud.status.isCheckmate
+              {onlineMode
+                ? hud.status.winner === hud.humanColor
+                  ? `Você venceu ${onlineOpponentNickname} com as peças ${humanColorLabel}.`
+                  : hud.status.winner
+                    ? `${onlineOpponentNickname} venceu esta partida.`
+                    : 'A partida terminou empatada.'
+                : hud.status.isCheckmate
                 ? hud.status.winner === hud.humanColor
                   ? `Vitória com as peças ${humanColorLabel}! Você derrotou o computador no Nível ${difficulty} (${activeDifficultyInfo.name}).`
                   : `Derrota no Nível ${difficulty} (${activeDifficultyInfo.name}). O computador deu xeque-mate.`
@@ -1061,7 +1222,7 @@ export default function App() {
                 </div>
               </div>
               <div className="bg-[#121a33] border border-[#1e2d4d] rounded-xl p-3">
-                <div className="text-[11px] uppercase tracking-wider text-[#94a3b8]">Capturas da IA</div>
+                  <div className="text-[11px] uppercase tracking-wider text-[#94a3b8]">{onlineMode ? 'Capturas do adversário' : 'Capturas da IA'}</div>
                 <div className="text-xl font-semibold font-mono-tabular text-[#e05d44] mt-0.5">
                   {hud.capturedByAi}
                 </div>
@@ -1072,12 +1233,12 @@ export default function App() {
               <button
                 type="button"
                 data-start="true"
-                onClick={beginMatchWithRandomColor}
+                onClick={onlineMode ? returnToMainMenu : beginMatchWithRandomColor}
                 className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#2563eb] hover:from-[#22d3ee] hover:to-[#3b82f6] text-white font-display font-bold tracking-wide transition-all cursor-pointer"
               >
-                JOGAR NOVAMENTE
+                {onlineMode ? 'VOLTAR AO MENU E CRIAR NOVA SALA' : 'JOGAR NOVAMENTE'}
               </button>
-              <button
+              {!onlineMode && <button
                 type="button"
                 onClick={() => {
                   controllerRef.current?.resetMatch(humanColor, { lockMouse: false });
@@ -1086,7 +1247,7 @@ export default function App() {
                 className="w-full py-2.5 px-4 rounded-xl bg-[#121a33] hover:bg-[#192547] text-[#e2e8f0] font-medium text-sm border border-[#1e2d4d] transition-colors cursor-pointer"
               >
                 Escolher Dificuldade
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={returnToMainMenu}

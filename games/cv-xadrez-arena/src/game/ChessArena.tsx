@@ -27,6 +27,7 @@ import {
   createWorldPhysics,
   evaluateGrabVsGrapplePriority,
   setCameraMode,
+  applyAcceptedMoveToPhysics,
   stepWorldPhysics,
   verifyWorldIntegrity,
   type CharacterInput,
@@ -58,6 +59,7 @@ import {
   failLoadingState,
   type LoadingProgressState,
 } from './loadingProgress';
+import type { OnlineMove } from '../online/onlineRoom';
 
 export interface PlayerCombatHud {
   punchesRemaining: number;
@@ -101,7 +103,7 @@ export interface HudSnapshot {
 }
 
 export interface ArenaController {
-  resetMatch: (nextHumanColor?: PlayerColor, options?: { lockMouse?: boolean }) => void;
+  resetMatch: (nextHumanColor?: PlayerColor, options?: { lockMouse?: boolean; onlineMode?: boolean }) => void;
   enableMouseLock: (requestNativePointerLock?: boolean) => void;
   unlockMouseLock: () => void;
   toggleMouseLock: () => void;
@@ -110,12 +112,14 @@ export interface ArenaController {
   cycleFocusTarget: () => void;
   choosePromotion: (pieceType: Exclude<PieceType, 'p' | 'k'>) => void;
   reinitialize: () => void;
+  applyOnlineMove: (move: OnlineMove) => boolean;
 }
 
 interface ChessArenaProps {
   phase: GamePhase;
   difficulty: AiDifficulty;
   humanColor: PlayerColor;
+  onlineMode: boolean;
   cameraSensitivity: number;
   mouseLockSensitivity: number;
   graphicsQuality: GraphicsQuality;
@@ -124,6 +128,7 @@ interface ChessArenaProps {
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onGameOver: (snapshot: HudSnapshot) => void;
   onPauseRequest: () => void;
+  onOnlineMove: (move: OnlineMove) => void;
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
@@ -135,6 +140,18 @@ const MENU_BG_COLOR = new THREE.Color(0x060b18);
 const GAME_BG_COLOR = new THREE.Color(0x0f172a);
 const MENU_RIM_COLOR = new THREE.Color(0x22d3ee);
 const GAME_RIM_COLOR = new THREE.Color(0x60a5fa);
+const ONLINE_IDLE_INPUT: CharacterInput = {
+  moveForward: 0,
+  moveRight: 0,
+  jumpPressed: false,
+  jumpHeld: false,
+  sprintHeld: false,
+  leftHandHeld: false,
+  rightHandHeld: false,
+  leftPunchPressed: false,
+  rightPunchPressed: false,
+  grappleHeld: false,
+};
 
 interface Particle {
   active: boolean;
@@ -154,6 +171,7 @@ function isMenuShowcasePhase(phase: GamePhase): boolean {
     phase === 'loading' ||
     phase === 'menu' ||
     phase === 'mode' ||
+    phase === 'onlineLobby' ||
     phase === 'difficulty' ||
     phase === 'howto' ||
     phase === 'settings'
@@ -199,6 +217,7 @@ export function ChessArena({
   phase,
   difficulty,
   humanColor,
+  onlineMode,
   cameraSensitivity,
   mouseLockSensitivity,
   graphicsQuality,
@@ -207,12 +226,14 @@ export function ChessArena({
   onHudUpdate,
   onGameOver,
   onPauseRequest,
+  onOnlineMove,
   controllerRef,
 }: ChessArenaProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef<GamePhase>(phase);
   const difficultyRef = useRef<AiDifficulty>(difficulty);
   const humanColorRef = useRef<PlayerColor>(humanColor);
+  const onlineModeRef = useRef(onlineMode);
   const sensitivityRef = useRef<number>(cameraSensitivity);
   const mouseLockSensRef = useRef<number>(mouseLockSensitivity);
   const graphicsQualityRef = useRef<GraphicsQuality>(graphicsQuality);
@@ -223,6 +244,7 @@ export function ChessArena({
     onHudUpdate,
     onGameOver,
     onPauseRequest,
+    onOnlineMove,
   });
   const [initAttempt, setInitAttempt] = useState(0);
 
@@ -249,6 +271,10 @@ export function ChessArena({
   }, [humanColor]);
 
   useEffect(() => {
+    onlineModeRef.current = onlineMode;
+  }, [onlineMode]);
+
+  useEffect(() => {
     sensitivityRef.current = cameraSensitivity;
   }, [cameraSensitivity]);
 
@@ -268,8 +294,9 @@ export function ChessArena({
       onHudUpdate,
       onGameOver,
       onPauseRequest,
+      onOnlineMove,
     };
-  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest]);
+  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest, onOnlineMove]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -623,6 +650,7 @@ export function ChessArena({
     let pointerLockIgnoreUntilMs = 0;
 
     let toastMessage: string | null = null;
+    let applyingRemoteOnlineMove = false;
     let toastTimer = 0;
     const setToast = (msg: string, duration = 2.1) => {
       toastMessage = msg;
@@ -653,6 +681,15 @@ export function ChessArena({
       const hColor = humanColorRef.current;
       const aColor: PlayerColor = hColor === 'w' ? 'b' : 'w';
       const status = engine.getStatus(hColor);
+      if (onlineModeRef.current) {
+        status.outcomeText = status.isGameOver
+          ? status.winner === hColor
+            ? 'Xeque-mate — Você venceu!'
+            : status.winner
+              ? 'Xeque-mate — Seu adversário venceu'
+              : 'Partida encerrada'
+          : `${status.inCheck ? 'Xeque — ' : ''}${status.turn === hColor ? 'Sua vez' : 'Vez do adversário'}`;
+      }
 
       const wHud = toPlayerCombatHud('w');
       const bHud = toPlayerCombatHud('b');
@@ -723,6 +760,20 @@ export function ChessArena({
         } else if (ev.type === 'release_valid') {
           soundFX.playPlaceValid();
           spawnBurst(ev.x ?? 0, 0, ev.z ?? 0, 12, 4.4);
+          if (
+            onlineModeRef.current &&
+            !applyingRemoteOnlineMove &&
+            ev.color === humanColorRef.current &&
+            ev.outcome?.accepted &&
+            ev.from && ev.to
+          ) {
+            callbacksRef.current.onOnlineMove({
+              from: ev.from,
+              to: ev.to,
+              color: ev.color,
+              promotion: ev.outcome.promotedTo as OnlineMove['promotion'],
+            });
+          }
           hudDirty = true;
           const st = engine.getStatus(hColor);
           if (st.isGameOver) {
@@ -877,9 +928,10 @@ export function ChessArena({
     };
 
     controllerRef.current = {
-      resetMatch: (nextHumanColor?: PlayerColor, options?: { lockMouse?: boolean }) => {
+      resetMatch: (nextHumanColor?: PlayerColor, options?: { lockMouse?: boolean; onlineMode?: boolean }) => {
         const hColor = nextHumanColor ?? humanColorRef.current;
         humanColorRef.current = hColor;
+        onlineModeRef.current = options?.onlineMode ?? false;
         const aColor: PlayerColor = hColor === 'w' ? 'b' : 'w';
         const lockMouse = options?.lockMouse ?? true;
 
@@ -964,6 +1016,38 @@ export function ChessArena({
           handlePhysicsEvents(evs);
           emitHud(true);
         }
+      },
+      applyOnlineMove: (move: OnlineMove) => {
+        if (
+          !onlineModeRef.current ||
+          move.color === humanColorRef.current ||
+          engine.getTurn() !== move.color ||
+          world.pendingPromotion
+        ) {
+          return false;
+        }
+        const record = engine.getPieceAt(move.from);
+        if (!record || record.color !== move.color) return false;
+        const physicsPiece = world.pieces.get(record.id);
+        if (!physicsPiece) return false;
+        const outcome = engine.tryMove(move.from, move.to, move.promotion);
+        if (!outcome.accepted || !outcome.movedPieceId) return false;
+
+        if (outcome.promotedTo && move.promotion) physicsPiece.type = move.promotion;
+        const events: PhysicsEvent[] = [];
+        applyingRemoteOnlineMove = true;
+        try {
+          applyAcceptedMoveToPhysics(physicsPiece, outcome, world, events);
+          if (outcome.promotedTo && move.promotion) {
+            swapPromotedPieceMesh(outcome.movedPieceId, move.promotion, move.color);
+          }
+          handlePhysicsEvents(events);
+        } finally {
+          applyingRemoteOnlineMove = false;
+        }
+        hudDirty = true;
+        emitHud(true);
+        return true;
       },
       reinitialize: () => {
         setInitAttempt((n) => n + 1);
@@ -1431,6 +1515,7 @@ export function ChessArena({
           const hChar = world.characters[hColor];
           const grabVsGrapple = evaluateGrabVsGrapplePriority(hChar, world, engine);
           const canPunchNow =
+            !onlineModeRef.current &&
             !world.pendingPromotion &&
             !hChar.isKnockedDown &&
             hChar.stunTimer <= 0 &&
@@ -1476,18 +1561,20 @@ export function ChessArena({
             sprintHeld,
             leftHandHeld: resolvedCombat.leftHandHeld,
             rightHandHeld: resolvedCombat.rightHandHeld,
-            leftPunchPressed: resolvedCombat.leftPunchPressed,
-            rightPunchPressed: resolvedCombat.rightPunchPressed,
-            grappleHeld: resolvedCombat.grappleHeld,
+            leftPunchPressed: onlineModeRef.current ? false : resolvedCombat.leftPunchPressed,
+            rightPunchPressed: onlineModeRef.current ? false : resolvedCombat.rightPunchPressed,
+            grappleHeld: onlineModeRef.current ? false : resolvedCombat.grappleHeld,
           };
 
-          const aiInput: CharacterInput = currentAiController.step(
-            world,
-            engine,
-            difficultyRef.current,
-            activeRefYaw,
-            subDt,
-          );
+          const aiInput: CharacterInput = onlineModeRef.current
+            ? ONLINE_IDLE_INPUT
+            : currentAiController.step(
+                world,
+                engine,
+                difficultyRef.current,
+                activeRefYaw,
+                subDt,
+              );
 
           const events = stepWorldPhysics(
             world,
@@ -1743,6 +1830,7 @@ export function ChessArena({
           setObserverMode: () => {},
           cycleFocusTarget: () => {},
           choosePromotion: () => {},
+          applyOnlineMove: () => false,
           reinitialize: () => setInitAttempt((n) => n + 1),
         };
       }

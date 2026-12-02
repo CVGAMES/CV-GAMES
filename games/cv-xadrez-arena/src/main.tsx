@@ -23,7 +23,7 @@ if (!canAccessArenaProfile(profile)) {
         <div style="font-size:34px;margin-bottom:12px" aria-hidden="true">♞</div>
         <p style="margin:0 0 8px;color:#67e8f9;font-size:12px;font-weight:800;letter-spacing:.18em">ACESSO DE TESTE RESTRITO</p>
         <h1 style="margin:0;color:#fff;font-size:clamp(24px,5vw,38px)">CV XADREZ ARENA 3D</h1>
-        <p style="margin:16px 0 24px;color:#cbd5e1;line-height:1.6">Este jogo está disponível apenas para os perfis locais <strong>educvv dev</strong>, <strong>educvv dev1</strong> e <strong>lista</strong>.</p>
+        <p style="margin:16px 0 24px;color:#cbd5e1;line-height:1.6">Para jogar, primeiro escolha um nick na área de perfil do CV GAMES neste dispositivo.</p>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
           <a href="${profileUrl}" target="_top" style="padding:12px 18px;border-radius:12px;background:#0891b2;color:#fff;font-weight:700;text-decoration:none">Abrir meu perfil</a>
           <a href="${homeUrl}" target="_top" style="padding:12px 18px;border:1px solid #334155;border-radius:12px;color:#e2e8f0;text-decoration:none">Voltar ao CV GAMES</a>
