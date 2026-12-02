@@ -232,7 +232,7 @@ test('switching to observer mode safely releases carried piece to origin without
   assert.equal(world.characters.w.x, prevX);
 });
 
-test('single-hand punch applies push/rotation/stumble, missed swings consume 1 charge, and off-balance opponents can fall', () => {
+test('single-hand punch only consumes a charge on hit, applies push/rotation/stumble, and off-balance opponents can fall', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
 
@@ -264,7 +264,7 @@ test('single-hand punch applies push/rotation/stumble, missed swings consume 1 c
   }
   assert.ok(events.some((e) => e.type === 'punch_swing' && e.color === 'w'));
   assert.equal(events.some((e) => e.type === 'punch_hit'), false);
-  assert.equal(world.characters.w.punchesRemaining, 5, 'Every valid punch attempt must consume 1 charge even if it misses');
+  assert.equal(world.characters.w.punchesRemaining, 6, 'A missed punch must not consume a charge');
   assert.equal(world.characters.w.comboHits, 0);
 
   for (let i = 0; i < 20; i++) {
@@ -298,7 +298,7 @@ test('single-hand punch applies push/rotation/stumble, missed swings consume 1 c
   assert.ok(hitEv);
   assert.equal(hitEv.knockdown, false);
   assert.equal(hitEv.combo, false);
-  assert.equal(world.characters.w.punchesRemaining, 4);
+  assert.equal(world.characters.w.punchesRemaining, 5);
   assert.equal(world.characters.b.punchesRemaining, 6, 'P2 punch count must stay independent');
   assert.ok(world.characters.b.stumbleTimer > 0);
   assert.ok(world.characters.b.vz < -1.0 && world.characters.b.vz > -7.5);
@@ -603,7 +603,7 @@ test('improved punch hitbox: connects slightly off-axis near punching hand, reje
   }
 });
 
-test('missing mid-sequence resets consecutive combo streak and still consumes 1 punch charge', () => {
+test('missing mid-sequence resets consecutive combo streak without consuming a punch charge', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
 
@@ -636,7 +636,7 @@ test('missing mid-sequence resets consecutive combo streak and still consumes 1 
       0.025,
     );
   }
-  assert.equal(world.characters.w.punchesRemaining, 4);
+  assert.equal(world.characters.w.punchesRemaining, 5);
   assert.equal(world.characters.w.comboHits, 0);
 });
 
@@ -1883,7 +1883,7 @@ test('grappling an opponent holding a piece with two hands preserves two-hand gr
   assert.equal(verifyWorldIntegrity(world, engine), true);
 });
 
-test('6 missed punches consume all 6 charges and trigger 10s cooldown cleanly', () => {
+test('6 missed punches preserve all 6 charges and do not trigger the cooldown', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
 
@@ -1910,14 +1910,14 @@ test('6 missed punches consume all 6 charges and trigger 10s cooldown cleanly', 
       0,
       0.025,
     );
-    assert.equal(world.characters.w.punchesRemaining, 5 - p);
+    assert.equal(world.characters.w.punchesRemaining, 6, 'A missed punch must preserve its charge');
     for (let i = 0; i < 24; i++) {
       stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.025);
     }
   }
 
-  assert.equal(world.characters.w.punchesRemaining, 0);
-  assert.ok(world.characters.w.punchSequenceCooldown > 6.0);
+  assert.equal(world.characters.w.punchesRemaining, 6);
+  assert.equal(world.characters.w.punchSequenceCooldown, 0);
 });
 
 test('chess piece interaction is prioritized over grappling near movable pieces, and holding a piece never activates grappling', () => {

@@ -31,13 +31,14 @@
       <strong>CV XADREZ ARENA 3D</strong>
       <a href="../../index.html">← Voltar ao CV GAMES</a>
     </header>
-    <iframe id="game-frame" src="./public-build/index.html" title="CV XADREZ ARENA 3D" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+    <iframe id="game-frame" title="CV XADREZ ARENA 3D" allow="autoplay; fullscreen; gamepad"></iframe>
     <section id="frame-status" role="status" aria-live="polite">
       <div class="status-card">
         <div class="spinner" aria-hidden="true"></div>
         <h1 id="status-title">Preparando o tabuleiro 3D…</h1>
         <p id="status-message">A primeira abertura pode levar alguns segundos enquanto os modelos e os recursos da arena são carregados.</p>
         <p id="status-help" hidden>O pacote de produção não foi encontrado. Gere a pasta <code>public-build</code> e inclua seus arquivos no envio ao GitHub. <a href="./public-build/index.html">Tentar abrir o jogo</a>.</p>
+        <p id="local-help" hidden>O Chrome bloqueia os arquivos do jogo quando esta página é aberta diretamente como arquivo local. Para jogar nesta cópia, abra <code>abrir-xadrez-local.bat</code> nesta pasta. Ele inicia um servidor local e abre o portal pelo endereço correto.</p>
       </div>
     </section>
     <script>
@@ -46,24 +47,35 @@
       const title = document.getElementById('status-title');
       const message = document.getElementById('status-message');
       const help = document.getElementById('status-help');
-      const startedAt = Date.now();
-      const check = window.setInterval(() => {
-        try {
-          const doc = frame.contentDocument;
-          if (doc?.querySelector('#root > *') && !doc.getElementById('startup-loader')) {
-            status.hidden = true;
+      const localHelp = document.getElementById('local-help');
+      if (window.location.protocol === 'file:') {
+        title.textContent = 'Abra o jogo pelo inicializador local';
+        message.hidden = true;
+        help.hidden = true;
+        localHelp.hidden = false;
+        document.querySelector('.spinner').hidden = true;
+        frame.hidden = true;
+      } else {
+        frame.src = './public-build/index.html';
+        const startedAt = Date.now();
+        const check = window.setInterval(() => {
+          try {
+            const doc = frame.contentDocument;
+            if (doc?.querySelector('#root > *') && !doc.getElementById('startup-loader')) {
+              status.hidden = true;
+              clearInterval(check);
+              return;
+            }
+          } catch { /* O iframe pode ainda estar navegando. */ }
+          if (Date.now() - startedAt > 15000) {
+            title.textContent = 'Não foi possível iniciar o jogo';
+            message.hidden = true;
+            help.hidden = false;
+            document.querySelector('.spinner').hidden = true;
             clearInterval(check);
-            return;
           }
-        } catch { /* O iframe pode ainda estar navegando. */ }
-        if (Date.now() - startedAt > 15000) {
-          title.textContent = 'Não foi possível iniciar o jogo';
-          message.hidden = true;
-          help.hidden = false;
-          document.querySelector('.spinner').hidden = true;
-          clearInterval(check);
-        }
-      }, 250);
+        }, 250);
+      }
     </script>
   </body>
 </html>

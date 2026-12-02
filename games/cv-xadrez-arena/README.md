@@ -18,6 +18,8 @@ npm run lint
 npm run build
 ```
 
+No Windows, não abra `portal.html` diretamente como `file:///`: o Chrome bloqueia os módulos e estilos carregados pelo jogo nesse modo. Para testar esta cópia local, execute `abrir-xadrez-local.bat` nesta pasta; ele inicia o site em um endereço local e abre o portal pelo HTTP.
+
 O build é criado em `public-build/`. Essa pasta precisa acompanhar o envio do site ao GitHub Pages, porque não há um servidor de build na hospedagem estática. `portal.html` mostra uma mensagem explicativa se ela estiver ausente.
 
 Não é necessário configurar chave do Gemini: a versão atual do jogo funciona localmente, sem depender do Google AI Studio em tempo de execução.

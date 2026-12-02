@@ -63,6 +63,7 @@ export interface HandState {
   punchTimer: number;
   punchCooldown: number;
   punchHitRegistered: boolean;
+  punchChargeConsumed: boolean;
   prevHeld: boolean;
 }
 
@@ -259,6 +260,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
       punchTimer: 0,
       punchCooldown: 0,
       punchHitRegistered: false,
+      punchChargeConsumed: false,
       prevHeld: false,
     },
     rightHand: {
@@ -271,6 +273,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
       punchTimer: 0,
       punchCooldown: 0,
       punchHitRegistered: false,
+      punchChargeConsumed: false,
       prevHeld: false,
     },
   };
@@ -410,6 +413,16 @@ function triggerCombatCooldown(char: CharacterPhysicsState): void {
   syncCombatEnergyFromCharges(char);
 }
 
+function consumeCombatCharge(char: CharacterPhysicsState): void {
+  if (char.punchesRemaining <= 0) return;
+  char.punchesRemaining = Math.max(0, char.punchesRemaining - 1);
+  if (char.punchesRemaining === 0) {
+    triggerCombatCooldown(char);
+  } else {
+    syncCombatEnergyFromCharges(char);
+  }
+}
+
 export function endGrapplePair(
   world: WorldPhysicsState,
   grabberColor: PlayerColor,
@@ -511,6 +524,8 @@ export function setCameraMode(
       c.grappleAttemptTimer = 0;
       c.leftHand.punchTimer = 0;
       c.rightHand.punchTimer = 0;
+      c.leftHand.punchChargeConsumed = false;
+      c.rightHand.punchChargeConsumed = false;
       c.leftHand.prevHeld = false;
       c.rightHand.prevHeld = false;
     }
@@ -995,6 +1010,7 @@ function maintainHeldHandsDuringReaction(
 
   for (const { hand, heldInput } of handPairs) {
     hand.punchTimer = 0;
+    hand.punchChargeConsumed = false;
     hand.prevHeld = heldInput;
     if (hand.grabbedPieceId) {
       if (heldInput) {
@@ -1053,6 +1069,8 @@ function stepCharacter(
     char.rightHand.reaching = false;
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
+    char.leftHand.punchChargeConsumed = false;
+    char.rightHand.punchChargeConsumed = false;
     char.leftHand.prevHeld = false;
     char.rightHand.prevHeld = false;
     char.leftHand.reachBlend = dampValue(char.leftHand.reachBlend, 0, 12.0, dt);
@@ -1405,6 +1423,8 @@ function stepCharacter(
     char.rightHand.reachBlend = dampValue(char.rightHand.reachBlend, 1, 16.0, dt);
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
+    char.leftHand.punchChargeConsumed = false;
+    char.rightHand.punchChargeConsumed = false;
     char.leftHand.prevHeld = input.leftHandHeld;
     char.rightHand.prevHeld = input.rightHandHeld;
     syncTwoHandGripTracking(char, world);
@@ -1418,6 +1438,8 @@ function stepCharacter(
     char.rightHand.reachBlend = dampValue(char.rightHand.reachBlend, 1, 18.0, dt);
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
+    char.leftHand.punchChargeConsumed = false;
+    char.rightHand.punchChargeConsumed = false;
     char.leftHand.prevHeld = input.leftHandHeld;
     char.rightHand.prevHeld = input.rightHandHeld;
     syncTwoHandGripTracking(char, world);
@@ -1453,6 +1475,7 @@ function stepCharacter(
     hand.prevHeld = heldInput;
     const prevPunchTimer = hand.punchTimer;
     hand.punchTimer = Math.max(0, hand.punchTimer - dt);
+    if (hand.punchTimer === 0) hand.punchChargeConsumed = false;
 
     // If a swing finished without landing a hit (and wasn't converted into a piece grab), reset consecutive hit streak
     if (
@@ -1495,6 +1518,7 @@ function stepCharacter(
         hand.grabbedPieceId = prioritizedPiece.id;
         hand.punchTimer = 0;
         hand.punchHitRegistered = false;
+        hand.punchChargeConsumed = false;
         hand.reaching = true;
         hand.reachBlend = Math.max(hand.reachBlend, 0.45);
         prioritizedPiece.heldBy = char.color;
@@ -1513,6 +1537,9 @@ function stepCharacter(
     }
 
     // Initiate punch ONLY when hand is free, not grappling/attempting grapple chord, off hand cooldown, AND charges remain
+    const pendingPunches =
+      Number(char.leftHand.punchTimer > 0 && !char.leftHand.punchChargeConsumed) +
+      Number(char.rightHand.punchTimer > 0 && !char.rightHand.punchChargeConsumed);
     if (
       (punchPressed || risingEdge) &&
       !input.grappleHeld &&
@@ -1521,18 +1548,13 @@ function stepCharacter(
       hand.punchCooldown <= 0 &&
       hand.punchTimer <= 0 &&
       char.punchSequenceCooldown <= 0 &&
-      char.punchesRemaining > 0 &&
+      char.punchesRemaining > pendingPunches &&
       opponentCanReceivePunch
     ) {
       hand.punchTimer = PUNCH_DURATION;
       hand.punchCooldown = PUNCH_COOLDOWN;
       hand.punchHitRegistered = false;
-      char.punchesRemaining = Math.max(0, char.punchesRemaining - 1);
-      if (char.punchesRemaining === 0) {
-        triggerCombatCooldown(char);
-      } else {
-        syncCombatEnergyFromCharges(char);
-      }
+      hand.punchChargeConsumed = false;
       events.push({ type: 'punch_swing', color: char.color, side, x: char.x, z: char.z });
     }
 
@@ -1552,6 +1574,7 @@ function stepCharacter(
           if (target) {
             hand.grabbedPieceId = target.id;
             hand.punchTimer = 0;
+            hand.punchChargeConsumed = false;
             target.heldBy = char.color;
             target.heldHands =
               (char.leftHand.grabbedPieceId === target.id ? 1 : 0) +
@@ -1753,6 +1776,10 @@ function resolveCombatHits(
         !isPunchBlockedByPieceObstacle(attacker, defender, world, fistY)
       ) {
         hand.punchHitRegistered = true;
+        if (!hand.punchChargeConsumed) {
+          hand.punchChargeConsumed = true;
+          consumeCombatCharge(attacker);
+        }
         const kx = centerDist > 1e-4 ? toDefX / centerDist : fwdX;
         const kz = centerDist > 1e-4 ? toDefZ / centerDist : fwdZ;
         pendingHits.push({ attacker, defender, side, kx, kz, centerDist });
@@ -1791,7 +1818,7 @@ function resolveCombatHits(
     const dirX = hookX / hookLen;
     const dirZ = hookZ / hookLen;
 
-    // Update consecutive hit combo state (punch charge was already consumed on punch attempt)
+    // Update consecutive hit combo state after consuming the charge for this confirmed hit.
     const sequenceHitCount =
       attacker.comboTimer > 0 && attacker.comboTargetColor === defender.color
         ? attacker.comboHits + 1
@@ -2262,12 +2289,9 @@ function resolveGrappleInitiation(
       char.grappleAttemptTimer = 0;
       char.leftHand.punchTimer = 0;
       char.rightHand.punchTimer = 0;
-      char.punchesRemaining = Math.max(0, char.punchesRemaining - 1);
-      if (char.punchesRemaining === 0) {
-        triggerCombatCooldown(char);
-      } else {
-        syncCombatEnergyFromCharges(char);
-      }
+      char.leftHand.punchChargeConsumed = false;
+      char.rightHand.punchChargeConsumed = false;
+      consumeCombatCharge(char);
 
       opp.grabbedByColor = color;
       opp.grappleStruggleMeter = 0;
