@@ -6,6 +6,7 @@ import {
   PIECE_COLLISION_RADIUS,
   PUNCH_COOLDOWN,
   PUNCH_MAX_CENTER_DIST,
+  SUPER_PUNCH_MAX_CENTER_DIST,
   SQUARE_SIZE,
   squareToWorld,
   type AiDifficulty,
@@ -567,6 +568,30 @@ export class AiOpponentController {
             this.combatBurstRemaining -= 1;
             return IDLE_INPUT;
           }
+        }
+
+        const canUseSuperPunch =
+          aiChar.superPunchCooldown <= 0 &&
+          aiChar.punchesRemaining >= 3 &&
+          aiChar.leftHand.punchTimer <= 0 &&
+          aiChar.rightHand.punchTimer <= 0 &&
+          !aiChar.leftHand.grabbedPieceId &&
+          !aiChar.rightHand.grabbedPieceId &&
+          distToHuman <= Math.min(PUNCH_MAX_CENTER_DIST - 0.55, SUPER_PUNCH_MAX_CENTER_DIST - 0.3) &&
+          yawError < (difficulty >= 3 ? 0.48 : 0.34) &&
+          rng() < profile.superPunchChance;
+
+        if (canUseSuperPunch) {
+          this.combatBurstRemaining = 0;
+          this.combatBurstTimer = 0.65;
+          this.combatRestTimer =
+            profile.minIntervalSec + rng() * (profile.maxIntervalSec - profile.minIntervalSec);
+          return {
+            ...IDLE_INPUT,
+            moveForward: rel.moveForward,
+            moveRight: rel.moveRight,
+            superPunchPressed: true,
+          };
         }
 
         const useLeft = this.combatNextSide === 'left';

@@ -154,6 +154,7 @@ export interface AiCombatProfile {
   interruptCarryChance: number; // 0..1 chance to intercept when human carries a piece
   strafeSpeedScale: number; // approach speed factor when engaging
   grappleChance: number; // 0..1 probability of choosing a grapple over punches when close
+  superPunchChance: number; // 0..1 chance to choose the G super punch on a clear opening
   grappleHoldMinSec: number;
   grappleHoldMaxSec: number;
   grappleResistanceRate: number; // passive + active resistance rate per second when grabbed
@@ -171,6 +172,7 @@ export const AI_COMBAT_PROFILES: Record<AiDifficulty, AiCombatProfile> = {
     interruptCarryChance: 0.15,
     strafeSpeedScale: 0.78,
     grappleChance: 0.12,
+    superPunchChance: 0.04,
     grappleHoldMinSec: 0.7,
     grappleHoldMaxSec: 1.3,
     grappleResistanceRate: 0.14,
@@ -186,6 +188,7 @@ export const AI_COMBAT_PROFILES: Record<AiDifficulty, AiCombatProfile> = {
     interruptCarryChance: 0.42,
     strafeSpeedScale: 0.9,
     grappleChance: 0.28,
+    superPunchChance: 0.14,
     grappleHoldMinSec: 1.1,
     grappleHoldMaxSec: 2.0,
     grappleResistanceRate: 0.24,
@@ -201,6 +204,7 @@ export const AI_COMBAT_PROFILES: Record<AiDifficulty, AiCombatProfile> = {
     interruptCarryChance: 0.68,
     strafeSpeedScale: 1.0,
     grappleChance: 0.44,
+    superPunchChance: 0.3,
     grappleHoldMinSec: 1.5,
     grappleHoldMaxSec: 2.6,
     grappleResistanceRate: 0.34,
@@ -216,6 +220,7 @@ export const AI_COMBAT_PROFILES: Record<AiDifficulty, AiCombatProfile> = {
     interruptCarryChance: 0.85,
     strafeSpeedScale: 1.0,
     grappleChance: 0.54,
+    superPunchChance: 0.48,
     grappleHoldMinSec: 1.8,
     grappleHoldMaxSec: 3.0,
     grappleResistanceRate: 0.42,

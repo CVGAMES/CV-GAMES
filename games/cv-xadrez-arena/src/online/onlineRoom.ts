@@ -255,6 +255,10 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
 
   return {
     ...numbers,
+    hitsTowardKnockdown: typeof character.hitsTowardKnockdown === 'number' &&
+      Number.isFinite(character.hitsTowardKnockdown)
+      ? Math.max(0, Math.min(3, character.hitsTowardKnockdown))
+      : 0,
     punchChargeRechargeCooldown: typeof character.punchChargeRechargeCooldown === 'number' &&
       Number.isFinite(character.punchChargeRechargeCooldown) && character.punchChargeRechargeCooldown >= 0
       ? Math.min(character.punchChargeRechargeCooldown, 60)

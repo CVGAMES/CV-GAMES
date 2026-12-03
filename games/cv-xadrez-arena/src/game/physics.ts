@@ -110,6 +110,7 @@ export interface CharacterPhysicsState {
   comboTimer: number;
   comboHits: number;
   comboTargetColor: PlayerColor | null;
+  hitsTowardKnockdown: number;
   strongComboCooldown: number;
   combatEnergy: number;
   energyRegenDelay: number;
@@ -253,6 +254,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     comboTimer: 0,
     comboHits: 0,
     comboTargetColor: null,
+    hitsTowardKnockdown: 0,
     strongComboCooldown: 0,
     combatEnergy: MAX_COMBAT_ENERGY,
     energyRegenDelay: 0,
@@ -1038,6 +1040,19 @@ function maintainHeldHandsDuringReaction(
   events: PhysicsEvent[],
   dt: number,
 ): void {
+  if (char.isKnockedDown || char.stunTimer > 0 || char.stumbleTimer > 0) {
+    settleSuperPunchAsMiss(char, char.leftHand);
+    settleSuperPunchAsMiss(char, char.rightHand);
+    char.leftHand.punchTimer = 0;
+    char.rightHand.punchTimer = 0;
+    char.leftHand.punchChargeConsumed = false;
+    char.rightHand.punchChargeConsumed = false;
+    releaseHeldPieceFromHit(char, world, 0, 0, events);
+    char.leftHand.prevHeld = input.leftHandHeld;
+    char.rightHand.prevHeld = input.rightHandHeld;
+    return;
+  }
+
   const handPairs: Array<{ hand: HandState; heldInput: boolean }> = [
     { hand: char.leftHand, heldInput: input.leftHandHeld },
     { hand: char.rightHand, heldInput: input.rightHandHeld },
@@ -1932,6 +1947,7 @@ function resolveCombatHits(
       if (defender.grappleTargetColor) endGrapplePair(world, defender.color, 'break', events);
       defender.twoHandHitsTaken = 0;
       defender.twoHandPieceId = null;
+      defender.hitsTowardKnockdown = 0;
       defender.isKnockedDown = true;
       defender.stunTimer = SUPER_PUNCH_KNOCKDOWN_DURATION;
       defender.stumbleTimer = 0;
@@ -1979,6 +1995,8 @@ function resolveCombatHits(
     attacker.comboLastHand = side;
     attacker.comboTargetColor = defender.color;
     attacker.comboTimer = COMBO_WINDOW;
+    defender.hitsTowardKnockdown = Math.min(3, defender.hitsTowardKnockdown + 1);
+    const hitCountCausesKnockdown = defender.hitsTowardKnockdown >= 3;
 
     const isThirdConsecutiveCombo = sequenceHitCount >= 3;
     const isFinalSequencePunch = attacker.punchesRemaining === 0;
@@ -1999,14 +2017,17 @@ function resolveCombatHits(
       endGrapplePair(world, defender.color, 'break', events);
     }
 
-    // Two-hand grip protection: keep holding on Hit 1 & Hit 2, release immediately on Hit 3
+    // Two-hand grip can soften the first hits, but it never keeps a piece attached after impact.
     let twoHandProtected = false;
-    let shouldReleasePiece = defenderHoldingOneHand;
+    // Any confirmed hit breaks the carry grip; this also prevents stale online
+    // button state from keeping a piece attached during a stumble or fall.
+    let shouldReleasePiece = Boolean(
+      defender.leftHand.grabbedPieceId || defender.rightHand.grabbedPieceId,
+    );
     if (twoHandPiece) {
       defender.twoHandHitsTaken += 1;
       if (defender.twoHandHitsTaken < 3) {
         twoHandProtected = true;
-        shouldReleasePiece = false;
       } else {
         twoHandProtected = false;
         shouldReleasePiece = true;
@@ -2019,7 +2040,10 @@ function resolveCombatHits(
     let causedKnockdown = false;
     let triggeredComboFinisher = false;
 
-    if (isThirdConsecutiveCombo && !protectedFromKnockdown) {
+    if (
+      (isThirdConsecutiveCombo || hitCountCausesKnockdown) &&
+      (!protectedFromKnockdown || hitCountCausesKnockdown)
+    ) {
       // 3rd consecutive hit finisher: strong backward launch, knockdown, ragdoll reaction & floor slide
       causedKnockdown = true;
       triggeredComboFinisher = true;
@@ -2028,6 +2052,7 @@ function resolveCombatHits(
       defender.stumbleTimer = 0;
       defender.pushCooldown = PUSH_REACTION_COOLDOWN;
       defender.knockdownProtectionTimer = STUN_KNOCKDOWN_DURATION + KNOCKDOWN_POST_PROTECTION;
+      defender.hitsTowardKnockdown = 0;
       defender.balance = 0;
       defender.hitFlashTimer = 0.18;
       defender.squashY = 0.65;
@@ -2115,7 +2140,12 @@ function resolveCombatHits(
       }
     }
 
-    if (shouldReleasePiece) {
+    if (causedKnockdown) {
+      defender.hitsTowardKnockdown = 0;
+    }
+
+    if (shouldReleasePiece || causedKnockdown) {
+      // A player who is knocked down cannot keep a piece attached to the hand.
       releaseHeldPieceFromHit(defender, world, kx, kz, events);
     }
 

@@ -244,6 +244,22 @@ function interpolateOnlineCharacter(
     result[hand].worldZ = mix(before[hand].worldZ, after[hand].worldZ);
     result[hand].punchTimer = mix(before[hand].punchTimer, after[hand].punchTimer);
     result[hand].punchCooldown = mix(before[hand].punchCooldown, after[hand].punchCooldown);
+
+    const beforeGrab = before[hand].grabbedPieceId;
+    const afterGrab = after[hand].grabbedPieceId;
+    if (beforeGrab !== afterGrab) {
+      // Ease the discrete grip state across snapshots so the remote hand visibly
+      // closes onto a piece and stays closed through the release animation.
+      result[hand].grabbedPieceId = !beforeGrab && afterGrab
+        ? (alpha >= 0.18 ? afterGrab : null)
+        : beforeGrab && !afterGrab
+          ? (alpha >= 0.82 ? null : beforeGrab)
+          : alpha < 0.5 ? beforeGrab : afterGrab;
+    }
+    result[hand].reaching = Boolean(
+      result[hand].grabbedPieceId ||
+      (alpha < 0.5 ? before[hand].reaching : after[hand].reaching),
+    );
   }
   return result;
 }
@@ -258,7 +274,8 @@ function createOnlineArenaFrame(world: WorldPhysicsState, actorColor: PlayerColo
     affected.hitFlashTimer > 0 ||
     affected.stunTimer > 0 ||
     affected.stumbleTimer > 0 ||
-    affected.isKnockedDown;
+    affected.isKnockedDown ||
+    affected.hitsTowardKnockdown > 0;
   const pieces = Array.from(world.pieces.values())
     .filter((piece) => {
       if (piece.captured || piece.heldBy === affectedColor) return false;
@@ -1225,13 +1242,46 @@ export function ChessArena({
       applyOnlineFrame: (frame: OnlineArenaFrame) => {
         if (!onlineModeRef.current || frame.actor.color === humanColorRef.current) return false;
         const receivedAt = performance.now();
-        remoteRenderFrames.push({ frame, receivedAt });
+        const localColor = humanColorRef.current;
+        const localCharacter = world.characters[localColor];
+        const localHeldIds = new Set(
+          [localCharacter.leftHand.grabbedPieceId, localCharacter.rightHand.grabbedPieceId]
+            .filter((id): id is string => Boolean(id)),
+        );
+        const remoteActor = copyOnlineCharacter(frame.actor);
+        for (const hand of [remoteActor.leftHand, remoteActor.rightHand]) {
+          const heldId = hand.grabbedPieceId;
+          if (!heldId) continue;
+          const physicalPiece = world.pieces.get(heldId);
+          const logicalPiece = engine.getPieceById(heldId);
+          if (
+            !physicalPiece || !logicalPiece || physicalPiece.captured || logicalPiece.captured ||
+            physicalPiece.heldBy === localColor || localHeldIds.has(heldId)
+          ) {
+            hand.grabbedPieceId = null;
+            hand.reaching = false;
+            hand.reachBlend = 0;
+          }
+        }
+        const safeFrame: OnlineArenaFrame = {
+          ...frame,
+          actor: remoteActor,
+          pieces: frame.pieces.filter((pieceFrame) => {
+            const logicalPiece = engine.getPieceById(pieceFrame.id);
+            return Boolean(
+              logicalPiece &&
+              logicalPiece.captured === pieceFrame.captured &&
+              (logicalPiece.captured || logicalPiece.square === pieceFrame.originSquare),
+            );
+          }),
+        };
+        remoteRenderFrames.push({ frame: safeFrame, receivedAt });
         while (remoteRenderFrames.length > 24 || (
           remoteRenderFrames.length > 2 && receivedAt - remoteRenderFrames[0].receivedAt > 1800
         )) {
           remoteRenderFrames.shift();
         }
-        pendingOnlineFrame = frame;
+        pendingOnlineFrame = safeFrame;
         return true;
       },
       reinitialize: () => {
@@ -1711,6 +1761,14 @@ export function ChessArena({
             for (const pieceFrame of frame.pieces) {
               const piece = world.pieces.get(pieceFrame.id);
               if (!piece || piece.heldBy === localColor) continue;
+              const logicalPiece = engine.getPieceById(pieceFrame.id);
+              // Delayed position frames may arrive after a capture or a move.
+              // Never let one roll a piece back over an occupied square.
+              if (
+                !logicalPiece ||
+                logicalPiece.captured !== pieceFrame.captured ||
+                (!logicalPiece.captured && logicalPiece.square !== pieceFrame.originSquare)
+              ) continue;
               Object.assign(piece, {
                 ...pieceFrame,
                 settlingTarget: pieceFrame.settlingTarget ? { ...pieceFrame.settlingTarget } : null,
