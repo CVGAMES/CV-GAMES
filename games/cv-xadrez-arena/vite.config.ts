@@ -17,7 +17,8 @@ export default defineConfig(({ command }) => {
     },
     build: {
       outDir: 'public-build',
-      emptyOutDir: true,
+      // Preserve previous hashed files for browsers that still hold a cached index.html.
+      emptyOutDir: false,
       target: 'es2022',
       chunkSizeWarningLimit: 650,
       rolldownOptions: {

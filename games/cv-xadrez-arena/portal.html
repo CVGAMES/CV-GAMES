@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#060b18" />
+    <link rel="icon" href="../../img/cv-games-favicon-natal.png" type="image/png" />
     <title>CV XADREZ ARENA 3D — CV GAMES</title>
     <style>
       * { box-sizing: border-box; }
@@ -37,7 +38,7 @@
         <div class="spinner" aria-hidden="true"></div>
         <h1 id="status-title">Preparando o tabuleiro 3D…</h1>
         <p id="status-message">A primeira abertura pode levar alguns segundos enquanto os modelos e os recursos da arena são carregados.</p>
-        <p id="status-help" hidden>O pacote de produção não foi encontrado. Gere a pasta <code>public-build</code> e inclua seus arquivos no envio ao GitHub. <a href="./public-build/index.html">Tentar abrir o jogo</a>.</p>
+        <p id="status-help" hidden>Não foi possível carregar o jogo após atualizar os arquivos. Recarregue a página e tente novamente. <a href="./public-build/index.html">Abrir o jogo</a>.</p>
         <p id="local-help" hidden>O Chrome bloqueia os arquivos do jogo quando esta página é aberta diretamente como arquivo local. Para jogar nesta cópia, abra <code>abrir-xadrez-local.bat</code> nesta pasta. Ele inicia um servidor local e abre o portal pelo endereço correto.</p>
       </div>
     </section>
@@ -50,6 +51,7 @@
       const message = document.getElementById('status-message');
       const help = document.getElementById('status-help');
       const localHelp = document.getElementById('local-help');
+      const retryLink = help.querySelector('a');
       if (window.location.protocol === 'file:') {
         title.textContent = 'Abra o jogo pelo inicializador local';
         message.hidden = true;
@@ -58,8 +60,16 @@
         document.querySelector('.spinner').hidden = true;
         frame.hidden = true;
       } else {
-        frame.src = './public-build/index.html';
-        const startedAt = Date.now();
+        let loadAttempt = 0;
+        const loadGame = () => {
+          loadAttempt += 1;
+          const buildUrl = new URL('./public-build/index.html', window.location.href);
+          buildUrl.searchParams.set('v', `${Date.now().toString(36)}-${loadAttempt}`);
+          retryLink.href = buildUrl.href;
+          frame.src = buildUrl.href;
+          return Date.now();
+        };
+        let startedAt = loadGame();
         const check = window.setInterval(() => {
           try {
             const doc = frame.contentDocument;
@@ -70,6 +80,13 @@
             }
           } catch { /* O iframe pode ainda estar navegando. */ }
           if (Date.now() - startedAt > 15000) {
+            if (loadAttempt === 1) {
+              title.textContent = 'Atualizando os arquivos do jogo…';
+              message.textContent = 'O navegador pode ter guardado uma versão antiga. Estamos tentando carregar a versão atual automaticamente.';
+              message.hidden = false;
+              startedAt = loadGame();
+              return;
+            }
             title.textContent = 'Não foi possível iniciar o jogo';
             message.hidden = true;
             help.hidden = false;
