@@ -165,6 +165,82 @@ function copyOnlineCharacter(character: CharacterPhysicsState): CharacterPhysics
   };
 }
 
+interface TimedOnlineFrame {
+  frame: OnlineArenaFrame;
+  receivedAt: number;
+}
+
+interface OnlineFramePair {
+  before: TimedOnlineFrame;
+  after: TimedOnlineFrame;
+  alpha: number;
+}
+
+const ONLINE_RENDER_DELAY_MS = 100;
+
+function sampleOnlineFrames(frames: TimedOnlineFrame[], renderAt: number): OnlineFramePair | null {
+  if (frames.length === 0) return null;
+  const first = frames[0];
+  const last = frames[frames.length - 1];
+  if (renderAt <= first.receivedAt) return { before: first, after: first, alpha: 0 };
+
+  for (let index = 1; index < frames.length; index++) {
+    const after = frames[index];
+    if (renderAt > after.receivedAt) continue;
+    const before = frames[index - 1];
+    const span = after.receivedAt - before.receivedAt;
+    return {
+      before,
+      after,
+      alpha: span > 0 ? THREE.MathUtils.clamp((renderAt - before.receivedAt) / span, 0, 1) : 1,
+    };
+  }
+
+  return { before: last, after: last, alpha: 0 };
+}
+
+function interpolateOnlineCharacter(
+  before: CharacterPhysicsState,
+  after: CharacterPhysicsState,
+  alpha: number,
+): CharacterPhysicsState {
+  const result = copyOnlineCharacter(alpha < 0.5 ? before : after);
+  const mix = (from: number, to: number) => from + (to - from) * alpha;
+  result.x = mix(before.x, after.x);
+  result.y = mix(before.y, after.y);
+  result.z = mix(before.z, after.z);
+  result.vx = mix(before.vx, after.vx);
+  result.vy = mix(before.vy, after.vy);
+  result.vz = mix(before.vz, after.vz);
+  result.yaw = before.yaw + Math.atan2(
+    Math.sin(after.yaw - before.yaw),
+    Math.cos(after.yaw - before.yaw),
+  ) * alpha;
+  result.walkCycle = mix(before.walkCycle, after.walkCycle);
+  result.speedRatio = mix(before.speedRatio, after.speedRatio);
+  result.leanPitch = mix(before.leanPitch, after.leanPitch);
+  result.leanRoll = mix(before.leanRoll, after.leanRoll);
+  result.squashY = mix(before.squashY, after.squashY);
+  result.stunTimer = mix(before.stunTimer, after.stunTimer);
+  result.stumbleTimer = mix(before.stumbleTimer, after.stumbleTimer);
+  result.stumbleTwist = mix(before.stumbleTwist, after.stumbleTwist);
+  result.knockdownBlend = mix(before.knockdownBlend, after.knockdownBlend);
+  result.hitFlashTimer = mix(before.hitFlashTimer, after.hitFlashTimer);
+  result.punchesRemaining = mix(before.punchesRemaining, after.punchesRemaining);
+  result.punchSequenceCooldown = mix(before.punchSequenceCooldown, after.punchSequenceCooldown);
+  result.grappleAttemptTimer = mix(before.grappleAttemptTimer, after.grappleAttemptTimer);
+  result.grappleStruggleMeter = mix(before.grappleStruggleMeter, after.grappleStruggleMeter);
+  for (const hand of ['leftHand', 'rightHand'] as const) {
+    result[hand].reachBlend = mix(before[hand].reachBlend, after[hand].reachBlend);
+    result[hand].worldX = mix(before[hand].worldX, after[hand].worldX);
+    result[hand].worldY = mix(before[hand].worldY, after[hand].worldY);
+    result[hand].worldZ = mix(before[hand].worldZ, after[hand].worldZ);
+    result[hand].punchTimer = mix(before[hand].punchTimer, after[hand].punchTimer);
+    result[hand].punchCooldown = mix(before[hand].punchCooldown, after[hand].punchCooldown);
+  }
+  return result;
+}
+
 function createOnlineArenaFrame(world: WorldPhysicsState, actorColor: PlayerColor): OnlineArenaFrame {
   const actor = world.characters[actorColor];
   const affectedColor: PlayerColor = actorColor === 'w' ? 'b' : 'w';
@@ -499,14 +575,8 @@ export function ChessArena({
 
     const engine = new ChessMatchEngine();
     let world: WorldPhysicsState = createWorldPhysics(engine);
-    const initialRemoteCharacter = world.characters[humanColorRef.current === 'w' ? 'b' : 'w'];
-    let remoteRenderPose = {
-      x: initialRemoteCharacter.x,
-      y: initialRemoteCharacter.y,
-      z: initialRemoteCharacter.z,
-      yaw: initialRemoteCharacter.yaw,
-    };
     let pendingOnlineFrame: OnlineArenaFrame | null = null;
+    const remoteRenderFrames: TimedOnlineFrame[] = [];
     let remoteOnlineInput: CharacterInput = ONLINE_IDLE_INPUT;
     let lastOnlineFrameSentAt = 0;
 
@@ -992,6 +1062,7 @@ export function ChessArena({
         humanColorRef.current = hColor;
         onlineModeRef.current = options?.onlineMode ?? false;
         pendingOnlineFrame = null;
+        remoteRenderFrames.length = 0;
         remoteOnlineInput = ONLINE_IDLE_INPUT;
         lastOnlineFrameSentAt = 0;
         const aColor: PlayerColor = hColor === 'w' ? 'b' : 'w';
@@ -999,13 +1070,6 @@ export function ChessArena({
 
         engine.reset();
         world = createWorldPhysics(engine);
-        const remoteCharacter = world.characters[hColor === 'w' ? 'b' : 'w'];
-        remoteRenderPose = {
-          x: remoteCharacter.x,
-          y: remoteCharacter.y,
-          z: remoteCharacter.z,
-          yaw: remoteCharacter.yaw,
-        };
         currentAiController.reset(aColor);
         combatInput.reset();
         keysDown.clear();
@@ -1120,6 +1184,13 @@ export function ChessArena({
       },
       applyOnlineFrame: (frame: OnlineArenaFrame) => {
         if (!onlineModeRef.current || frame.actor.color === humanColorRef.current) return false;
+        const receivedAt = performance.now();
+        remoteRenderFrames.push({ frame, receivedAt });
+        while (remoteRenderFrames.length > 24 || (
+          remoteRenderFrames.length > 2 && receivedAt - remoteRenderFrames[0].receivedAt > 1800
+        )) {
+          remoteRenderFrames.shift();
+        }
         pendingOnlineFrame = frame;
         return true;
       },
@@ -1774,16 +1845,14 @@ export function ChessArena({
       if (onlineModeRef.current) {
         const remoteColor: PlayerColor = humanColorRef.current === 'w' ? 'b' : 'w';
         const remoteCharacter = world.characters[remoteColor];
-        const blend = 1 - Math.exp(-28 * dt);
-        remoteRenderPose.x += (remoteCharacter.x - remoteRenderPose.x) * blend;
-        remoteRenderPose.y += (remoteCharacter.y - remoteRenderPose.y) * blend;
-        remoteRenderPose.z += (remoteCharacter.z - remoteRenderPose.z) * blend;
-        const yawDelta = Math.atan2(
-          Math.sin(remoteCharacter.yaw - remoteRenderPose.yaw),
-          Math.cos(remoteCharacter.yaw - remoteRenderPose.yaw),
-        );
-        remoteRenderPose.yaw += yawDelta * blend;
-        const displayedRemote = { ...remoteCharacter, ...remoteRenderPose };
+        const renderPair = sampleOnlineFrames(remoteRenderFrames, now - ONLINE_RENDER_DELAY_MS);
+        const displayedRemote = renderPair
+          ? interpolateOnlineCharacter(
+              renderPair.before.frame.actor,
+              renderPair.after.frame.actor,
+              renderPair.alpha,
+            )
+          : remoteCharacter;
         if (remoteColor === 'w') {
           updateCharacterRigAnimation(whiteRig, displayedRemote, elapsed);
           updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
@@ -1797,16 +1866,44 @@ export function ChessArena({
       }
 
       let activeCarriedPieceId: string | null = null;
+      const onlinePieceRenderPair = onlineModeRef.current
+        ? sampleOnlineFrames(remoteRenderFrames, now - ONLINE_RENDER_DELAY_MS)
+        : null;
       for (const piece of world.pieces.values()) {
         const mesh = pieceMeshes.get(piece.id);
         if (!mesh) continue;
-        mesh.position.set(piece.x, piece.y, piece.z);
-        mesh.rotation.set(piece.tiltX, 0, piece.tiltZ);
+        let renderX = piece.x;
+        let renderY = piece.y;
+        let renderZ = piece.z;
+        let renderTiltX = piece.tiltX;
+        let renderTiltZ = piece.tiltZ;
+        if (onlinePieceRenderPair) {
+          const beforePiece = onlinePieceRenderPair.before.frame.pieces.find((snapshot) => snapshot.id === piece.id);
+          const afterPiece = onlinePieceRenderPair.after.frame.pieces.find((snapshot) => snapshot.id === piece.id);
+          if (beforePiece && afterPiece) {
+            const alpha = onlinePieceRenderPair.alpha;
+            const mix = (from: number, to: number) => from + (to - from) * alpha;
+            renderX = mix(beforePiece.x, afterPiece.x);
+            renderY = mix(beforePiece.y, afterPiece.y);
+            renderZ = mix(beforePiece.z, afterPiece.z);
+            renderTiltX = mix(beforePiece.tiltX, afterPiece.tiltX);
+            renderTiltZ = mix(beforePiece.tiltZ, afterPiece.tiltZ);
+          } else if (beforePiece || afterPiece) {
+            const snapshot = beforePiece ?? afterPiece!;
+            renderX = snapshot.x;
+            renderY = snapshot.y;
+            renderZ = snapshot.z;
+            renderTiltX = snapshot.tiltX;
+            renderTiltZ = snapshot.tiltZ;
+          }
+        }
+        mesh.position.set(renderX, renderY, renderZ);
+        mesh.rotation.set(renderTiltX, 0, renderTiltZ);
 
         const shadowDisc = mesh.userData.shadowDisc as THREE.Mesh | undefined;
         if (shadowDisc) {
-          shadowDisc.position.y = Math.max(0.015, BOARD_SURFACE_Y - piece.y + 0.015);
-          const s = Math.max(0.4, 1 - Math.max(0, piece.y) * 0.16);
+          shadowDisc.position.y = Math.max(0.015, BOARD_SURFACE_Y - renderY + 0.015);
+          const s = Math.max(0.4, 1 - Math.max(0, renderY) * 0.16);
           shadowDisc.scale.setScalar(s * (piece.type === 'k' ? 1.1 : 0.85));
         }
 
