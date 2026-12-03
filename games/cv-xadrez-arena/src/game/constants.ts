@@ -21,6 +21,8 @@ export const SPRINT_SPEED = 11.4;
 
 export const MAX_PUNCHES_PER_SEQUENCE = 6;
 export const PUNCH_SEQUENCE_COOLDOWN = 10.0;
+// Charges return one at a time while at least one punch remains.
+export const PUNCH_CHARGE_RECHARGE_COOLDOWN = PUNCH_SEQUENCE_COOLDOWN;
 export const MAX_COMBAT_ENERGY = 100;
 export const ENERGY_PER_PUNCH = MAX_COMBAT_ENERGY / MAX_PUNCHES_PER_SEQUENCE;
 

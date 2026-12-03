@@ -29,6 +29,7 @@ import {
   AI_DIFFICULTIES,
   AI_DIFFICULTY_STORAGE_KEY,
   MAX_PUNCHES_PER_SEQUENCE,
+  PUNCH_CHARGE_RECHARGE_COOLDOWN,
   PUNCH_SEQUENCE_COOLDOWN,
   SETTINGS_STORAGE_KEY,
   type AiDifficulty,
@@ -122,6 +123,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       w: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
@@ -132,6 +134,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       b: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
@@ -142,6 +145,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       human: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
@@ -152,6 +156,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       ai: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
@@ -782,8 +787,13 @@ export default function App() {
                   const recharging = data.cooldownSeconds > 0;
                   const superPunchReady =
                     data.superPunchCooldownSeconds <= 0 && !recharging && data.punchesRemaining >= 3;
+                  const individualRecharge =
+                    !recharging && data.punchesRemaining < MAX_PUNCHES_PER_SEQUENCE &&
+                    data.nextPunchRechargeSeconds > 0;
                   const punchLabel = recharging
                     ? `RECARGA ${data.cooldownSeconds}s (0/${MAX_PUNCHES_PER_SEQUENCE})`
+                    : individualRecharge
+                      ? `${data.punchesRemaining}/${MAX_PUNCHES_PER_SEQUENCE} · +1 EM ${data.nextPunchRechargeSeconds}s`
                     : `${data.punchesRemaining}/${MAX_PUNCHES_PER_SEQUENCE} SOCOS`;
                   const chargesPercent = Math.max(
                     0,
@@ -799,6 +809,14 @@ export default function App() {
                             100,
                         ),
                       )
+                    : individualRecharge
+                      ? Math.min(
+                          100,
+                          chargesPercent +
+                            ((PUNCH_CHARGE_RECHARGE_COOLDOWN - data.nextPunchRechargeSeconds) /
+                              PUNCH_CHARGE_RECHARGE_COOLDOWN) *
+                              (100 / MAX_PUNCHES_PER_SEQUENCE),
+                        )
                     : chargesPercent;
                   return (
                     <div
@@ -807,6 +825,8 @@ export default function App() {
                       aria-label={`${label} ${
                         recharging
                           ? `em recarga ${data.cooldownSeconds} segundos, 0 de ${MAX_PUNCHES_PER_SEQUENCE} cargas`
+                          : individualRecharge
+                            ? `${data.punchesRemaining} cargas, próxima em ${data.nextPunchRechargeSeconds} segundos`
                           : `${data.punchesRemaining} de ${MAX_PUNCHES_PER_SEQUENCE} cargas`
                       }${data.isGrappling ? ', agarrão ativo' : ''}`}
                       className={`relative overflow-hidden flex items-center gap-2 bg-[rgba(10,16,34,0.88)] border rounded-lg px-2.5 py-1 text-[11px] text-[#e2e8f0] shadow-sm ${

@@ -1,3 +1,4 @@
+import { MAX_PUNCHES_PER_SEQUENCE, PUNCH_CHARGE_RECHARGE_COOLDOWN } from '../game/constants';
 import type { PieceType, PlayerColor } from '../game/constants';
 import type { CharacterPhysicsState, PiecePhysicsState } from '../game/physics';
 
@@ -197,6 +198,12 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
 
   return {
     ...numbers,
+    punchChargeRechargeCooldown: typeof character.punchChargeRechargeCooldown === 'number' &&
+      Number.isFinite(character.punchChargeRechargeCooldown) && character.punchChargeRechargeCooldown >= 0
+      ? Math.min(character.punchChargeRechargeCooldown, 60)
+      : numbers.punchesRemaining < MAX_PUNCHES_PER_SEQUENCE
+        ? PUNCH_CHARGE_RECHARGE_COOLDOWN
+        : 0,
     superPunchCooldown: typeof character.superPunchCooldown === 'number' &&
       Number.isFinite(character.superPunchCooldown) && character.superPunchCooldown >= 0
       ? Math.min(character.superPunchCooldown, 60)

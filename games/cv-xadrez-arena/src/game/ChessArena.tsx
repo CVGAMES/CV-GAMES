@@ -66,6 +66,7 @@ import type { OnlineArenaFrame, OnlineMove } from '../online/onlineRoom';
 export interface PlayerCombatHud {
   punchesRemaining: number;
   cooldownSeconds: number;
+  nextPunchRechargeSeconds: number;
   superPunchCooldownSeconds: number;
   energyPercent: number;
   isGrappling: boolean;
@@ -229,6 +230,10 @@ function interpolateOnlineCharacter(
   result.hitFlashTimer = mix(before.hitFlashTimer, after.hitFlashTimer);
   result.punchesRemaining = mix(before.punchesRemaining, after.punchesRemaining);
   result.punchSequenceCooldown = mix(before.punchSequenceCooldown, after.punchSequenceCooldown);
+  result.punchChargeRechargeCooldown = mix(
+    before.punchChargeRechargeCooldown,
+    after.punchChargeRechargeCooldown,
+  );
   result.superPunchCooldown = mix(before.superPunchCooldown, after.superPunchCooldown);
   result.grappleAttemptTimer = mix(before.grappleAttemptTimer, after.grappleAttemptTimer);
   result.grappleStruggleMeter = mix(before.grappleStruggleMeter, after.grappleStruggleMeter);
@@ -824,6 +829,7 @@ export function ChessArena({
       return {
         punchesRemaining: ch.punchesRemaining,
         cooldownSeconds: Math.ceil(ch.punchSequenceCooldown),
+        nextPunchRechargeSeconds: Math.ceil(ch.punchChargeRechargeCooldown),
         superPunchCooldownSeconds: Math.ceil(ch.superPunchCooldown),
         energyPercent: Math.round(ch.combatEnergy),
         isGrappling: ch.grappleTargetColor !== null,
@@ -884,11 +890,11 @@ export function ChessArena({
       const bCh = world.characters.b;
       const combatKey = `${hColor}|${wCh.punchesRemaining}:${Math.ceil(
         wCh.punchSequenceCooldown,
-      )}:G${Math.ceil(wCh.superPunchCooldown)}:${Math.round(wCh.combatEnergy)}:${wCh.grappleTargetColor ?? ''}:${wCh.grabbedByColor ?? ''}:${Math.round(
+      )}:R${Math.ceil(wCh.punchChargeRechargeCooldown)}:G${Math.ceil(wCh.superPunchCooldown)}:${Math.round(wCh.combatEnergy)}:${wCh.grappleTargetColor ?? ''}:${wCh.grabbedByColor ?? ''}:${Math.round(
         wCh.grappleStruggleMeter * 20,
       )}|${bCh.punchesRemaining}:${Math.ceil(
         bCh.punchSequenceCooldown,
-      )}:G${Math.ceil(bCh.superPunchCooldown)}:${Math.round(bCh.combatEnergy)}:${bCh.grappleTargetColor ?? ''}:${bCh.grabbedByColor ?? ''}:${Math.round(
+      )}:R${Math.ceil(bCh.punchChargeRechargeCooldown)}:G${Math.ceil(bCh.superPunchCooldown)}:${Math.round(bCh.combatEnergy)}:${bCh.grappleTargetColor ?? ''}:${bCh.grabbedByColor ?? ''}:${Math.round(
         bCh.grappleStruggleMeter * 20,
       )}|${currentAiController.phase}|${mouseLocked ? 1 : 0}:${nativePointerLocked ? 1 : 0}`;
       if (combatKey !== lastCombatHudKey) {

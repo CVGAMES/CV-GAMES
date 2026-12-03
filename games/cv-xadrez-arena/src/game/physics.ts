@@ -23,6 +23,7 @@ import {
   KNOCKDOWN_POST_PROTECTION,
   MAX_COMBAT_ENERGY,
   MAX_PUNCHES_PER_SEQUENCE,
+  PUNCH_CHARGE_RECHARGE_COOLDOWN,
   PIECE_COLLISION_RADIUS,
   PIECE_HEIGHT,
   PIECE_WEIGHT,
@@ -114,6 +115,7 @@ export interface CharacterPhysicsState {
   energyRegenDelay: number;
   punchesRemaining: number;
   punchSequenceCooldown: number;
+  punchChargeRechargeCooldown: number;
   superPunchCooldown: number;
   grappleTargetColor: PlayerColor | null;
   grabbedByColor: PlayerColor | null;
@@ -256,6 +258,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     energyRegenDelay: 0,
     punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
     punchSequenceCooldown: 0,
+    punchChargeRechargeCooldown: 0,
     superPunchCooldown: 0,
     grappleTargetColor: null,
     grabbedByColor: null,
@@ -425,6 +428,7 @@ function syncCombatEnergyFromCharges(char: CharacterPhysicsState): void {
 function triggerCombatCooldown(char: CharacterPhysicsState): void {
   char.punchesRemaining = 0;
   char.punchSequenceCooldown = PUNCH_SEQUENCE_COOLDOWN;
+  char.punchChargeRechargeCooldown = 0;
   char.comboHits = 0;
   char.comboTimer = 0;
   char.comboLastHand = null;
@@ -438,6 +442,9 @@ function consumeCombatCharge(char: CharacterPhysicsState): void {
   if (char.punchesRemaining === 0) {
     triggerCombatCooldown(char);
   } else {
+    if (char.punchChargeRechargeCooldown <= 0) {
+      char.punchChargeRechargeCooldown = PUNCH_CHARGE_RECHARGE_COOLDOWN;
+    }
     syncCombatEnergyFromCharges(char);
   }
 }
@@ -1137,6 +1144,7 @@ function stepCharacter(
     char.punchSequenceCooldown = Math.max(0, char.punchSequenceCooldown - dt);
     if (char.punchSequenceCooldown === 0) {
       char.punchesRemaining = MAX_PUNCHES_PER_SEQUENCE;
+      char.punchChargeRechargeCooldown = 0;
       char.comboHits = 0;
       char.comboLastHand = null;
       char.comboTargetColor = null;
@@ -1144,6 +1152,21 @@ function stepCharacter(
     }
   } else if (char.punchesRemaining <= 0) {
     triggerCombatCooldown(char);
+  } else if (char.punchesRemaining < MAX_PUNCHES_PER_SEQUENCE) {
+    if (char.punchChargeRechargeCooldown <= 0) {
+      // Also handles snapshots from older online clients that do not have this timer yet.
+      char.punchChargeRechargeCooldown = PUNCH_CHARGE_RECHARGE_COOLDOWN;
+    } else {
+      char.punchChargeRechargeCooldown = Math.max(0, char.punchChargeRechargeCooldown - dt);
+    }
+    if (char.punchChargeRechargeCooldown === 0) {
+      char.punchesRemaining = Math.min(MAX_PUNCHES_PER_SEQUENCE, char.punchesRemaining + 1);
+      char.punchChargeRechargeCooldown = char.punchesRemaining < MAX_PUNCHES_PER_SEQUENCE
+        ? PUNCH_CHARGE_RECHARGE_COOLDOWN
+        : 0;
+    }
+  } else {
+    char.punchChargeRechargeCooldown = 0;
   }
   syncCombatEnergyFromCharges(char);
 
