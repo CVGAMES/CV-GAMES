@@ -1,13 +1,14 @@
-import { ArrowLeft, ArrowRight, Bot, UsersRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, Radio, UsersRound } from 'lucide-react';
 import { CvBrandMark } from './CvBrandMark';
 
 interface ModeSelectScreenProps {
   onSelectVsComputer: () => void;
+  onSelectQuickMatch: () => void;
   onSelectOnline: () => void;
   onBack: () => void;
 }
 
-export function ModeSelectScreen({ onSelectVsComputer, onSelectOnline, onBack }: ModeSelectScreenProps) {
+export function ModeSelectScreen({ onSelectVsComputer, onSelectQuickMatch, onSelectOnline, onBack }: ModeSelectScreenProps) {
   return (
     <div
       data-testid="mode-select-screen"
@@ -69,6 +70,36 @@ export function ModeSelectScreen({ onSelectVsComputer, onSelectOnline, onBack }:
 
           <button
             type="button"
+            data-testid="mode-quick-match-btn"
+            onClick={onSelectQuickMatch}
+            className="w-full mt-4 text-left group bg-[#12203a] hover:bg-[#17284a] border-2 border-[#22d3ee]/55 hover:border-[#67e8f9] rounded-2xl p-6 transition-all cursor-pointer shadow-[0_12px_32px_rgba(34,211,238,0.12)]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#06b6d4]/25 to-[#2563eb]/25 border border-[#22d3ee]/45 flex items-center justify-center shrink-0">
+                  <Radio className="w-6 h-6 text-[#67e8f9]" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#67e8f9]">
+                    ONLINE · PAREAMENTO AUTOMÁTICO
+                  </div>
+                  <h2 className="font-display text-2xl font-bold text-white mt-1">
+                    PARTIDA RÁPIDA
+                  </h2>
+                  <p className="text-sm text-[#cbd5e1] mt-2 leading-relaxed">
+                    Procure outra pessoa que também esteja na fila e comece uma partida 1 contra 1 automaticamente.
+                  </p>
+                </div>
+              </div>
+
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#2563eb] flex items-center justify-center text-white shrink-0 mt-1 group-hover:translate-x-0.5 transition-transform">
+                <ArrowRight className="w-5 h-5" />
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
             data-testid="mode-online-btn"
             onClick={onSelectOnline}
             className="w-full mt-4 text-left group bg-[#121c38] hover:bg-[#162347] border-2 border-[#8b5cf6]/55 hover:border-[#a78bfa] rounded-2xl p-6 transition-all cursor-pointer shadow-[0_12px_32px_rgba(139,92,246,0.12)]"
@@ -86,7 +117,7 @@ export function ModeSelectScreen({ onSelectVsComputer, onSelectOnline, onBack }:
                     JOGADOR VS JOGADOR
                   </h2>
                   <p className="text-sm text-[#cbd5e1] mt-2 leading-relaxed">
-                    Crie uma sala e envie o código para outra pessoa. Cada jogador usa o nick atual do perfil CV GAMES e joga com uma cor.
+                    Crie uma sala privada e envie o código para outra pessoa. Cada jogador usa o nick atual do perfil CV GAMES.
                   </p>
                 </div>
               </div>

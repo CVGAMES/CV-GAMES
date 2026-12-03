@@ -28,12 +28,26 @@ export interface OnlineRoomState {
   message: string;
 }
 
+export type QuickMatchStatus = 'connecting' | 'searching' | 'matched' | 'error';
+
+export interface QuickMatchState {
+  status: QuickMatchStatus;
+  message: string;
+}
+
+export interface QuickMatchPair {
+  code: string;
+  role: OnlineRoomRole;
+  opponentNickname: string;
+}
+
 interface PresenceMember {
   sessionId: string;
   nickname: string;
   role: OnlineRoomRole;
   joinedAt: number;
   locked?: boolean;
+  [key: string]: unknown;
 }
 
 interface PresenceMessage {
@@ -42,10 +56,15 @@ interface PresenceMessage {
 
 interface RealtimeChannel {
   on(type: 'presence', filter: { event: 'sync' }, callback: () => void): this;
-  on(type: 'broadcast', filter: { event: 'move' | 'frame' }, callback: (message: PresenceMessage) => void): this;
+  on(type: 'broadcast', filter: { event: 'move' | 'frame' | 'quick-match-offer' | 'quick-match-accept' | 'quick-match-commit' }, callback: (message: PresenceMessage) => void): this;
   subscribe(callback: (status: string) => void): this;
   track(state: PresenceMember): Promise<unknown>;
-  send(message: { type: 'broadcast'; event: 'move'; payload: OnlineMove } | { type: 'broadcast'; event: 'frame'; payload: OnlineArenaFrame }): Promise<unknown>;
+  send(
+    message:
+      | { type: 'broadcast'; event: 'move'; payload: OnlineMove }
+      | { type: 'broadcast'; event: 'frame'; payload: OnlineArenaFrame }
+      | { type: 'broadcast'; event: 'quick-match-offer' | 'quick-match-accept' | 'quick-match-commit'; payload: Record<string, unknown> },
+  ): Promise<unknown>;
   presenceState(): Record<string, PresenceMember[]>;
   unsubscribe(): Promise<unknown>;
 }
@@ -102,6 +121,44 @@ function readPresence(channel: RealtimeChannel): PresenceMember[] {
   return Object.values(channel.presenceState()).flat().filter((entry) =>
     entry && (entry.role === 'host' || entry.role === 'guest') && typeof entry.nickname === 'string',
   );
+}
+
+type QuickQueueState = 'searching' | 'offering' | 'paired';
+
+interface QuickQueueMember extends PresenceMember {
+  quickMatchState: QuickQueueState;
+  invitationSessionId?: string;
+  opponentSessionId?: string;
+  roomCode?: string;
+  matchRole?: OnlineRoomRole;
+}
+
+function readQuickQueue(channel: RealtimeChannel): QuickQueueMember[] {
+  return Object.values(channel.presenceState()).flat().filter((entry): entry is QuickQueueMember =>
+    entry &&
+    (entry.role === 'host' || entry.role === 'guest') &&
+    typeof entry.sessionId === 'string' &&
+    typeof entry.nickname === 'string' &&
+    typeof entry.joinedAt === 'number' &&
+    (entry.quickMatchState === 'searching' || entry.quickMatchState === 'offering' || entry.quickMatchState === 'paired'),
+  );
+}
+
+function pairRoomCode(firstSessionId: string, secondSessionId: string): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const source = [firstSessionId, secondSessionId].sort().join(':');
+  let value = 0x811c9dc5;
+  for (let index = 0; index < source.length; index += 1) {
+    value = Math.imul(value ^ source.charCodeAt(index), 0x01000193);
+  }
+  let code = '';
+  for (let index = 0; index < 8; index += 1) {
+    value ^= value << 13;
+    value ^= value >>> 17;
+    value ^= value << 5;
+    code += alphabet[(value >>> 0) % alphabet.length];
+  }
+  return code;
 }
 
 function parseOnlineMove(value: unknown): OnlineMove | null {
@@ -478,6 +535,322 @@ export class OnlineRoomSession {
     if (this.disposed) return;
     this.disposed = true;
     window.clearTimeout(this.guestTimeout);
+    await this.client.removeChannel(this.channel);
+  }
+}
+
+export class QuickMatchSession {
+  private readonly sessionId = window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  private readonly joinedAt = Date.now();
+  private readonly client: RealtimeClient;
+  private readonly channel: RealtimeChannel;
+  private readonly nickname: string;
+  private readonly onState: (state: QuickMatchState) => void;
+  private readonly onMatch: (pair: QuickMatchPair) => void;
+  private state: QuickMatchState = { status: 'connecting', message: 'Conectando à fila de partidas…' };
+  private localQueueState: QuickQueueState | 'connecting' = 'connecting';
+  private activeOffer: { guestSessionId: string; code: string } | null = null;
+  private pendingOffer: { leaderSessionId: string; code: string } | null = null;
+  private tracked = false;
+  private disposed = false;
+  private completionStarted = false;
+  private lastOfferSentAt = 0;
+  private lastAcceptSentAt = 0;
+  private offerRetryTimer = 0;
+  private offerExpiryTimer = 0;
+
+  constructor(
+    nickname: string,
+    onState: (state: QuickMatchState) => void,
+    onMatch: (pair: QuickMatchPair) => void,
+  ) {
+    const config = window.parent.CV_GAMES_SUPABASE;
+    const sdk = window.parent.supabase;
+    if (!config?.url || !config.publicKey || !sdk?.createClient) {
+      throw new Error('O serviço online do CV GAMES não está disponível nesta página. Abra o jogo pelo portal do site e tente novamente.');
+    }
+
+    this.nickname = nickname;
+    this.onState = onState;
+    this.onMatch = onMatch;
+    this.client = sdk.createClient(config.url, config.publicKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      realtime: { params: { eventsPerSecond: 12 } },
+    });
+    this.channel = this.client.channel('cv-xadrez-arena:quick-matchmaking', {
+      config: { presence: { key: this.sessionId }, broadcast: { self: false } },
+    });
+
+    this.channel.on('presence', { event: 'sync' }, () => this.syncQueue());
+    this.channel.on('broadcast', { event: 'quick-match-offer' }, ({ payload }) => this.receiveOffer(payload));
+    this.channel.on('broadcast', { event: 'quick-match-accept' }, ({ payload }) => this.receiveAccept(payload));
+    this.channel.on('broadcast', { event: 'quick-match-commit' }, ({ payload }) => this.receiveCommit(payload));
+    this.channel.subscribe((status) => {
+      if (this.disposed) return;
+      if (status === 'SUBSCRIBED') {
+        void this.enterQueue();
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        this.fail('Não foi possível entrar na fila online. Verifique sua conexão e tente novamente.');
+      }
+    });
+  }
+
+  getState(): QuickMatchState {
+    return this.state;
+  }
+
+  private publish(state: QuickMatchState): void {
+    if (this.disposed) return;
+    this.state = state;
+    this.onState(state);
+  }
+
+  private fail(message: string): void {
+    if (this.disposed) return;
+    this.publish({ status: 'error', message });
+    void this.leave();
+  }
+
+  private memberState(
+    quickMatchState: QuickQueueState,
+    opponentSessionId?: string,
+    roomCode?: string,
+    matchRole?: OnlineRoomRole,
+  ): QuickQueueMember {
+    return {
+      sessionId: this.sessionId,
+      nickname: this.nickname,
+      role: matchRole ?? 'host',
+      joinedAt: this.joinedAt,
+      quickMatchState,
+      ...(quickMatchState === 'offering' && opponentSessionId ? { invitationSessionId: opponentSessionId } : {}),
+      ...(opponentSessionId ? { opponentSessionId } : {}),
+      ...(roomCode ? { roomCode } : {}),
+      ...(matchRole ? { matchRole } : {}),
+    };
+  }
+
+  private async updatePresence(
+    quickMatchState: QuickQueueState,
+    opponentSessionId?: string,
+    roomCode?: string,
+    matchRole?: OnlineRoomRole,
+  ): Promise<boolean> {
+    if (this.disposed) return false;
+    try {
+      const result = await this.channel.track(this.memberState(quickMatchState, opponentSessionId, roomCode, matchRole));
+      if (result !== 'ok' && !this.disposed) {
+        this.fail('A fila perdeu a conexão. Tente procurar partida novamente.');
+        return false;
+      }
+      return result === 'ok';
+    } catch {
+      this.fail('A fila perdeu a conexão. Tente procurar partida novamente.');
+      return false;
+    }
+  }
+
+  private async enterQueue(): Promise<void> {
+    if (this.tracked || this.disposed) return;
+    this.tracked = true;
+    this.localQueueState = 'searching';
+    const tracked = await this.updatePresence('searching');
+    if (!tracked || this.disposed) return;
+    this.publish({ status: 'searching', message: 'Você está na fila. Assim que outra pessoa procurar partida rápida, vocês serão conectados.' });
+    this.syncQueue();
+  }
+
+  private currentMembers(): QuickQueueMember[] {
+    return readQuickQueue(this.channel).sort((a, b) =>
+      a.joinedAt - b.joinedAt || a.sessionId.localeCompare(b.sessionId),
+    );
+  }
+
+  private syncQueue(): void {
+    if (!this.tracked || this.disposed || this.completionStarted) return;
+    const members = this.currentMembers();
+
+    const pairedHost = members.find((member) =>
+      member.quickMatchState === 'paired' &&
+      member.matchRole === 'host' &&
+      member.opponentSessionId === this.sessionId &&
+      typeof member.roomCode === 'string',
+    );
+    if (pairedHost && this.localQueueState === 'searching') {
+      this.pendingOffer = { leaderSessionId: pairedHost.sessionId, code: pairedHost.roomCode! };
+      void this.completeAsGuest(pairedHost.sessionId, pairedHost.roomCode!, pairedHost.nickname);
+      return;
+    }
+
+    const invitation = members.find((member) =>
+      member.quickMatchState === 'offering' &&
+      member.invitationSessionId === this.sessionId &&
+      typeof member.roomCode === 'string',
+    );
+    if (invitation && this.localQueueState === 'searching') {
+      this.pendingOffer = { leaderSessionId: invitation.sessionId, code: invitation.roomCode! };
+      this.sendAcceptIfNeeded();
+      return;
+    }
+
+    if (this.localQueueState === 'offering') {
+      this.sendOfferIfNeeded();
+      return;
+    }
+    if (this.localQueueState !== 'searching') return;
+
+    const reservedIds = new Set<string>();
+    for (const member of members) {
+      if (member.quickMatchState === 'offering') {
+        reservedIds.add(member.sessionId);
+        if (member.invitationSessionId) reservedIds.add(member.invitationSessionId);
+      }
+    }
+    const waiting = members.filter((member) =>
+      member.quickMatchState === 'searching' && !reservedIds.has(member.sessionId),
+    );
+    if (waiting.length >= 2 && waiting[0].sessionId === this.sessionId) {
+      this.beginOffer(waiting[1]);
+    }
+  }
+
+  private beginOffer(guest: QuickQueueMember): void {
+    if (this.localQueueState !== 'searching' || this.disposed) return;
+    const code = pairRoomCode(this.sessionId, guest.sessionId);
+    this.localQueueState = 'offering';
+    this.activeOffer = { guestSessionId: guest.sessionId, code };
+    this.lastOfferSentAt = 0;
+    void (async () => {
+      if (!await this.updatePresence('offering', guest.sessionId, code, 'host') || this.disposed) return;
+      this.publish({ status: 'searching', message: 'Convite enviado. Aguardando a confirmação do adversário…' });
+      this.sendOfferIfNeeded();
+      this.offerRetryTimer = window.setInterval(() => this.sendOfferIfNeeded(), 1800);
+      this.offerExpiryTimer = window.setTimeout(() => {
+        if (this.localQueueState !== 'offering' || this.disposed) return;
+        this.clearOfferTimers();
+        this.activeOffer = null;
+        this.localQueueState = 'searching';
+        void (async () => {
+          if (!await this.updatePresence('searching') || this.disposed) return;
+          this.publish({ status: 'searching', message: 'Ainda procurando. Você continua na fila para encontrar outra pessoa.' });
+          this.syncQueue();
+        })();
+      }, 12000);
+    })();
+  }
+
+  private clearOfferTimers(): void {
+    window.clearInterval(this.offerRetryTimer);
+    window.clearTimeout(this.offerExpiryTimer);
+    this.offerRetryTimer = 0;
+    this.offerExpiryTimer = 0;
+  }
+
+  private sendOfferIfNeeded(): void {
+    if (this.localQueueState !== 'offering' || !this.activeOffer || this.disposed) return;
+    if (Date.now() - this.lastOfferSentAt < 1400) return;
+    this.lastOfferSentAt = Date.now();
+    void this.channel.send({
+      type: 'broadcast',
+      event: 'quick-match-offer',
+      payload: { fromSessionId: this.sessionId, toSessionId: this.activeOffer.guestSessionId, code: this.activeOffer.code },
+    }).catch(() => undefined);
+  }
+
+  private receiveOffer(value: unknown): void {
+    if (!value || typeof value !== 'object' || this.disposed) return;
+    const message = value as Record<string, unknown>;
+    if (
+      message.toSessionId !== this.sessionId ||
+      typeof message.fromSessionId !== 'string' ||
+      typeof message.code !== 'string' ||
+      message.code !== pairRoomCode(message.fromSessionId, this.sessionId) ||
+      this.localQueueState !== 'searching'
+    ) return;
+    this.pendingOffer = { leaderSessionId: message.fromSessionId, code: message.code };
+    this.syncQueue();
+  }
+
+  private sendAcceptIfNeeded(): void {
+    if (!this.pendingOffer || this.localQueueState !== 'searching' || this.disposed) return;
+    if (Date.now() - this.lastAcceptSentAt < 1300) return;
+    this.lastAcceptSentAt = Date.now();
+    void this.channel.send({
+      type: 'broadcast',
+      event: 'quick-match-accept',
+      payload: { fromSessionId: this.sessionId, toSessionId: this.pendingOffer.leaderSessionId, code: this.pendingOffer.code },
+    }).catch(() => undefined);
+  }
+
+  private receiveAccept(value: unknown): void {
+    if (!value || typeof value !== 'object' || this.disposed || this.localQueueState !== 'offering' || !this.activeOffer) return;
+    const message = value as Record<string, unknown>;
+    if (
+      message.toSessionId !== this.sessionId ||
+      message.fromSessionId !== this.activeOffer.guestSessionId ||
+      message.code !== this.activeOffer.code
+    ) return;
+    const guest = this.currentMembers().find((member) => member.sessionId === this.activeOffer?.guestSessionId);
+    if (!guest) return;
+    void this.completeAsHost(guest);
+  }
+
+  private receiveCommit(value: unknown): void {
+    if (!value || typeof value !== 'object' || this.disposed || this.localQueueState !== 'searching') return;
+    const message = value as Record<string, unknown>;
+    if (
+      message.toSessionId !== this.sessionId ||
+      typeof message.fromSessionId !== 'string' ||
+      typeof message.code !== 'string' ||
+      message.code !== pairRoomCode(message.fromSessionId, this.sessionId) ||
+      (this.pendingOffer && (
+        this.pendingOffer.leaderSessionId !== message.fromSessionId ||
+        this.pendingOffer.code !== message.code
+      ))
+    ) return;
+    this.pendingOffer = { leaderSessionId: message.fromSessionId, code: message.code };
+    const leader = this.currentMembers().find((member) => member.sessionId === message.fromSessionId);
+    const leaderNickname = typeof message.nickname === 'string'
+      ? message.nickname
+      : leader?.nickname ?? 'Adversário';
+    void this.completeAsGuest(message.fromSessionId, message.code, leaderNickname);
+  }
+
+  private async completeAsHost(guest: QuickQueueMember): Promise<void> {
+    if (this.completionStarted || !this.activeOffer || this.disposed) return;
+    this.completionStarted = true;
+    this.clearOfferTimers();
+    const { code } = this.activeOffer;
+    this.localQueueState = 'paired';
+    if (!await this.updatePresence('paired', guest.sessionId, code, 'host') || this.disposed) return;
+    try {
+      await this.channel.send({
+        type: 'broadcast',
+        event: 'quick-match-commit',
+        payload: { fromSessionId: this.sessionId, toSessionId: guest.sessionId, code, nickname: this.nickname },
+      });
+    } catch {
+      // The paired presence state provides a second path if this one-time message is missed.
+    }
+    this.publish({ status: 'matched', message: `Adversário encontrado: ${guest.nickname}. Conectando à partida…` });
+    this.onMatch({ code, role: 'host', opponentNickname: guest.nickname });
+    this.offerExpiryTimer = window.setTimeout(() => { void this.leave(); }, 5000);
+  }
+
+  private async completeAsGuest(leaderSessionId: string, code: string, leaderNickname: string): Promise<void> {
+    if (this.completionStarted || this.disposed || this.localQueueState !== 'searching') return;
+    this.completionStarted = true;
+    this.localQueueState = 'paired';
+    if (!await this.updatePresence('paired', leaderSessionId, code, 'guest') || this.disposed) return;
+    this.publish({ status: 'matched', message: `Adversário encontrado: ${leaderNickname}. Conectando à partida…` });
+    this.onMatch({ code, role: 'guest', opponentNickname: leaderNickname });
+    void this.leave();
+  }
+
+  async leave(): Promise<void> {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.clearOfferTimers();
     await this.client.removeChannel(this.channel);
   }
 }

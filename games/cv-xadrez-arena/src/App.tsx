@@ -19,7 +19,10 @@ import type { ArenaController, HudSnapshot } from './game/ChessArena';
 import {
   createRoomCode,
   OnlineRoomSession,
+  QuickMatchSession,
   readCurrentProfileNickname,
+  type QuickMatchPair,
+  type QuickMatchState,
   type OnlineArenaFrame,
   type OnlineMove,
   type OnlineRoomRole,
@@ -66,6 +69,9 @@ const MoveHistoryPanel = lazy(() =>
 );
 const OnlineRoomScreen = lazy(() =>
   import('./components/OnlineRoomScreen').then((m) => ({ default: m.OnlineRoomScreen })),
+);
+const QuickMatchScreen = lazy(() =>
+  import('./components/QuickMatchScreen').then((m) => ({ default: m.QuickMatchScreen })),
 );
 
 class ArenaErrorBoundary extends Component<
@@ -266,11 +272,13 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState<OnlineRoomState | null>(null);
+  const [quickMatchState, setQuickMatchState] = useState<QuickMatchState | null>(null);
   const [onlineMode, setOnlineMode] = useState(false);
   const [onlineOpponentNickname, setOnlineOpponentNickname] = useState('');
 
   const controllerRef = useRef<ArenaController | null>(null);
   const onlineSessionRef = useRef<OnlineRoomSession | null>(null);
+  const quickMatchSessionRef = useRef<QuickMatchSession | null>(null);
   const onlineStartRoomRef = useRef('');
 
   useEffect(() => {
@@ -405,6 +413,10 @@ export default function App() {
   }, [difficulty]);
 
   const returnToMainMenu = useCallback(() => {
+    if (quickMatchSessionRef.current) {
+      void quickMatchSessionRef.current.leave();
+      quickMatchSessionRef.current = null;
+    }
     if (onlineSessionRef.current) {
       void onlineSessionRef.current.leave();
       onlineSessionRef.current = null;
@@ -483,6 +495,61 @@ export default function App() {
       });
     }
   }, [applyRemoteFrame, applyRemoteMove, handleOnlineRoomState]);
+
+  const startQuickMatch = useCallback(() => {
+    if (quickMatchSessionRef.current) {
+      void quickMatchSessionRef.current.leave();
+      quickMatchSessionRef.current = null;
+    }
+    if (onlineSessionRef.current) {
+      void onlineSessionRef.current.leave();
+      onlineSessionRef.current = null;
+    }
+    onlineStartRoomRef.current = '';
+    setOnlineRoom(null);
+    setOnlineMode(false);
+    setQuickMatchState({ status: 'connecting', message: 'Conectando à fila de partidas…' });
+    setPhase('quickMatch');
+
+    try {
+      const session = new QuickMatchSession(
+        readCurrentProfileNickname(),
+        setQuickMatchState,
+        (pair: QuickMatchPair) => {
+          quickMatchSessionRef.current = null;
+          setQuickMatchState({ status: 'matched', message: `Adversário encontrado: ${pair.opponentNickname}. Conectando à partida…` });
+          startOnlineRoom(pair.role, pair.code);
+        },
+      );
+      quickMatchSessionRef.current = session;
+      setQuickMatchState(session.getState());
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível procurar partida.';
+      setQuickMatchState({ status: 'error', message });
+    }
+  }, [startOnlineRoom]);
+
+  const cancelQuickMatch = useCallback(() => {
+    if (quickMatchSessionRef.current) {
+      void quickMatchSessionRef.current.leave();
+      quickMatchSessionRef.current = null;
+    }
+    if (onlineSessionRef.current) {
+      void onlineSessionRef.current.leave();
+      onlineSessionRef.current = null;
+    }
+    onlineStartRoomRef.current = '';
+    setOnlineRoom(null);
+    setOnlineMode(false);
+    setQuickMatchState(null);
+    setPhase('mode');
+  }, []);
+
+  useEffect(() => {
+    if (phase === 'quickMatch' && onlineRoom?.status === 'error') {
+      setQuickMatchState({ status: 'error', message: onlineRoom.message });
+    }
+  }, [onlineRoom, phase]);
 
   const toggleMute = useCallback(() => {
     handleUpdateSettings({ ...settings, muted: !settings.muted });
@@ -632,11 +699,23 @@ export default function App() {
         <Suspense fallback={null}>
           <ModeSelectScreen
             onSelectVsComputer={() => setPhase('difficulty')}
+            onSelectQuickMatch={startQuickMatch}
             onSelectOnline={() => {
               setOnlineRoom(null);
               setPhase('onlineLobby');
             }}
             onBack={() => setPhase('menu')}
+          />
+        </Suspense>
+      )}
+
+      {phase === 'quickMatch' && (
+        <Suspense fallback={null}>
+          <QuickMatchScreen
+            nickname={readCurrentProfileNickname()}
+            state={quickMatchState}
+            onRetry={startQuickMatch}
+            onCancel={cancelQuickMatch}
           />
         </Suspense>
       )}

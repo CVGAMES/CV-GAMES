@@ -84,6 +84,7 @@ export type GamePhase =
   | 'menu'
   | 'mode'
   | 'onlineLobby'
+  | 'quickMatch'
   | 'difficulty'
   | 'howto'
   | 'settings'
