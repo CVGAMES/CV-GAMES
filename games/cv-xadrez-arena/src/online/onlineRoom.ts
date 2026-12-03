@@ -161,6 +161,7 @@ function parseOnlineHand(value: unknown): CharacterPhysicsState['leftHand'] | nu
     typeof hand.reaching !== 'boolean' ||
     typeof hand.punchHitRegistered !== 'boolean' ||
     typeof hand.punchChargeConsumed !== 'boolean' ||
+    (hand.superPunch !== undefined && typeof hand.superPunch !== 'boolean') ||
     typeof hand.prevHeld !== 'boolean' ||
     !(grabbedPieceId === null || (typeof grabbedPieceId === 'string' && grabbedPieceId.length <= 64))
   ) return null;
@@ -170,6 +171,7 @@ function parseOnlineHand(value: unknown): CharacterPhysicsState['leftHand'] | nu
     grabbedPieceId,
     punchHitRegistered: hand.punchHitRegistered,
     punchChargeConsumed: hand.punchChargeConsumed,
+    superPunch: hand.superPunch === true,
     prevHeld: hand.prevHeld,
   } as CharacterPhysicsState['leftHand'];
 }

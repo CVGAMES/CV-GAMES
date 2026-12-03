@@ -743,6 +743,30 @@ export function ChessArena({
       }
     };
 
+    const superShockwaveGeo = new THREE.TorusGeometry(0.78, 0.075, 8, 36);
+    const superShockwaveMat = new THREE.MeshBasicMaterial({
+      color: 0x67e8f9,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const superShockwave = new THREE.Mesh(superShockwaveGeo, superShockwaveMat);
+    superShockwave.rotation.x = Math.PI / 2;
+    superShockwave.visible = false;
+    scene.add(superShockwave);
+    localAssets.disposables.push(superShockwaveGeo, superShockwaveMat);
+    let superShockwaveTimer = 0;
+    let superShockwaveDuration = 0.48;
+    const triggerSuperShockwave = (x: number, z: number, duration = 0.48) => {
+      superShockwave.position.set(x, 0.12, z);
+      superShockwave.scale.setScalar(0.42);
+      superShockwaveTimer = duration;
+      superShockwaveDuration = duration;
+      superShockwaveMat.opacity = 0.92;
+      superShockwave.visible = true;
+    };
+
     // 7. Camera & Input State
     const focusTarget: 'auto' | 'w' | 'b' = 'w';
     const initialYaw = humanColorRef.current === 'b' ? Math.PI : 0;
@@ -930,11 +954,17 @@ export function ChessArena({
         } else if (ev.type === 'punch_swing') {
           soundFX.playPunchSwing();
           hudDirty = true;
+        } else if (ev.type === 'super_punch_swing') {
+          soundFX.playPunchSwing();
+          spawnBurst(ev.x ?? 0, 1.25, ev.z ?? 0, 18, 6.8);
+          triggerSuperShockwave(ev.x ?? 0, ev.z ?? 0, 0.32);
+          hudDirty = true;
         } else if (ev.type === 'punch_hit') {
           soundFX.playPunchHit(Boolean(ev.knockdown || ev.combo));
-          const burstCount = ev.combo ? 18 : ev.knockdown ? 12 : 6;
-          const burstSpeed = ev.combo ? 6.2 : ev.knockdown ? 4.8 : 3.2;
+          const burstCount = ev.superPunch ? 42 : ev.combo ? 18 : ev.knockdown ? 12 : 6;
+          const burstSpeed = ev.superPunch ? 10.5 : ev.combo ? 6.2 : ev.knockdown ? 4.8 : 3.2;
           spawnBurst(ev.x ?? 0, 1.4, ev.z ?? 0, burstCount, burstSpeed);
+          if (ev.superPunch) triggerSuperShockwave(ev.x ?? 0, ev.z ?? 0, 0.56);
           hudDirty = true;
         } else if (ev.type === 'combat_drop') {
           hudDirty = true;
@@ -1256,7 +1286,18 @@ export function ChessArena({
       }
 
       if (!e.repeat) {
-        justPressed.add(e.code);
+        if (e.code === 'KeyG') {
+          const localCharacter = world.characters[humanColorRef.current];
+          if (localCharacter.punchSequenceCooldown > 0) {
+            setToast('Os socos ainda estão recarregando.', 1.4);
+          } else if (localCharacter.punchesRemaining < 3) {
+            setToast('O super soco precisa de 3 cargas.', 1.6);
+          } else {
+            justPressed.add(e.code);
+          }
+        } else {
+          justPressed.add(e.code);
+        }
         if (
           (e.code === 'ControlLeft' || e.code === 'ControlRight') &&
           world.cameraMode === 'character' &&
@@ -1607,7 +1648,10 @@ export function ChessArena({
       }
 
       const curPhase = phaseRef.current;
-      const inMenuShowcase = isMenuShowcasePhase(curPhase);
+      const keepOnlineMatchRunning =
+        onlineModeRef.current && (curPhase === 'paused' || curPhase === 'settings');
+      const gameIsSimulating = curPhase === 'playing' || keepOnlineMatchRunning;
+      const inMenuShowcase = isMenuShowcasePhase(curPhase) && !gameIsSimulating;
 
       // Smoothly transition atmosphere between dark-navy cyan menu showcase and active match
       const targetBg = inMenuShowcase ? MENU_BG_COLOR : GAME_BG_COLOR;
@@ -1631,7 +1675,7 @@ export function ChessArena({
           Math.cos(titleOrbitAngle) * 28.5,
         );
         camera.lookAt(0, 1.2, 0);
-      } else if (curPhase === 'playing') {
+      } else if (gameIsSimulating) {
         if (onlineModeRef.current && pendingOnlineFrame) {
           const frame = pendingOnlineFrame;
           pendingOnlineFrame = null;
@@ -1670,6 +1714,7 @@ export function ChessArena({
         const moveForward = (keysDown.has('KeyW') ? 1 : 0) - (keysDown.has('KeyS') ? 1 : 0);
         const moveRight = (keysDown.has('KeyD') ? 1 : 0) - (keysDown.has('KeyA') ? 1 : 0);
         const jumpPressedOnce = justPressed.has('Space');
+        const superPunchPressedOnce = justPressed.has('KeyG');
         const jumpHeld = keysDown.has('Space');
         const sprintHeld = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
 
@@ -1738,6 +1783,7 @@ export function ChessArena({
             rightHandHeld: resolvedCombat.rightHandHeld,
             leftPunchPressed: resolvedCombat.leftPunchPressed,
             rightPunchPressed: resolvedCombat.rightPunchPressed,
+            superPunchPressed: isFirstSubstep ? superPunchPressedOnce : false,
             grappleHeld: resolvedCombat.grappleHeld,
           };
 
@@ -1836,7 +1882,7 @@ export function ChessArena({
         }
       }
 
-      if (onlineModeRef.current && curPhase === 'playing' && now - lastOnlineFrameSentAt >= 50) {
+      if (onlineModeRef.current && gameIsSimulating && now - lastOnlineFrameSentAt >= 50) {
         lastOnlineFrameSentAt = now;
         callbacksRef.current.onOnlineFrame(createOnlineArenaFrame(world, humanColorRef.current));
       }
@@ -1980,6 +2026,13 @@ export function ChessArena({
       }
 
       // Update pooled particles in-place
+      if (superShockwaveTimer > 0) {
+        superShockwaveTimer = Math.max(0, superShockwaveTimer - dt);
+        const progress = 1 - superShockwaveTimer / superShockwaveDuration;
+        superShockwave.scale.setScalar(0.42 + progress * 6.8);
+        superShockwaveMat.opacity = (1 - progress) * 0.92;
+        superShockwave.visible = superShockwaveTimer > 0;
+      }
       let anyParticle = false;
       for (let i = 0; i < PARTICLE_COUNT; i++) {
         const p = particles[i];

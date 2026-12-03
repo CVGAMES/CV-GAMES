@@ -35,6 +35,15 @@ import {
   PUNCH_REACH,
   PUNCH_SEQUENCE_COOLDOWN,
   PUNCH_WINDUP_END,
+  SUPER_PUNCH_ACTIVE_END,
+  SUPER_PUNCH_DURATION,
+  SUPER_PUNCH_HIT_RADIUS,
+  SUPER_PUNCH_KNOCKDOWN_DURATION,
+  SUPER_PUNCH_KNOCKBACK,
+  SUPER_PUNCH_LAUNCH,
+  SUPER_PUNCH_MAX_CENTER_DIST,
+  SUPER_PUNCH_REACH,
+  SUPER_PUNCH_WINDUP_END,
   PUSH_REACTION_COOLDOWN,
   SECOND_PUNCH_KNOCKBACK,
   SINGLE_PUNCH_KNOCKBACK,
@@ -65,6 +74,7 @@ export interface HandState {
   punchCooldown: number;
   punchHitRegistered: boolean;
   punchChargeConsumed: boolean;
+  superPunch: boolean;
   prevHeld: boolean;
 }
 
@@ -148,6 +158,7 @@ export interface CharacterInput {
   rightHandHeld: boolean;
   leftPunchPressed?: boolean;
   rightPunchPressed?: boolean;
+  superPunchPressed?: boolean;
   grappleHeld?: boolean;
   grappleResistBoost?: number;
 }
@@ -164,6 +175,7 @@ export interface PhysicsEvent {
     | 'wrong_color'
     | 'promotion_needed'
     | 'punch_swing'
+    | 'super_punch_swing'
     | 'punch_hit'
     | 'combat_drop'
     | 'stun_recover'
@@ -182,6 +194,7 @@ export interface PhysicsEvent {
   side?: 'left' | 'right';
   knockdown?: boolean;
   combo?: boolean;
+  superPunch?: boolean;
   outcome?: MoveOutcome;
 }
 
@@ -262,6 +275,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
       punchCooldown: 0,
       punchHitRegistered: false,
       punchChargeConsumed: false,
+      superPunch: false,
       prevHeld: false,
     },
     rightHand: {
@@ -275,6 +289,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
       punchCooldown: 0,
       punchHitRegistered: false,
       punchChargeConsumed: false,
+      superPunch: false,
       prevHeld: false,
     },
   };
@@ -424,6 +439,13 @@ function consumeCombatCharge(char: CharacterPhysicsState): void {
   }
 }
 
+function settleSuperPunchAsMiss(char: CharacterPhysicsState, hand: HandState): void {
+  if (!hand.superPunch) return;
+  if (!hand.punchChargeConsumed) consumeCombatCharge(char);
+  hand.superPunch = false;
+  hand.punchChargeConsumed = false;
+}
+
 export function endGrapplePair(
   world: WorldPhysicsState,
   grabberColor: PlayerColor,
@@ -525,6 +547,8 @@ export function setCameraMode(
       c.grappleAttemptTimer = 0;
       c.leftHand.punchTimer = 0;
       c.rightHand.punchTimer = 0;
+      settleSuperPunchAsMiss(c, c.leftHand);
+      settleSuperPunchAsMiss(c, c.rightHand);
       c.leftHand.punchChargeConsumed = false;
       c.rightHand.punchChargeConsumed = false;
       c.leftHand.prevHeld = false;
@@ -1010,6 +1034,7 @@ function maintainHeldHandsDuringReaction(
   ];
 
   for (const { hand, heldInput } of handPairs) {
+    settleSuperPunchAsMiss(char, hand);
     hand.punchTimer = 0;
     hand.punchChargeConsumed = false;
     hand.prevHeld = heldInput;
@@ -1070,6 +1095,8 @@ function stepCharacter(
     char.rightHand.reaching = false;
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
+    settleSuperPunchAsMiss(char, char.leftHand);
+    settleSuperPunchAsMiss(char, char.rightHand);
     char.leftHand.punchChargeConsumed = false;
     char.rightHand.punchChargeConsumed = false;
     char.leftHand.prevHeld = false;
@@ -1422,6 +1449,8 @@ function stepCharacter(
     char.rightHand.reaching = true;
     char.leftHand.reachBlend = dampValue(char.leftHand.reachBlend, 1, 16.0, dt);
     char.rightHand.reachBlend = dampValue(char.rightHand.reachBlend, 1, 16.0, dt);
+    settleSuperPunchAsMiss(char, char.leftHand);
+    settleSuperPunchAsMiss(char, char.rightHand);
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
     char.leftHand.punchChargeConsumed = false;
@@ -1437,6 +1466,8 @@ function stepCharacter(
     char.rightHand.reaching = true;
     char.leftHand.reachBlend = dampValue(char.leftHand.reachBlend, 1, 18.0, dt);
     char.rightHand.reachBlend = dampValue(char.rightHand.reachBlend, 1, 18.0, dt);
+    settleSuperPunchAsMiss(char, char.leftHand);
+    settleSuperPunchAsMiss(char, char.rightHand);
     char.leftHand.punchTimer = 0;
     char.rightHand.punchTimer = 0;
     char.leftHand.punchChargeConsumed = false;
@@ -1456,26 +1487,32 @@ function stepCharacter(
     hand: HandState;
     heldInput: boolean;
     punchPressed: boolean;
+    superPunchPressed: boolean;
   }> = [
     {
       side: 'left',
       hand: char.leftHand,
       heldInput: input.leftHandHeld,
       punchPressed: Boolean(input.leftPunchPressed),
+      superPunchPressed: Boolean(input.superPunchPressed) && !input.leftHandHeld,
     },
     {
       side: 'right',
       hand: char.rightHand,
       heldInput: input.rightHandHeld,
       punchPressed: Boolean(input.rightPunchPressed),
+      superPunchPressed: Boolean(input.superPunchPressed) && !input.rightHandHeld,
     },
   ];
 
-  for (const { side, hand, heldInput, punchPressed } of hands) {
+  for (const { side, hand, heldInput, punchPressed, superPunchPressed } of hands) {
     const risingEdge = heldInput && !hand.prevHeld;
     hand.prevHeld = heldInput;
     const prevPunchTimer = hand.punchTimer;
     hand.punchTimer = Math.max(0, hand.punchTimer - dt);
+    if (hand.punchTimer === 0 && prevPunchTimer > 0 && hand.superPunch) {
+      settleSuperPunchAsMiss(char, hand);
+    }
     if (hand.punchTimer === 0) hand.punchChargeConsumed = false;
 
     // If a swing finished without landing a hit (and wasn't converted into a piece grab), reset consecutive hit streak
@@ -1495,13 +1532,14 @@ function stepCharacter(
 
     // Clear per-swing hit flag as soon as the swing finishes or the button is released,
     // so chess piece grabbing on subsequent presses is NEVER blocked during the 10s punch cooldown.
-    if (!heldInput || hand.punchTimer === 0) {
+    if ((!heldInput && !hand.superPunch) || hand.punchTimer === 0) {
       hand.punchHitRegistered = false;
     }
 
     const grabPriority =
       heldInput &&
       !hand.grabbedPieceId &&
+      !hand.superPunch &&
       !input.grappleHeld &&
       (Boolean(char.leftHand.grabbedPieceId || char.rightHand.grabbedPieceId) ||
         evaluateGrabVsGrapplePriority(char, world, engine).prioritizeChessPiece);
@@ -1516,6 +1554,7 @@ function stepCharacter(
         false,
       );
       if (prioritizedPiece) {
+        settleSuperPunchAsMiss(char, hand);
         hand.grabbedPieceId = prioritizedPiece.id;
         hand.punchTimer = 0;
         hand.punchHitRegistered = false;
@@ -1541,8 +1580,36 @@ function stepCharacter(
     const pendingPunches =
       Number(char.leftHand.punchTimer > 0 && !char.leftHand.punchChargeConsumed) +
       Number(char.rightHand.punchTimer > 0 && !char.rightHand.punchChargeConsumed);
+    const anySuperPunchActive = char.leftHand.superPunch || char.rightHand.superPunch;
+    if (
+      superPunchPressed &&
+      char.punchesRemaining >= 3 &&
+      !char.punchSequenceCooldown &&
+      !char.grappleTargetColor &&
+      !char.grabbedByColor &&
+      !char.isKnockedDown &&
+      char.stunTimer <= 0 &&
+      char.stumbleTimer <= 0 &&
+      !hand.grabbedPieceId &&
+      !heldInput &&
+      hand.punchCooldown <= 0 &&
+      hand.punchTimer <= 0 &&
+      char.leftHand.punchTimer <= 0 &&
+      char.rightHand.punchTimer <= 0 &&
+      !anySuperPunchActive &&
+      opponentCanReceivePunch
+    ) {
+      hand.punchTimer = SUPER_PUNCH_DURATION;
+      hand.punchCooldown = PUNCH_COOLDOWN;
+      hand.punchHitRegistered = false;
+      hand.punchChargeConsumed = false;
+      hand.superPunch = true;
+      events.push({ type: 'super_punch_swing', color: char.color, side, x: char.x, z: char.z });
+    }
     if (
       (punchPressed || risingEdge) &&
+      !char.leftHand.superPunch &&
+      !char.rightHand.superPunch &&
       !input.grappleHeld &&
       !char.grappleTargetColor &&
       !hand.grabbedPieceId &&
@@ -1569,10 +1636,12 @@ function stepCharacter(
         if (
           hand.reachBlend > minReachBlend &&
           !hand.punchHitRegistered &&
+          !hand.superPunch &&
           hand.punchTimer <= PUNCH_ACTIVE_END
         ) {
           const target = findGrabbablePieceForCharacter(char, world, engine, side, events);
           if (target) {
+            settleSuperPunchAsMiss(char, hand);
             hand.grabbedPieceId = target.id;
             hand.punchTimer = 0;
             hand.punchChargeConsumed = false;
@@ -1678,6 +1747,7 @@ function resolveCombatHits(
     kx: number;
     kz: number;
     centerDist: number;
+    superPunch: boolean;
   }
 
   const pendingHits: PendingHit[] = [];
@@ -1703,9 +1773,13 @@ function resolveCombatHits(
     ];
 
     for (const { side, hand } of checkHands) {
+      const isSuperPunch = hand.superPunch;
+      const activeEnd = isSuperPunch ? SUPER_PUNCH_ACTIVE_END : PUNCH_ACTIVE_END;
+      const windupEnd = isSuperPunch ? SUPER_PUNCH_WINDUP_END : PUNCH_WINDUP_END;
+      const maxCenterDist = isSuperPunch ? SUPER_PUNCH_MAX_CENTER_DIST : PUNCH_MAX_CENTER_DIST;
       if (
-        hand.punchTimer <= PUNCH_ACTIVE_END ||
-        hand.punchTimer > PUNCH_WINDUP_END ||
+        hand.punchTimer <= activeEnd ||
+        hand.punchTimer > windupEnd ||
         hand.punchHitRegistered
       ) {
         continue;
@@ -1714,12 +1788,13 @@ function resolveCombatHits(
       const toDefX = defender.x - attacker.x;
       const toDefZ = defender.z - attacker.z;
       const centerDist = Math.hypot(toDefX, toDefZ);
-      if (centerDist > PUNCH_MAX_CENTER_DIST) continue;
+      if (centerDist > maxCenterDist) continue;
 
       const strikeProgress =
-        1 - (hand.punchTimer - PUNCH_ACTIVE_END) / (PUNCH_WINDUP_END - PUNCH_ACTIVE_END);
+        1 - (hand.punchTimer - activeEnd) / (windupEnd - activeEnd);
+      const maxReach = isSuperPunch ? SUPER_PUNCH_REACH : PUNCH_REACH;
       const reach =
-        1.05 + Math.sin(Math.min(1, strikeProgress * 1.25) * Math.PI * 0.5) * (PUNCH_REACH - 1.05);
+        1.05 + Math.sin(Math.min(1, strikeProgress * 1.25) * Math.PI * 0.5) * (maxReach - 1.05);
       const sideSign = side === 'left' ? 1 : -1;
 
       // Swept arm segment from upper-torso/shoulder toward extended fist
@@ -1771,19 +1846,22 @@ function resolveCombatHits(
         (handArcDot >= PUNCH_MIN_FORWARD_DOT && centerDist <= 2.65);
 
       if (
-        segDistXZ <= PUNCH_HIT_RADIUS + CHARACTER_RADIUS &&
-        dy <= 1.85 &&
+        segDistXZ <= (isSuperPunch ? SUPER_PUNCH_HIT_RADIUS : PUNCH_HIT_RADIUS) + CHARACTER_RADIUS &&
+        dy <= (isSuperPunch ? 2.05 : 1.85) &&
         inFrontCone &&
         !isPunchBlockedByPieceObstacle(attacker, defender, world, fistY)
       ) {
         hand.punchHitRegistered = true;
         if (!hand.punchChargeConsumed) {
           hand.punchChargeConsumed = true;
-          consumeCombatCharge(attacker);
+          const chargeCost = isSuperPunch ? 3 : 1;
+          for (let charge = 0; charge < chargeCost; charge++) {
+            consumeCombatCharge(attacker);
+          }
         }
         const kx = centerDist > 1e-4 ? toDefX / centerDist : fwdX;
         const kz = centerDist > 1e-4 ? toDefZ / centerDist : fwdZ;
-        pendingHits.push({ attacker, defender, side, kx, kz, centerDist });
+        pendingHits.push({ attacker, defender, side, kx, kz, centerDist, superPunch: isSuperPunch });
         break;
       }
     }
@@ -1791,7 +1869,7 @@ function resolveCombatHits(
 
   // Apply hits symmetrically after detecting both sides
   for (const hit of pendingHits) {
-    const { attacker, defender, side, kx, kz, centerDist } = hit;
+    const { attacker, defender, side, kx, kz, centerDist, superPunch } = hit;
 
     // Validate defender grip BEFORE applying impact
     syncTwoHandGripTracking(defender, world);
@@ -1818,6 +1896,49 @@ function resolveCombatHits(
     const hookLen = Math.hypot(hookX, hookZ) || 1;
     const dirX = hookX / hookLen;
     const dirZ = hookZ / hookLen;
+
+    if (superPunch) {
+      // A super punch overrides grip protection and sends the opponent into a short, recoverable knockdown.
+      if (defender.grappleTargetColor) endGrapplePair(world, defender.color, 'break', events);
+      defender.twoHandHitsTaken = 0;
+      defender.twoHandPieceId = null;
+      defender.isKnockedDown = true;
+      defender.stunTimer = SUPER_PUNCH_KNOCKDOWN_DURATION;
+      defender.stumbleTimer = 0;
+      defender.pushCooldown = PUSH_REACTION_COOLDOWN;
+      defender.knockdownProtectionTimer = SUPER_PUNCH_KNOCKDOWN_DURATION + 0.85;
+      defender.balance = 0;
+      defender.hitFlashTimer = 0.28;
+      defender.squashY = 0.62;
+      const superDistFactor = Math.max(
+        0.72,
+        Math.min(1.12, 1.12 - (centerDist / SUPER_PUNCH_MAX_CENTER_DIST) * 0.28),
+      );
+      const kbSpeed = SUPER_PUNCH_KNOCKBACK * superDistFactor * angleFactor;
+      defender.vx = dirX * kbSpeed;
+      defender.vz = dirZ * kbSpeed;
+      defender.vy = Math.max(defender.vy, SUPER_PUNCH_LAUNCH);
+      defender.grounded = false;
+      defender.yaw = normalizeAngle(defender.yaw - sideSign * 0.72);
+      defender.stumbleTwist = -sideSign * 1.0;
+      defender.leanPitch = -0.62;
+      defender.leanRoll = -sideSign * 0.42;
+      releaseHeldPieceFromHit(defender, world, kx, kz, events);
+      attacker.comboHits = 0;
+      attacker.comboLastHand = null;
+      attacker.comboTargetColor = null;
+      attacker.comboTimer = 0;
+      events.push({
+        type: 'punch_hit',
+        color: defender.color,
+        side,
+        knockdown: true,
+        superPunch: true,
+        x: defender.x,
+        z: defender.z,
+      });
+      continue;
+    }
 
     // Update consecutive hit combo state after consuming the charge for this confirmed hit.
     const sequenceHitCount =

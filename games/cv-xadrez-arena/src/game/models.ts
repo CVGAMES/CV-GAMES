@@ -3,11 +3,15 @@ import {
   BOARD_PLAYABLE_HALF,
   BOARD_RIM_WIDTH,
   BOARD_SQUARES,
+  ARENA_WALK_HALF,
   FILES,
   PIECE_COLLISION_RADIUS,
   PUNCH_ACTIVE_END,
   PUNCH_DURATION,
   PUNCH_WINDUP_END,
+  SUPER_PUNCH_ACTIVE_END,
+  SUPER_PUNCH_DURATION,
+  SUPER_PUNCH_WINDUP_END,
   RANKS,
   SQUARE_SIZE,
   squareToWorld,
@@ -282,6 +286,27 @@ export function buildChessboardArena(
   baseMesh.castShadow = castShadows;
   group.add(baseMesh);
   assets.disposables.push(baseGeo);
+
+  // Visible wooden floor apron lets characters leave the chessboard without appearing to float.
+  const boardOuterHalf = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH;
+  const apronWidth = ARENA_WALK_HALF - boardOuterHalf;
+  const apronThickness = 0.18;
+  const apronCenter = boardOuterHalf + apronWidth / 2;
+  const apronParts: Array<[number, number, number, number]> = [
+    [ARENA_WALK_HALF * 2, apronWidth, 0, -apronCenter],
+    [ARENA_WALK_HALF * 2, apronWidth, 0, apronCenter],
+    [apronWidth, boardOuterHalf * 2, -apronCenter, 0],
+    [apronWidth, boardOuterHalf * 2, apronCenter, 0],
+  ];
+  for (const [width, depth, x, z] of apronParts) {
+    const apronGeo = new THREE.BoxGeometry(width, apronThickness, depth);
+    const apron = new THREE.Mesh(apronGeo, walnutMat);
+    apron.position.set(x, -apronThickness / 2, z);
+    apron.receiveShadow = true;
+    apron.castShadow = castShadows;
+    group.add(apron);
+    assets.disposables.push(apronGeo);
+  }
 
   // Raised perimeter rim planks around the 8x8 grid at Y=0 so characters can walk on the rim too!
   const rimLevelY = -0.06;
@@ -952,8 +977,8 @@ export function updateCharacterRigAnimation(
     grabbedByColor?: PlayerColor | null;
     grappleAttemptTimer?: number;
     grappleStruggleMeter?: number;
-    leftHand: { reachBlend: number; grabbedPieceId: string | null; punchTimer: number };
-    rightHand: { reachBlend: number; grabbedPieceId: string | null; punchTimer: number };
+    leftHand: { reachBlend: number; grabbedPieceId: string | null; punchTimer: number; superPunch: boolean };
+    rightHand: { reachBlend: number; grabbedPieceId: string | null; punchTimer: number; superPunch: boolean };
   },
   time: number,
 ): void {
@@ -972,6 +997,13 @@ export function updateCharacterRigAnimation(
     rig.gloveBodyMat.roughness = 0.78;
     rig.gloveBodyMat.clearcoat = 0.05;
     rig.gloveCuffMat.color.setHex(0x94a3b8);
+  }
+  if (state.leftHand.superPunch || state.rightHand.superPunch) {
+    rig.gloveBodyMat.color.setHex(0x67e8f9);
+    rig.gloveBodyMat.emissive.setHex(0x087e9b);
+    rig.gloveBodyMat.roughness = 0.24;
+    rig.gloveBodyMat.clearcoat = 0.7;
+    rig.gloveCuffMat.color.setHex(0xcffafe);
   }
 
   const kd = Math.max(0, Math.min(1, state.knockdownBlend));
@@ -1000,22 +1032,25 @@ export function updateCharacterRigAnimation(
   const idleBreath = Math.sin(time * 2.4 + (state.yaw > 1 ? 0 : 1.5)) * 0.025;
 
   // Compute punch curve (0..1) for left and right hands
-  const computePunchDrive = (punchTimer: number): { windup: number; thrust: number } => {
+  const computePunchDrive = (punchTimer: number, isSuperPunch: boolean): { windup: number; thrust: number } => {
     if (punchTimer <= 0) return { windup: 0, thrust: 0 };
-    if (punchTimer > PUNCH_WINDUP_END) {
-      const t = (PUNCH_DURATION - punchTimer) / Math.max(0.001, PUNCH_DURATION - PUNCH_WINDUP_END);
+    const duration = isSuperPunch ? SUPER_PUNCH_DURATION : PUNCH_DURATION;
+    const windupEnd = isSuperPunch ? SUPER_PUNCH_WINDUP_END : PUNCH_WINDUP_END;
+    const activeEnd = isSuperPunch ? SUPER_PUNCH_ACTIVE_END : PUNCH_ACTIVE_END;
+    if (punchTimer > windupEnd) {
+      const t = (duration - punchTimer) / Math.max(0.001, duration - windupEnd);
       return { windup: Math.sin(t * Math.PI * 0.5), thrust: 0 };
     }
-    if (punchTimer > PUNCH_ACTIVE_END) {
-      const t = 1 - (punchTimer - PUNCH_ACTIVE_END) / Math.max(0.001, PUNCH_WINDUP_END - PUNCH_ACTIVE_END);
+    if (punchTimer > activeEnd) {
+      const t = 1 - (punchTimer - activeEnd) / Math.max(0.001, windupEnd - activeEnd);
       return { windup: 0, thrust: Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.5) };
     }
-    const t = punchTimer / Math.max(0.001, PUNCH_ACTIVE_END);
+    const t = punchTimer / Math.max(0.001, activeEnd);
     return { windup: 0, thrust: t * 0.85 };
   };
 
-  const leftPunch = computePunchDrive(state.leftHand.punchTimer);
-  const rightPunch = computePunchDrive(state.rightHand.punchTimer);
+  const leftPunch = computePunchDrive(state.leftHand.punchTimer, state.leftHand.superPunch);
+  const rightPunch = computePunchDrive(state.rightHand.punchTimer, state.rightHand.superPunch);
   const punchTorsoTwist =
     (rightPunch.thrust - leftPunch.thrust) * 0.42 - (rightPunch.windup - leftPunch.windup) * 0.25;
 
@@ -1074,6 +1109,7 @@ export function updateCharacterRigAnimation(
     reachBlend: number,
     grabbing: boolean,
     punch: { windup: number; thrust: number },
+    isSuperPunch: boolean,
     sideSign: number,
     walkSwing: number,
   ) => {
@@ -1120,12 +1156,14 @@ export function updateCharacterRigAnimation(
 
     if (punch.windup > 0 || punch.thrust > 0) {
       // Windup pulls fist back by torso; active thrust snaps straight forward toward opponent
-      const pitch = punch.windup > 0 ? 0.55 * punch.windup : -1.62 * punch.thrust;
+      const pitch = punch.windup > 0
+        ? (isSuperPunch ? 0.86 : 0.55) * punch.windup
+        : (isSuperPunch ? -1.86 : -1.62) * punch.thrust;
       shoulder.rotation.x = pitch;
       shoulder.rotation.z = sideSign * (0.22 * (1 - punch.thrust) - 0.18 * punch.thrust);
       upper.rotation.y = sideSign * (-0.25 * punch.thrust);
       elbow.rotation.x = punch.windup > 0 ? -1.45 * punch.windup : -0.08;
-      handMesh.scale.setScalar(1.0 + punch.thrust * 0.34);
+      handMesh.scale.setScalar(1.0 + punch.thrust * (isSuperPunch ? 0.72 : 0.34));
       return;
     }
 
@@ -1151,6 +1189,7 @@ export function updateCharacterRigAnimation(
     state.leftHand.reachBlend,
     Boolean(state.leftHand.grabbedPieceId),
     leftPunch,
+    state.leftHand.superPunch,
     1,
     -armWalk,
   );
@@ -1162,6 +1201,7 @@ export function updateCharacterRigAnimation(
     state.rightHand.reachBlend,
     Boolean(state.rightHand.grabbedPieceId),
     rightPunch,
+    state.rightHand.superPunch,
     -1,
     armWalk,
   );
