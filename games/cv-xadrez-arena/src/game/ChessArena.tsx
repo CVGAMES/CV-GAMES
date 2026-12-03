@@ -1958,6 +1958,12 @@ export function ChessArena({
       }
 
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
+      const animationStateFor = (character: CharacterPhysicsState) => ({
+        ...character,
+        grappleTargetKnockedDown: character.grappleTargetColor
+          ? world.characters[character.grappleTargetColor].isKnockedDown
+          : false,
+      });
       if (onlineModeRef.current) {
         const remoteColor: PlayerColor = humanColorRef.current === 'w' ? 'b' : 'w';
         const remoteCharacter = world.characters[remoteColor];
@@ -1970,15 +1976,15 @@ export function ChessArena({
             )
           : remoteCharacter;
         if (remoteColor === 'w') {
-          updateCharacterRigAnimation(whiteRig, displayedRemote, elapsed);
-          updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
+          updateCharacterRigAnimation(whiteRig, animationStateFor(displayedRemote), elapsed);
+          updateCharacterRigAnimation(blackRig, animationStateFor(world.characters.b), elapsed);
         } else {
-          updateCharacterRigAnimation(whiteRig, world.characters.w, elapsed);
-          updateCharacterRigAnimation(blackRig, displayedRemote, elapsed);
+          updateCharacterRigAnimation(whiteRig, animationStateFor(world.characters.w), elapsed);
+          updateCharacterRigAnimation(blackRig, animationStateFor(displayedRemote), elapsed);
         }
       } else {
-        updateCharacterRigAnimation(whiteRig, world.characters.w, elapsed);
-        updateCharacterRigAnimation(blackRig, world.characters.b, elapsed);
+        updateCharacterRigAnimation(whiteRig, animationStateFor(world.characters.w), elapsed);
+        updateCharacterRigAnimation(blackRig, animationStateFor(world.characters.b), elapsed);
       }
 
       let activeCarriedPieceId: string | null = null;

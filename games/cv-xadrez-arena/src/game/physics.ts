@@ -12,6 +12,8 @@ import {
   ENERGY_PER_PUNCH,
   GRAVITY,
   GRAPPLE_DRAG_SPEED,
+  GRAPPLE_DOWNED_MAX_STRETCH,
+  GRAPPLE_DOWNED_RANGE,
   GRAPPLE_ESCAPE_IMMUNITY_SEC,
   GRAPPLE_ESCAPE_TAP_COOLDOWN,
   GRAPPLE_ESCAPE_TAP_GAIN,
@@ -698,18 +700,19 @@ export function evaluateGrabVsGrapplePriority(
   const dzOpp = opp.z - char.z;
   const oppDist = Math.hypot(dxOpp, dzOpp);
   const oppDot = oppDist > 1e-4 ? (dxOpp * fwdX + dzOpp * fwdZ) / oppDist : 1;
+  const downedTarget = opp.isKnockedDown;
   const oppEligible =
-    oppDist <= GRAPPLE_MAX_RANGE &&
-    (oppDot >= -0.2 || oppDist <= 1.65) &&
+    oppDist <= (downedTarget ? GRAPPLE_DOWNED_RANGE : GRAPPLE_MAX_RANGE) &&
+    (downedTarget || oppDot >= -0.2 || oppDist <= 1.65) &&
     !opp.grabbedByColor &&
     !opp.grappleTargetColor &&
-    opp.grappleEscapeCooldown <= 0 &&
+    (downedTarget || opp.grappleEscapeCooldown <= 0) &&
     char.punchSequenceCooldown <= 0 &&
     char.punchesRemaining > 0;
 
   // When the opponent is down, the two-hand grapple input should target them
   // directly instead of being intercepted by a nearby chess piece.
-  if (oppEligible && opp.isKnockedDown) {
+  if (oppEligible && downedTarget) {
     return {
       hasGrabbablePiece: false,
       opponentInGrappleRange: true,
@@ -2266,11 +2269,11 @@ function stepPieces(
       const vicLeftZ = -Math.sin(victim.yaw);
       const shoulderSpread = 0.36;
       char.leftHand.worldX = victim.x + vicLeftX * shoulderSpread;
-      char.leftHand.worldY = victim.y + 1.52;
+      char.leftHand.worldY = victim.y + (victim.isKnockedDown ? 0.34 : 1.52);
       char.leftHand.worldZ = victim.z + vicLeftZ * shoulderSpread;
 
       char.rightHand.worldX = victim.x - vicLeftX * shoulderSpread;
-      char.rightHand.worldY = victim.y + 1.52;
+      char.rightHand.worldY = victim.y + (victim.isKnockedDown ? 0.34 : 1.52);
       char.rightHand.worldZ = victim.z - vicLeftZ * shoulderSpread;
       continue;
     }
@@ -2481,16 +2484,18 @@ function resolveGrappleInitiation(
     const dx = opp.x - char.x;
     const dz = opp.z - char.z;
     const dist = Math.hypot(dx, dz);
+    const downedTarget = opp.isKnockedDown;
+    const grappleRange = downedTarget ? GRAPPLE_DOWNED_RANGE : GRAPPLE_MAX_RANGE;
     const fwdX = Math.sin(char.yaw);
     const fwdZ = Math.cos(char.yaw);
     const dot = dist > 1e-4 ? (dx * fwdX + dz * fwdZ) / dist : 1;
 
     if (
-      dist <= GRAPPLE_MAX_RANGE &&
-      (dot >= -0.2 || dist <= 1.65) &&
+      dist <= grappleRange &&
+      (downedTarget || dot >= -0.2 || dist <= 1.65) &&
       !opp.grabbedByColor &&
       !opp.grappleTargetColor &&
-      opp.grappleEscapeCooldown <= 0
+      (downedTarget || opp.grappleEscapeCooldown <= 0)
     ) {
       // Establish physical grapple and consume exactly ONE full punch charge
       char.grappleTargetColor = oppColor;
@@ -2522,7 +2527,7 @@ function resolveGrappleInitiation(
         x: opp.x,
         z: opp.z,
       });
-    } else if (dist <= GRAPPLE_MAX_RANGE + 1.0 && char.grappleAttemptTimer <= 0) {
+    } else if (dist <= grappleRange + 1.0 && char.grappleAttemptTimer <= 0) {
       // Out-of-range grab attempt must NOT consume any charge
       char.grappleAttemptTimer = 0.22;
       events.push({
@@ -2621,7 +2626,8 @@ function enforceGrappleObstacleStretch(
     if (!victimColor) continue;
     const victim = world.characters[victimColor];
     const dist = Math.hypot(victim.x - grabber.x, victim.z - grabber.z);
-    if (dist > GRAPPLE_MAX_STRETCH) {
+    const maxStretch = victim.isKnockedDown ? GRAPPLE_DOWNED_MAX_STRETCH : GRAPPLE_MAX_STRETCH;
+    if (dist > maxStretch) {
       endGrapplePair(world, grabberColor, 'break', events);
     }
   }

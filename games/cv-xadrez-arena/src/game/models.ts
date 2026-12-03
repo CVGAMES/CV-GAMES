@@ -974,6 +974,7 @@ export function updateCharacterRigAnimation(
     punchesRemaining: number;
     punchSequenceCooldown: number;
     grappleTargetColor?: PlayerColor | null;
+    grappleTargetKnockedDown?: boolean;
     grabbedByColor?: PlayerColor | null;
     grappleAttemptTimer?: number;
     grappleStruggleMeter?: number;
@@ -1060,7 +1061,10 @@ export function updateCharacterRigAnimation(
     : isGrabbed
       ? Math.sin(time * 16.0) * 0.14 * struggleIntensity
       : 0;
-  const dragLean = isGrabbingOpponent ? -0.14 - strideAmp * 0.12 : 0;
+  const groundGrapple = isGrabbingOpponent && Boolean(state.grappleTargetKnockedDown);
+  const dragLean = isGrabbingOpponent
+    ? (groundGrapple ? -0.42 : -0.14) - strideAmp * (groundGrapple ? 0.06 : 0.12)
+    : 0;
 
   rig.pelvis.position.y = 1.05 + walkBob - (isGrabbed ? 0.04 : 0);
   rig.pelvis.rotation.x = state.leanPitch * 0.4 + dragLean * 0.4;
@@ -1114,11 +1118,19 @@ export function updateCharacterRigAnimation(
     walkSwing: number,
   ) => {
     if (isGrabbingOpponent) {
-      // Arms locked forward and slightly inward clamping onto opponent's shoulders
-      shoulder.rotation.x = -1.48 + Math.sin(time * 8 + sideSign) * 0.05;
-      shoulder.rotation.z = sideSign * -0.18;
-      upper.rotation.y = sideSign * -0.28;
-      elbow.rotation.x = -0.44;
+      if (groundGrapple) {
+        // Bend down and reach toward the opponent lying on the board.
+        shoulder.rotation.x = -0.62 + Math.sin(time * 6 + sideSign) * 0.035;
+        shoulder.rotation.z = sideSign * -0.3;
+        upper.rotation.y = sideSign * -0.18;
+        elbow.rotation.x = -0.92;
+      } else {
+        // Arms locked forward and slightly inward clamping onto opponent's shoulders
+        shoulder.rotation.x = -1.48 + Math.sin(time * 8 + sideSign) * 0.05;
+        shoulder.rotation.z = sideSign * -0.18;
+        upper.rotation.y = sideSign * -0.28;
+        elbow.rotation.x = -0.44;
+      }
       handMesh.scale.setScalar(1.24);
       return;
     }
