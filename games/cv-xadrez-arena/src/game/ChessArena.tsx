@@ -300,6 +300,7 @@ function isMenuShowcasePhase(phase: GamePhase): boolean {
     phase === 'loading' ||
     phase === 'menu' ||
     phase === 'mode' ||
+    phase === 'onlineOptions' ||
     phase === 'onlineLobby' ||
     phase === 'difficulty' ||
     phase === 'howto' ||

@@ -1906,6 +1906,7 @@ function resolveCombatHits(
     const defenderHoldingOneHand =
       !twoHandPiece &&
       Boolean(defender.leftHand.grabbedPieceId || defender.rightHand.grabbedPieceId);
+    const carryingPiecePushFactor = twoHandPiece || defenderHoldingOneHand ? 1.25 : 1;
 
     const distFactor = Math.max(
       0.55,
@@ -2031,7 +2032,7 @@ function resolveCombatHits(
       defender.hitFlashTimer = 0.18;
       defender.squashY = 0.65;
 
-      const kbSpeed = COMBO_PUNCH_KNOCKBACK * distFactor * angleFactor;
+      const kbSpeed = COMBO_PUNCH_KNOCKBACK * distFactor * angleFactor * carryingPiecePushFactor;
       defender.vx = dirX * kbSpeed;
       defender.vz = dirZ * kbSpeed;
       defender.vy = Math.max(defender.vy, 5.2);
@@ -2052,7 +2053,7 @@ function resolveCombatHits(
       defender.hitFlashTimer = 0.16;
       defender.squashY = 0.72;
 
-      const kbSpeed = SECOND_PUNCH_KNOCKBACK * 1.25 * distFactor * angleFactor;
+      const kbSpeed = SECOND_PUNCH_KNOCKBACK * 1.25 * distFactor * angleFactor * carryingPiecePushFactor;
       defender.vx = dirX * kbSpeed;
       defender.vz = dirZ * kbSpeed;
       defender.vy = Math.max(defender.vy, 3.4);
@@ -2081,7 +2082,7 @@ function resolveCombatHits(
         defender.knockdownProtectionTimer = STUN_FALL_DURATION + KNOCKDOWN_POST_PROTECTION * 0.8;
         defender.squashY = 0.74;
 
-        const kbSpeed = SINGLE_PUNCH_KNOCKBACK * 1.25 * distFactor * angleFactor;
+        const kbSpeed = SINGLE_PUNCH_KNOCKBACK * 1.25 * distFactor * angleFactor * carryingPiecePushFactor;
         defender.vx = dirX * kbSpeed;
         defender.vz = dirZ * kbSpeed;
         defender.vy = Math.max(defender.vy, 2.8);
@@ -2095,7 +2096,7 @@ function resolveCombatHits(
         const isSecondHit = sequenceHitCount === 2 || (twoHandPiece && defender.twoHandHitsTaken === 2);
         const basePush = isSecondHit ? SECOND_PUNCH_KNOCKBACK : SINGLE_PUNCH_KNOCKBACK;
         const protMult = !twoHandProtected && defender.knockdownProtectionTimer > 0 ? 0.65 : 1.0;
-        const kbSpeed = basePush * distFactor * angleFactor * protMult;
+        const kbSpeed = basePush * distFactor * angleFactor * protMult * carryingPiecePushFactor;
 
         defender.vx = dirX * kbSpeed;
         defender.vz = dirZ * kbSpeed;

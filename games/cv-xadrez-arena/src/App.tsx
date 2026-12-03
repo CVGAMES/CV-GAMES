@@ -70,6 +70,9 @@ const MoveHistoryPanel = lazy(() =>
 const OnlineRoomScreen = lazy(() =>
   import('./components/OnlineRoomScreen').then((m) => ({ default: m.OnlineRoomScreen })),
 );
+const PvpOptionsScreen = lazy(() =>
+  import('./components/PvpOptionsScreen').then((m) => ({ default: m.PvpOptionsScreen })),
+);
 const QuickMatchScreen = lazy(() =>
   import('./components/QuickMatchScreen').then((m) => ({ default: m.QuickMatchScreen })),
 );
@@ -272,6 +275,7 @@ export default function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState<OnlineRoomState | null>(null);
+  const [onlineJoinOnly, setOnlineJoinOnly] = useState(false);
   const [quickMatchState, setQuickMatchState] = useState<QuickMatchState | null>(null);
   const [onlineMode, setOnlineMode] = useState(false);
   const [onlineOpponentNickname, setOnlineOpponentNickname] = useState('');
@@ -542,8 +546,20 @@ export default function App() {
     setOnlineRoom(null);
     setOnlineMode(false);
     setQuickMatchState(null);
-    setPhase('mode');
+    setPhase('onlineOptions');
   }, []);
+
+  const openPrivateRoomJoin = useCallback(() => {
+    setOnlineRoom(null);
+    setOnlineJoinOnly(true);
+    setPhase('onlineLobby');
+  }, []);
+
+  const createPrivateRoom = useCallback(() => {
+    setOnlineJoinOnly(false);
+    setPhase('onlineLobby');
+    startOnlineRoom('host');
+  }, [startOnlineRoom]);
 
   useEffect(() => {
     if (phase === 'quickMatch' && onlineRoom?.status === 'error') {
@@ -699,12 +715,19 @@ export default function App() {
         <Suspense fallback={null}>
           <ModeSelectScreen
             onSelectVsComputer={() => setPhase('difficulty')}
-            onSelectQuickMatch={startQuickMatch}
-            onSelectOnline={() => {
-              setOnlineRoom(null);
-              setPhase('onlineLobby');
-            }}
+            onSelectOnline={() => setPhase('onlineOptions')}
             onBack={() => setPhase('menu')}
+          />
+        </Suspense>
+      )}
+
+      {phase === 'onlineOptions' && (
+        <Suspense fallback={null}>
+          <PvpOptionsScreen
+            onQuickMatch={startQuickMatch}
+            onJoinRoom={openPrivateRoomJoin}
+            onCreateRoom={createPrivateRoom}
+            onBack={() => setPhase('mode')}
           />
         </Suspense>
       )}
@@ -725,6 +748,7 @@ export default function App() {
           <OnlineRoomScreen
             nickname={readCurrentProfileNickname()}
             room={onlineRoom}
+            joinOnly={onlineJoinOnly}
             onCreateRoom={() => startOnlineRoom('host')}
             onJoinRoom={(code) => startOnlineRoom('guest', code)}
             onBack={() => {
@@ -734,7 +758,8 @@ export default function App() {
               }
               setOnlineRoom(null);
               onlineStartRoomRef.current = '';
-              setPhase('mode');
+              setOnlineJoinOnly(false);
+              setPhase('onlineOptions');
             }}
             onCancelRoom={() => {
               if (onlineSessionRef.current) {

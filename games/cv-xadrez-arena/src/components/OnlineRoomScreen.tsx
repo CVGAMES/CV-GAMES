@@ -10,6 +10,7 @@ interface OnlineRoomScreenProps {
   onJoinRoom: (code: string) => void;
   onBack: () => void;
   onCancelRoom: () => void;
+  joinOnly?: boolean;
 }
 
 export function OnlineRoomScreen({
@@ -19,6 +20,7 @@ export function OnlineRoomScreen({
   onJoinRoom,
   onBack,
   onCancelRoom,
+  joinOnly = false,
 }: OnlineRoomScreenProps) {
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
@@ -107,8 +109,8 @@ export function OnlineRoomScreen({
               )}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <button
+            <div className={`grid gap-4 ${joinOnly ? 'max-w-lg mx-auto' : 'sm:grid-cols-2'}`}>
+              {!joinOnly && <button
                 type="button"
                 data-testid="online-create-room-btn"
                 onClick={onCreateRoom}
@@ -117,7 +119,7 @@ export function OnlineRoomScreen({
                 <span className="text-[11px] font-bold uppercase tracking-[0.17em] text-cyan-200">Anfitrião · Brancas</span>
                 <strong className="mt-2 block font-display text-xl text-white">Criar sala</strong>
                 <span className="mt-2 block text-sm leading-relaxed text-[#cbd5e1]">Gere um código para compartilhar com o outro jogador.</span>
-              </button>
+              </button>}
 
               <form onSubmit={handleJoin} className="min-h-40 rounded-2xl border border-[#a78bfa]/40 bg-gradient-to-br from-[#28204b] to-[#111a37] p-5">
                 <label htmlFor="online-room-code" className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#c4b5fd]">Convidado · Pretas</label>
