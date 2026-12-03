@@ -561,10 +561,7 @@ export default function App() {
           : null
       : null;
   const combatHudPlayers = onlineMode
-    ? [
-        { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
-        { id: 'p2', label: onlineOpponentNickname || 'Adversário', swatch: '#e05d44', data: hud.combat.ai },
-      ]
+    ? [{ id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human }]
     : [
         { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
         { id: 'p2', label: 'Computador', swatch: '#e05d44', data: hud.combat.ai },

@@ -1,6 +1,7 @@
 import {
   BOARD_PLAYABLE_HALF,
   BOARD_RIM_WIDTH,
+  ARENA_WALK_HALF,
   BOARD_SURFACE_Y,
   BOARD_WALK_HALF,
   CHARACTER_RADIUS,
@@ -1195,8 +1196,8 @@ function stepCharacter(
     } else {
       char.grounded = false;
     }
-    char.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.x));
-    char.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.z));
+    char.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.x));
+    char.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.z));
     return;
   }
 
@@ -1245,8 +1246,8 @@ function stepCharacter(
       char.grounded = false;
     }
 
-    char.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.x));
-    char.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.z));
+    char.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.x));
+    char.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.z));
     return;
   }
 
@@ -1274,8 +1275,8 @@ function stepCharacter(
       char.grounded = false;
     }
 
-    char.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.x));
-    char.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.z));
+    char.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.x));
+    char.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.z));
     return;
   }
 
@@ -1411,9 +1412,9 @@ function stepCharacter(
     char.walkCycle += horizSpeed * dt * 2.1;
   }
 
-  // Board boundary clamping (never fall off the chessboard)
-  char.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.x));
-  char.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.z));
+  // Keep characters inside the enlarged arena, not confined to the board rim.
+  char.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.x));
+  char.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.z));
 
   // If grappling opponent or attempting a close-range grapple, keep both hands dedicated to the grip
   if (isGrappling) {
@@ -2031,8 +2032,8 @@ function resolveCharacterCollisions(world: WorldPhysicsState): void {
     }
 
     // Re-clamp inside playable board boundaries after pushouts
-    char.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.x));
-    char.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, char.z));
+    char.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.x));
+    char.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, char.z));
   }
 }
 
@@ -2396,8 +2397,8 @@ function stepActiveGrappleTethers(
 
     victim.vx = dampValue(victim.vx, grabber.vx * 0.85, 10.0, dt);
     victim.vz = dampValue(victim.vz, grabber.vz * 0.85, 10.0, dt);
-    victim.x = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, victim.x));
-    victim.z = Math.max(-BOARD_WALK_HALF, Math.min(BOARD_WALK_HALF, victim.z));
+    victim.x = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, victim.x));
+    victim.z = Math.max(-ARENA_WALK_HALF, Math.min(ARENA_WALK_HALF, victim.z));
   }
 }
 

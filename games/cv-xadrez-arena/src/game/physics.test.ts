@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BOARD_PLAYABLE_HALF,
-  BOARD_WALK_HALF,
+  ARENA_WALK_HALF,
   MAX_PUNCHES_PER_SEQUENCE,
   SQUARE_SIZE,
   findNearestSquare,
@@ -42,7 +42,7 @@ test('squareToWorld and findNearestSquare map coordinates accurately with off-ce
   assert.ok(offCenter.distance < SQUARE_SIZE * 0.62);
 });
 
-test('character cannot walk off playable chessboard and stays grounded under gravity', () => {
+test('character can leave the chessboard but stays inside the enlarged arena and grounded', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
 
@@ -59,8 +59,8 @@ test('character cannot walk off playable chessboard and stays grounded under gra
     );
   }
 
-  assert.ok(world.characters.w.z >= -BOARD_WALK_HALF - 0.001);
-  assert.ok(world.characters.w.x <= BOARD_WALK_HALF + 0.001);
+  assert.ok(world.characters.w.z >= -ARENA_WALK_HALF - 0.001);
+  assert.ok(world.characters.w.x <= ARENA_WALK_HALF + 0.001);
   assert.equal(world.characters.w.y, 0);
   assert.equal(world.characters.w.grounded, true);
 });
