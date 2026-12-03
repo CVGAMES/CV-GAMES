@@ -707,6 +707,17 @@ export function evaluateGrabVsGrapplePriority(
     char.punchSequenceCooldown <= 0 &&
     char.punchesRemaining > 0;
 
+  // When the opponent is down, the two-hand grapple input should target them
+  // directly instead of being intercepted by a nearby chess piece.
+  if (oppEligible && opp.isKnockedDown) {
+    return {
+      hasGrabbablePiece: false,
+      opponentInGrappleRange: true,
+      prioritizeChessPiece: false,
+      clearGrappleIntent: true,
+    };
+  }
+
   let bestPiece: PiecePhysicsState | null = null;
   let bestPieceDist = Infinity;
   let bestPieceDot = -1;
