@@ -197,6 +197,10 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
 
   return {
     ...numbers,
+    superPunchCooldown: typeof character.superPunchCooldown === 'number' &&
+      Number.isFinite(character.superPunchCooldown) && character.superPunchCooldown >= 0
+      ? Math.min(character.superPunchCooldown, 60)
+      : 0,
     color,
     grounded: character.grounded,
     isKnockedDown: character.isKnockedDown,

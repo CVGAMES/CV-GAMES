@@ -33,6 +33,7 @@ const SECTIONS = [
     Icon: Swords,
     items: [
       { key: 'CLIQUE ESQ / DIR', desc: 'Dispara soco com a mão esquerda ou direita (empurrão físico e desequilíbrio).' },
+      { key: 'SUPER SOCO [G]', desc: 'Acerta e gasta 3 cargas; se errar, gasta 1. Tem recarga própria de 12 segundos.' },
       { key: 'BOTÃO ESQ + DIR', desc: 'Segure os dois botões juntos perto do oponente para agarrar e arrastar com WASD.' },
       { key: '6 CARGAS DE COMBATE', desc: 'Até 6 ações por ciclo (1 soco = 1 carga, 1 agarrão válido = 1 carga); após zerar, recarga de 10s.' },
     ],

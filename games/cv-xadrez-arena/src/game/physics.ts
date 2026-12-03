@@ -35,6 +35,7 @@ import {
   PUNCH_REACH,
   PUNCH_SEQUENCE_COOLDOWN,
   PUNCH_WINDUP_END,
+  SUPER_PUNCH_COOLDOWN,
   SUPER_PUNCH_ACTIVE_END,
   SUPER_PUNCH_DURATION,
   SUPER_PUNCH_HIT_RADIUS,
@@ -113,6 +114,7 @@ export interface CharacterPhysicsState {
   energyRegenDelay: number;
   punchesRemaining: number;
   punchSequenceCooldown: number;
+  superPunchCooldown: number;
   grappleTargetColor: PlayerColor | null;
   grabbedByColor: PlayerColor | null;
   grappleDuration: number;
@@ -254,6 +256,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     energyRegenDelay: 0,
     punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
     punchSequenceCooldown: 0,
+    superPunchCooldown: 0,
     grappleTargetColor: null,
     grabbedByColor: null,
     grappleDuration: 0,
@@ -1076,6 +1079,7 @@ function stepCharacter(
   events: PhysicsEvent[],
 ): void {
   const isObserver = world.cameraMode === 'observer';
+  char.superPunchCooldown = Math.max(0, char.superPunchCooldown - dt);
 
   if (isObserver || world.pendingPromotion) {
     // Decelerate to rest cleanly
@@ -1583,6 +1587,7 @@ function stepCharacter(
     const anySuperPunchActive = char.leftHand.superPunch || char.rightHand.superPunch;
     if (
       superPunchPressed &&
+      char.superPunchCooldown <= 0 &&
       char.punchesRemaining >= 3 &&
       !char.punchSequenceCooldown &&
       !char.grappleTargetColor &&
@@ -1604,6 +1609,7 @@ function stepCharacter(
       hand.punchHitRegistered = false;
       hand.punchChargeConsumed = false;
       hand.superPunch = true;
+      char.superPunchCooldown = SUPER_PUNCH_COOLDOWN;
       events.push({ type: 'super_punch_swing', color: char.color, side, x: char.x, z: char.z });
     }
     if (
@@ -1911,10 +1917,10 @@ function resolveCombatHits(
       defender.hitFlashTimer = 0.28;
       defender.squashY = 0.62;
       const superDistFactor = Math.max(
-        0.72,
-        Math.min(1.12, 1.12 - (centerDist / SUPER_PUNCH_MAX_CENTER_DIST) * 0.28),
+        0.96,
+        Math.min(1.08, 1.08 - (centerDist / SUPER_PUNCH_MAX_CENTER_DIST) * 0.12),
       );
-      const kbSpeed = SUPER_PUNCH_KNOCKBACK * superDistFactor * angleFactor;
+      const kbSpeed = SUPER_PUNCH_KNOCKBACK * superDistFactor;
       defender.vx = dirX * kbSpeed;
       defender.vz = dirZ * kbSpeed;
       defender.vy = Math.max(defender.vy, SUPER_PUNCH_LAUNCH);

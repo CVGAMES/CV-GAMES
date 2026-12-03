@@ -122,6 +122,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       w: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -131,6 +132,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       b: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -140,6 +142,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       human: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -149,6 +152,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       ai: {
         punchesRemaining: MAX_PUNCHES_PER_SEQUENCE,
         cooldownSeconds: 0,
+        superPunchCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -776,6 +780,8 @@ export default function App() {
                 )}
                 {combatHudPlayers.map(({ id, label, swatch, data }) => {
                   const recharging = data.cooldownSeconds > 0;
+                  const superPunchReady =
+                    data.superPunchCooldownSeconds <= 0 && !recharging && data.punchesRemaining >= 3;
                   const punchLabel = recharging
                     ? `RECARGA ${data.cooldownSeconds}s (0/${MAX_PUNCHES_PER_SEQUENCE})`
                     : `${data.punchesRemaining}/${MAX_PUNCHES_PER_SEQUENCE} SOCOS`;
@@ -840,6 +846,26 @@ export default function App() {
                       >
                         {punchLabel}
                       </span>
+                      {id === 'p1' && (
+                        <span
+                          aria-label={superPunchReady
+                            ? 'Super soco pronto'
+                            : `Super soco: ${data.superPunchCooldownSeconds > 0
+                              ? `recarga de ${data.superPunchCooldownSeconds} segundos`
+                              : recharging
+                                ? 'cargas recarregando'
+                                : 'precisa de 3 cargas'}`}
+                          className={`font-mono-tabular whitespace-nowrap border-l border-white/10 pl-2 ${
+                            superPunchReady ? 'text-[#67e8f9]' : 'text-[#fbbf24]'
+                          }`}
+                        >
+                          {superPunchReady
+                            ? 'G PRONTO'
+                            : data.superPunchCooldownSeconds > 0
+                              ? `G ${data.superPunchCooldownSeconds}s`
+                              : 'G · 3 CARGAS'}
+                        </span>
+                      )}
                       {data.isGrappling && (
                         <>
                           <span className="text-[#475569]" aria-hidden="true">·</span>
@@ -1055,7 +1081,7 @@ export default function App() {
                 </div>
                 {onlineMode ? (
                   <div className="text-xs leading-relaxed text-[#e2e8f0]">
-                    <strong className="text-white">WASD</strong> mover · <strong className="text-white">Mouse</strong> câmera · <strong className="text-white">Botão esquerdo/direito</strong> pegar peças ou socar · segure os dois para agarrar · <strong className="text-white">G</strong> super soco (3 cargas se acertar, 1 se errar) · <strong className="text-white">ESC</strong> abre o menu; a partida online continua
+                    <strong className="text-white">WASD</strong> mover · <strong className="text-white">Mouse</strong> câmera · <strong className="text-white">Botão esquerdo/direito</strong> pegar peças ou socar · segure os dois para agarrar · <strong className="text-white">G</strong> super soco (3 cargas se acertar, 1 se errar; recarga própria de 12s) · <strong className="text-white">ESC</strong> abre o menu; a partida online continua
                   </div>
                 ) : <div className="flex flex-wrap items-center justify-start md:justify-center gap-x-3.5 gap-y-1 text-xs text-[#e2e8f0]">
                   <span><strong className="text-white">WASD</strong> – Mover / Arrastar</span>
@@ -1064,7 +1090,7 @@ export default function App() {
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">Botão esq / dir</strong> – Mão / Soco</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
-                  <span><strong className="text-white">G</strong> – Super soco (3 cargas se acertar, 1 se errar)</span>
+                  <span><strong className="text-white">G</strong> – Super soco (3 cargas se acertar, 1 se errar; recarga de 12s)</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">Botão esq + dir</strong> – Agarrar oponente</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>

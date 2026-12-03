@@ -66,6 +66,7 @@ import type { OnlineArenaFrame, OnlineMove } from '../online/onlineRoom';
 export interface PlayerCombatHud {
   punchesRemaining: number;
   cooldownSeconds: number;
+  superPunchCooldownSeconds: number;
   energyPercent: number;
   isGrappling: boolean;
   isGrabbed: boolean;
@@ -228,6 +229,7 @@ function interpolateOnlineCharacter(
   result.hitFlashTimer = mix(before.hitFlashTimer, after.hitFlashTimer);
   result.punchesRemaining = mix(before.punchesRemaining, after.punchesRemaining);
   result.punchSequenceCooldown = mix(before.punchSequenceCooldown, after.punchSequenceCooldown);
+  result.superPunchCooldown = mix(before.superPunchCooldown, after.superPunchCooldown);
   result.grappleAttemptTimer = mix(before.grappleAttemptTimer, after.grappleAttemptTimer);
   result.grappleStruggleMeter = mix(before.grappleStruggleMeter, after.grappleStruggleMeter);
   for (const hand of ['leftHand', 'rightHand'] as const) {
@@ -822,6 +824,7 @@ export function ChessArena({
       return {
         punchesRemaining: ch.punchesRemaining,
         cooldownSeconds: Math.ceil(ch.punchSequenceCooldown),
+        superPunchCooldownSeconds: Math.ceil(ch.superPunchCooldown),
         energyPercent: Math.round(ch.combatEnergy),
         isGrappling: ch.grappleTargetColor !== null,
         isGrabbed: ch.grabbedByColor !== null,
@@ -881,11 +884,11 @@ export function ChessArena({
       const bCh = world.characters.b;
       const combatKey = `${hColor}|${wCh.punchesRemaining}:${Math.ceil(
         wCh.punchSequenceCooldown,
-      )}:${Math.round(wCh.combatEnergy)}:${wCh.grappleTargetColor ?? ''}:${wCh.grabbedByColor ?? ''}:${Math.round(
+      )}:G${Math.ceil(wCh.superPunchCooldown)}:${Math.round(wCh.combatEnergy)}:${wCh.grappleTargetColor ?? ''}:${wCh.grabbedByColor ?? ''}:${Math.round(
         wCh.grappleStruggleMeter * 20,
       )}|${bCh.punchesRemaining}:${Math.ceil(
         bCh.punchSequenceCooldown,
-      )}:${Math.round(bCh.combatEnergy)}:${bCh.grappleTargetColor ?? ''}:${bCh.grabbedByColor ?? ''}:${Math.round(
+      )}:G${Math.ceil(bCh.superPunchCooldown)}:${Math.round(bCh.combatEnergy)}:${bCh.grappleTargetColor ?? ''}:${bCh.grabbedByColor ?? ''}:${Math.round(
         bCh.grappleStruggleMeter * 20,
       )}|${currentAiController.phase}|${mouseLocked ? 1 : 0}:${nativePointerLocked ? 1 : 0}`;
       if (combatKey !== lastCombatHudKey) {
@@ -1292,6 +1295,8 @@ export function ChessArena({
             setToast('Os socos ainda estão recarregando.', 1.4);
           } else if (localCharacter.punchesRemaining < 3) {
             setToast('O super soco precisa de 3 cargas.', 1.6);
+          } else if (localCharacter.superPunchCooldown > 0) {
+            setToast(`Super soco em recarga: ${Math.ceil(localCharacter.superPunchCooldown)}s.`, 1.6);
           } else {
             justPressed.add(e.code);
           }
