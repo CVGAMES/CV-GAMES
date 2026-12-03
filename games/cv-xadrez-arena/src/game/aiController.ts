@@ -3,6 +3,7 @@ import {
   BOARD_WALK_HALF,
   CHARACTER_RADIUS,
   GRAPPLE_MAX_RANGE,
+  GRAPPLE_ESCAPE_TAP_COOLDOWN,
   PIECE_COLLISION_RADIUS,
   PUNCH_COOLDOWN,
   PUNCH_MAX_CENTER_DIST,
@@ -169,6 +170,7 @@ export class AiOpponentController {
   private thinkTimer = 0;
   private phaseTimer = 0;
   private jumpCooldown = 0;
+  private grappleEscapeTapTimer = 0;
   private chessAiWorker: Worker | null = null;
   private chessAiRequestId = 0;
   private chessAiSearchFen: string | null = null;
@@ -288,6 +290,7 @@ export class AiOpponentController {
     this.thinkTimer = 0;
     this.phaseTimer = 0;
     this.jumpCooldown = 0;
+    this.grappleEscapeTapTimer = 0;
     this.combatRestTimer = initialCombatDelay;
     this.combatReactionTimer = 0;
     this.combatBurstRemaining = 0;
@@ -700,6 +703,7 @@ export class AiOpponentController {
     rng: () => number = Math.random,
   ): CharacterInput {
     this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
+    this.grappleEscapeTapTimer = Math.max(0, this.grappleEscapeTapTimer - dt);
 
     if (engine.getStatus().isGameOver || world.cameraMode !== 'character') {
       if (this.phase !== 'idle') {
@@ -721,6 +725,7 @@ export class AiOpponentController {
     // If AI is currently grabbed by the human, resist and struggle proportionally to difficulty!
     if (aiChar.grabbedByColor) {
       const profile = AI_COMBAT_PROFILES[difficulty];
+      const stillDown = aiChar.isKnockedDown || aiChar.stunTimer > 0;
       const dxAway = aiChar.x - humanChar.x;
       const dzAway = aiChar.z - humanChar.z;
       const dist = Math.hypot(dxAway, dzAway) || 1;
@@ -732,10 +737,18 @@ export class AiOpponentController {
       const holdingPiece = Boolean(
         aiChar.leftHand.grabbedPieceId || aiChar.rightHand.grabbedPieceId,
       );
+      let jumpPressed = false;
+      if (this.grappleEscapeTapTimer <= 0) {
+        this.grappleEscapeTapTimer = GRAPPLE_ESCAPE_TAP_COOLDOWN;
+        const escapeEffort =
+          difficulty === 1 ? 0.42 : difficulty === 2 ? 0.62 : difficulty === 3 ? 0.82 : 0.96;
+        jumpPressed = !stillDown && rng() < escapeEffort;
+      }
       return {
         ...IDLE_INPUT,
         moveForward: rel.moveForward,
         moveRight: rel.moveRight,
+        jumpPressed,
         leftHandHeld: holdingPiece,
         rightHandHeld: holdingPiece,
         grappleResistBoost: profile.grappleResistanceRate,

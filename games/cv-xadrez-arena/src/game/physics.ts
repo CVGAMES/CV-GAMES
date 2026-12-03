@@ -701,7 +701,6 @@ export function evaluateGrabVsGrapplePriority(
   const oppEligible =
     oppDist <= GRAPPLE_MAX_RANGE &&
     (oppDot >= -0.2 || oppDist <= 1.65) &&
-    !opp.isKnockedDown &&
     !opp.grabbedByColor &&
     !opp.grappleTargetColor &&
     opp.grappleEscapeCooldown <= 0 &&
@@ -1197,12 +1196,13 @@ function stepCharacter(
   // If this character is currently grabbed by the opponent, handle physical struggle & resistance
   if (char.grabbedByColor) {
     const grabber = world.characters[char.grabbedByColor];
+    const downedWhileGrabbed = char.isKnockedDown && char.stunTimer > 0;
     const refRightX = -refForwardZ;
     const refRightZ = refForwardX;
     let resistX = refForwardX * input.moveForward + refRightX * input.moveRight;
     let resistZ = refForwardZ * input.moveForward + refRightZ * input.moveRight;
     const resistLen = Math.hypot(resistX, resistZ);
-    if (resistLen > 1e-4) {
+    if (!downedWhileGrabbed && resistLen > 1e-4) {
       resistX /= Math.max(1, resistLen);
       resistZ /= Math.max(1, resistLen);
       // Player resistance pushes back gently and slowly builds escape meter
@@ -1211,14 +1211,26 @@ function stepCharacter(
       char.grappleStruggleMeter = Math.min(1.0, char.grappleStruggleMeter + 0.14 * dt);
     }
 
-    if (input.jumpPressed && char.grappleTapCooldown <= 0) {
+    if (downedWhileGrabbed) {
+      // Keep the normal knockdown timer running while dragged so the get-up time
+      // stays unchanged; a downed character cannot resist or tap out yet.
+      char.stunTimer = Math.max(0, char.stunTimer - dt);
+      char.grappleStruggleMeter = 0;
+      if (char.stunTimer === 0) {
+        char.isKnockedDown = false;
+        char.balance = 0.85;
+        events.push({ type: 'stun_recover', color: char.color, x: char.x, z: char.z });
+      }
+    }
+
+    if (!downedWhileGrabbed && input.jumpPressed && char.grappleTapCooldown <= 0) {
       char.grappleTapCooldown = GRAPPLE_ESCAPE_TAP_COOLDOWN;
       char.grappleStruggleMeter = Math.min(1.0, char.grappleStruggleMeter + GRAPPLE_ESCAPE_TAP_GAIN);
       char.stumbleTwist = (Math.random() < 0.5 ? -1 : 1) * 0.45;
       char.squashY = 0.88;
     }
 
-    if (input.grappleResistBoost && input.grappleResistBoost > 0) {
+    if (!downedWhileGrabbed && input.grappleResistBoost && input.grappleResistBoost > 0) {
       char.grappleStruggleMeter = Math.min(
         1.0,
         char.grappleStruggleMeter + input.grappleResistBoost * dt,
@@ -1238,10 +1250,15 @@ function stepCharacter(
       char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-8.0 * dt)));
     }
 
-    char.leanPitch = dampValue(char.leanPitch, -0.22, 10.0, dt);
+    char.leanPitch = dampValue(char.leanPitch, downedWhileGrabbed ? -0.45 : -0.22, 10.0, dt);
     char.leanRoll = dampValue(char.leanRoll, Math.sin(char.grappleStruggleMeter * 22) * 0.16, 10.0, dt);
     char.squashY = dampValue(char.squashY, 1.0, 12.0, dt);
-    char.knockdownBlend = dampValue(char.knockdownBlend, 0, 12.0, dt);
+    const targetKnockdownBlend = char.isKnockedDown
+      ? char.stunTimer <= 0.6
+        ? char.stunTimer / 0.6
+        : 1.0
+      : 0;
+    char.knockdownBlend = dampValue(char.knockdownBlend, targetKnockdownBlend, 12.0, dt);
 
     maintainHeldHandsDuringReaction(char, input, world, engine, events, dt);
 
@@ -2460,7 +2477,6 @@ function resolveGrappleInitiation(
     if (
       dist <= GRAPPLE_MAX_RANGE &&
       (dot >= -0.2 || dist <= 1.65) &&
-      !opp.isKnockedDown &&
       !opp.grabbedByColor &&
       !opp.grappleTargetColor &&
       opp.grappleEscapeCooldown <= 0
@@ -2566,7 +2582,8 @@ function stepActiveGrappleTethers(
     const stepX = errX * damp;
     const stepZ = errZ * damp;
     // Cap per-step pull displacement so dragging cannot snap across obstacles
-    const maxPullStep = GRAPPLE_DRAG_SPEED * 1.45 * dt;
+    const downedDragMultiplier = victim.isKnockedDown ? 2.25 : 1.0;
+    const maxPullStep = GRAPPLE_DRAG_SPEED * 1.45 * downedDragMultiplier * dt;
     const stepLen = Math.hypot(stepX, stepZ);
     if (stepLen > maxPullStep && stepLen > 1e-4) {
       victim.x += (stepX / stepLen) * maxPullStep;
