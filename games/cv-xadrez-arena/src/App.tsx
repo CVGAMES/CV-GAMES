@@ -891,6 +891,19 @@ export default function App() {
                   const recharging = data.cooldownSeconds > 0;
                   const superPunchReady =
                     data.superPunchCooldownSeconds <= 0 && !recharging && data.punchesRemaining >= 3;
+                  const superPunchChargesNeeded = Math.max(0, 3 - data.punchesRemaining);
+                  const superPunchChargeWait = recharging
+                    ? data.cooldownSeconds
+                    : superPunchChargesNeeded > 0
+                      ? (data.nextPunchRechargeSeconds > 0
+                          ? data.nextPunchRechargeSeconds
+                          : PUNCH_CHARGE_RECHARGE_COOLDOWN) +
+                        (superPunchChargesNeeded - 1) * PUNCH_CHARGE_RECHARGE_COOLDOWN
+                      : 0;
+                  const superPunchWaitSeconds = Math.max(
+                    data.superPunchCooldownSeconds,
+                    superPunchChargeWait,
+                  );
                   const individualRecharge =
                     !recharging && data.punchesRemaining < MAX_PUNCHES_PER_SEQUENCE &&
                     data.nextPunchRechargeSeconds > 0;
@@ -971,24 +984,58 @@ export default function App() {
                         {punchLabel}
                       </span>
                       {id === 'p1' && (
-                        <span
-                          aria-label={superPunchReady
-                            ? 'Super soco pronto'
-                            : `Super soco: ${data.superPunchCooldownSeconds > 0
-                              ? `recarga de ${data.superPunchCooldownSeconds} segundos`
-                              : recharging
-                                ? 'cargas recarregando'
-                                : 'precisa de 3 cargas'}`}
-                          className={`font-mono-tabular whitespace-nowrap border-l border-white/10 pl-2 ${
-                            superPunchReady ? 'text-[#67e8f9]' : 'text-[#fbbf24]'
-                          }`}
-                        >
-                          {superPunchReady
-                            ? 'G PRONTO'
-                            : data.superPunchCooldownSeconds > 0
-                              ? `G ${data.superPunchCooldownSeconds}s`
-                              : 'G · 3 CARGAS'}
-                        </span>
+                        <div className="flex items-center gap-1.5 border-l border-white/10 pl-2">
+                          <div
+                            role="img"
+                            data-testid="super-punch-availability"
+                            data-ready={superPunchReady ? 'true' : 'false'}
+                            aria-label={superPunchReady
+                              ? 'Super soco G carregado e pronto'
+                              : `Super soco G indisponível; ${Math.ceil(superPunchWaitSeconds)} segundos para ficar disponível`}
+                            title={superPunchReady
+                              ? 'Super soco G pronto · 3 cargas · tecla G'
+                              : `Super soco G em recarga · ${Math.ceil(superPunchWaitSeconds)}s · tecla G`}
+                            className={`relative h-8 w-8 shrink-0 overflow-visible rounded-lg border p-0.5 transition-all duration-200 ${
+                              superPunchReady
+                                ? 'border-[#67e8f9]/80 bg-[#08334a] shadow-[0_0_12px_rgba(34,211,238,0.45)]'
+                                : 'border-white/15 bg-[#080e1e]'
+                            }`}
+                          >
+                            <img
+                              src="./assets/g-super-punch.png"
+                              alt=""
+                              draggable={false}
+                              className="h-full w-full rounded-md object-cover"
+                              style={{
+                                filter: superPunchReady
+                                  ? 'brightness(1) saturate(1.08)'
+                                  : 'grayscale(1) brightness(0.36) saturate(0.35)',
+                              }}
+                            />
+                            {!superPunchReady && (
+                              <span className="absolute inset-0 flex items-center justify-center rounded-md bg-[#050916]/50 font-mono-tabular text-[10px] font-extrabold text-white">
+                                {superPunchWaitSeconds > 0
+                                  ? `${Math.ceil(superPunchWaitSeconds)}s`
+                                  : `${data.punchesRemaining}/3`}
+                              </span>
+                            )}
+                            <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-[#67e8f9]/70 bg-[#081326] font-mono-tabular text-[9px] font-extrabold leading-none text-white shadow-sm">
+                              G
+                            </span>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={`font-mono-tabular whitespace-nowrap text-[10px] font-semibold ${
+                              superPunchReady ? 'text-[#67e8f9]' : 'text-[#94a3b8]'
+                            }`}
+                          >
+                            {superPunchReady
+                              ? 'PRONTO'
+                              : superPunchWaitSeconds > 0
+                                ? `${Math.ceil(superPunchWaitSeconds)}s`
+                                : `${data.punchesRemaining}/3`}
+                          </span>
+                        </div>
                       )}
                       {data.isGrappling && (
                         <>
