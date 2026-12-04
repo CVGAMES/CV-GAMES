@@ -6,6 +6,7 @@ import {
   BOARD_WALK_HALF,
   CHARACTER_RADIUS,
   CHARACTER_REACH_RANGE,
+  COMBAT_DROP_RETURN_DELAY,
   COMBO_PUNCH_KNOCKBACK,
   COMBO_WINDOW,
   DROP_SQUARE_TOLERANCE,
@@ -150,6 +151,7 @@ export interface PiecePhysicsState {
   heldBy: PlayerColor | null;
   heldHands: number;
   fallingFromDrop: boolean;
+  combatDropTimer: number;
   settlingTarget: { x: number; y: number; z: number } | null;
   captured: boolean;
   capturedSlotIndex: number;
@@ -325,6 +327,7 @@ export function createWorldPhysics(engine: ChessMatchEngine): WorldPhysicsState 
       heldBy: null,
       heldHands: 0,
       fallingFromDrop: false,
+      combatDropTimer: 0,
       settlingTarget: null,
       captured: false,
       capturedSlotIndex: 0,
@@ -382,6 +385,7 @@ export function releaseAllHeldPiecesToOrigin(
       piece.heldBy = null;
       piece.heldHands = 0;
       piece.fallingFromDrop = false;
+      piece.combatDropTimer = 0;
       const orig = squareToWorld(piece.originSquare);
       piece.settlingTarget = { x: orig.x, y: BOARD_SURFACE_Y, z: orig.z };
       events.push({
@@ -400,6 +404,7 @@ export function releaseAllHeldPiecesToOrigin(
       piece.vx = 0;
       piece.vy = 0;
       piece.vz = 0;
+      piece.combatDropTimer = 0;
       const orig = squareToWorld(piece.originSquare);
       piece.settlingTarget = { x: orig.x, y: BOARD_SURFACE_Y, z: orig.z };
       events.push({
@@ -609,7 +614,7 @@ function findGrabbablePieceForCharacter(
   let blockedReason: 'wrong_turn' | 'wrong_color' | null = null;
 
   for (const piece of world.pieces.values()) {
-    if (piece.captured || piece.fallingFromDrop) continue;
+    if (piece.captured || piece.fallingFromDrop || piece.combatDropTimer > 0) continue;
     if (piece.settlingTarget) {
       const orig = squareToWorld(piece.originSquare);
       if (Math.hypot(piece.x - orig.x, piece.z - orig.z) > 0.4) continue;
@@ -777,6 +782,7 @@ function rollbackPieceToOrigin(
   toLabel: string,
   events: PhysicsEvent[],
 ): void {
+  piece.combatDropTimer = 0;
   const orig = squareToWorld(piece.originSquare);
   piece.settlingTarget = { x: orig.x, y: BOARD_SURFACE_Y, z: orig.z };
   events.push({
@@ -871,6 +877,19 @@ export function evaluateDroppedPieceLanding(
   engine: ChessMatchEngine,
   events: PhysicsEvent[],
 ): void {
+  const insideBoardForDrop =
+    Math.abs(piece.x) <= BOARD_PLAYABLE_HALF + 0.05 &&
+    Math.abs(piece.z) <= BOARD_PLAYABLE_HALF + 0.05;
+  if (piece.combatDropTimer > 0 && insideBoardForDrop) {
+    piece.fallingFromDrop = false;
+    piece.heldBy = null;
+    piece.heldHands = 0;
+    piece.settlingTarget = null;
+    piece.y = BOARD_SURFACE_Y;
+    piece.vy = 0;
+    return;
+  }
+
   piece.fallingFromDrop = false;
   piece.vx = 0;
   piece.vy = 0;
@@ -931,6 +950,7 @@ export function applyAcceptedMoveToPhysics(
   world: WorldPhysicsState,
   events: PhysicsEvent[],
 ): void {
+  piece.combatDropTimer = 0;
   const targetPos = squareToWorld(outcome.to);
   piece.originSquare = outcome.to;
   piece.settlingTarget = { x: targetPos.x, y: BOARD_SURFACE_Y, z: targetPos.z };
@@ -939,6 +959,8 @@ export function applyAcceptedMoveToPhysics(
     const capPiece = world.pieces.get(outcome.capturedPieceId);
     if (capPiece) {
       capPiece.captured = true;
+      capPiece.fallingFromDrop = false;
+      capPiece.combatDropTimer = 0;
       const slot = world.capturedCount[capPiece.color];
       world.capturedCount[capPiece.color] += 1;
       capPiece.capturedSlotIndex = slot;
@@ -1030,6 +1052,7 @@ function releaseHeldPieceFromHit(
     piece.heldHands = 0;
     piece.settlingTarget = null;
     piece.fallingFromDrop = true;
+    piece.combatDropTimer = COMBAT_DROP_RETURN_DELAY;
     piece.vx = Math.max(-5.0, Math.min(5.0, piece.vx * 0.35 + knockX * 2.2));
     piece.vz = Math.max(-5.0, Math.min(5.0, piece.vz * 0.35 + knockZ * 2.2));
     piece.vy = Math.max(1.8, Math.min(4.2, piece.vy * 0.3 + 2.2));
@@ -2192,7 +2215,7 @@ function resolveCombatHits(
   }
 }
 
-function resolveCharacterCollisions(world: WorldPhysicsState): void {
+function resolveCharacterCollisions(world: WorldPhysicsState, dt: number): void {
   const cW = world.characters.w;
   const cB = world.characters.b;
 
@@ -2230,9 +2253,24 @@ function resolveCharacterCollisions(world: WorldPhysicsState): void {
       if (dist < minDist) {
         const nx = dist > 1e-4 ? dx / dist : 0;
         const nz = dist > 1e-4 ? dz / dist : 1;
-        const push = minDist - dist;
-        char.x += nx * push;
-        char.z += nz * push;
+        let characterPush = minDist - dist;
+        const canPushDroppedPiece =
+          piece.combatDropTimer > 0 &&
+          char.grounded &&
+          !char.isKnockedDown &&
+          !char.grappleTargetColor &&
+          !char.grabbedByColor;
+        if (canPushDroppedPiece) {
+          const pushPiece = characterPush * 0.72;
+          piece.x -= nx * pushPiece;
+          piece.z -= nz * pushPiece;
+          const pushSpeed = Math.min(6.5, Math.hypot(char.vx, char.vz) * 0.9 + 1.2);
+          piece.vx = Math.max(-6.5, Math.min(6.5, piece.vx - nx * pushSpeed * dt * 18));
+          piece.vz = Math.max(-6.5, Math.min(6.5, piece.vz - nz * pushSpeed * dt * 18));
+          characterPush -= pushPiece;
+        }
+        char.x += nx * characterPush;
+        char.z += nz * characterPush;
 
         // Project out inward velocity component so sliding around pieces feels smooth
         const vn = char.vx * nx + char.vz * nz;
@@ -2297,6 +2335,14 @@ function stepPieces(
       const rightHolding = char.rightHand.grabbedPieceId === piece.id;
       const handCount = (leftHolding ? 1 : 0) + (rightHolding ? 1 : 0);
       piece.heldHands = handCount;
+      if (leftHolding) {
+        char.leftHand.reaching = true;
+        char.leftHand.reachBlend = dampValue(char.leftHand.reachBlend, 1, 18, dt);
+      }
+      if (rightHolding) {
+        char.rightHand.reaching = true;
+        char.rightHand.reachBlend = dampValue(char.rightHand.reachBlend, 1, 18, dt);
+      }
 
       const fwdX = Math.sin(char.yaw);
       const fwdZ = Math.cos(char.yaw);
@@ -2361,6 +2407,30 @@ function stepPieces(
       if (piece.y <= landY) {
         piece.y = landY;
         evaluateDroppedPieceLanding(piece, world, engine, events);
+      }
+    } else if (piece.combatDropTimer > 0 && !piece.heldBy && !piece.settlingTarget) {
+      piece.combatDropTimer = Math.max(0, piece.combatDropTimer - dt);
+      const drag = Math.exp(-4.2 * dt);
+      piece.vx *= drag;
+      piece.vz *= drag;
+      piece.x += piece.vx * dt;
+      piece.z += piece.vz * dt;
+      const loosePieceLimit = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH;
+      if (Math.abs(piece.x) > loosePieceLimit) {
+        piece.x = Math.sign(piece.x) * loosePieceLimit;
+        piece.vx *= -0.24;
+      }
+      if (Math.abs(piece.z) > loosePieceLimit) {
+        piece.z = Math.sign(piece.z) * loosePieceLimit;
+        piece.vz *= -0.24;
+      }
+      piece.y = BOARD_SURFACE_Y;
+      piece.vy = 0;
+      piece.tiltX = dampValue(piece.tiltX, Math.max(-0.35, Math.min(0.35, piece.vz * 0.045)), 8, dt);
+      piece.tiltZ = dampValue(piece.tiltZ, Math.max(-0.35, Math.min(0.35, -piece.vx * 0.045)), 8, dt);
+      if (piece.combatDropTimer <= 0) {
+        const origin = squareToWorld(piece.originSquare);
+        piece.settlingTarget = { x: origin.x, y: BOARD_SURFACE_Y, z: origin.z };
       }
     } else if (piece.settlingTarget) {
       // Smoothly glide/drop onto target square or captured tray
@@ -2657,9 +2727,10 @@ export function stepWorldPhysics(
 
   stepActiveGrappleTethers(world, inputs, dt, events);
   resolveCombatHits(world, events);
-  resolveCharacterCollisions(world);
+  resolveCharacterCollisions(world, dt);
   enforceGrappleObstacleStretch(world, events);
   stepPieces(world, engine, dt, events);
 
   return events;
 }
+
