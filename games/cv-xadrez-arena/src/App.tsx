@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { CvBrandMark } from './components/CvBrandMark';
 import { LoadingScreen } from './components/LoadingScreen';
+import { MobileGameHud } from './components/MobileGameHud';
 import type { GameSettings } from './components/SettingsScreen';
 import type { ArenaController, HudSnapshot } from './game/ChessArena';
 import {
@@ -268,6 +269,7 @@ export default function App() {
   const [hud, setHud] = useState<HudSnapshot>(() => createInitialHud(humanColor, isAutostart));
   const [controlsCollapsed, setControlsCollapsed] = useState(() => !settings.showControlsBar);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [colorBanner, setColorBanner] = useState<PlayerColor | null>(() =>
     isAutostart ? humanColor : null,
   );
@@ -284,6 +286,23 @@ export default function App() {
   const onlineSessionRef = useRef<OnlineRoomSession | null>(null);
   const quickMatchSessionRef = useRef<QuickMatchSession | null>(null);
   const onlineStartRoomRef = useRef('');
+
+  useEffect(() => {
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
+    const updateDeviceMode = () => {
+      const touchPoints = navigator.maxTouchPoints || 0;
+      setIsTouchDevice(
+        coarsePointer.matches || (touchPoints > 0 && window.innerWidth <= 1280),
+      );
+    };
+    updateDeviceMode();
+    window.addEventListener('resize', updateDeviceMode);
+    coarsePointer.addEventListener?.('change', updateDeviceMode);
+    return () => {
+      window.removeEventListener('resize', updateDeviceMode);
+      coarsePointer.removeEventListener?.('change', updateDeviceMode);
+    };
+  }, []);
 
   useEffect(() => {
     const updateFullscreenState = () => {
@@ -317,6 +336,13 @@ export default function App() {
     document.body.dataset.state = phase;
     if (phase !== 'playing') {
       setHistoryOpen(false);
+      controllerRef.current?.setTouchMovement(0, 0);
+      controllerRef.current?.setTouchAction('leftHand', false);
+      controllerRef.current?.setTouchAction('rightHand', false);
+      controllerRef.current?.setTouchAction('grapple', false);
+      controllerRef.current?.setTouchAction('jump', false);
+      controllerRef.current?.setTouchAction('sprint', false);
+      controllerRef.current?.setTouchAction('superPunch', false);
     }
   }, [phase]);
 
@@ -408,13 +434,14 @@ export default function App() {
     }
     setOnlineRoom(null);
     const nextColor = pickRandomHumanColor();
+    const lockMouse = !isTouchDevice;
     setHumanColor(nextColor);
-    setHud(createInitialHud(nextColor, true));
+    setHud(createInitialHud(nextColor, lockMouse));
     setHistoryOpen(false);
     setColorBanner(nextColor);
-    controllerRef.current?.resetMatch(nextColor, { lockMouse: true });
+    controllerRef.current?.resetMatch(nextColor, { lockMouse });
     setPhase('playing');
-  }, [difficulty]);
+  }, [difficulty, isTouchDevice]);
 
   const returnToMainMenu = useCallback(() => {
     if (quickMatchSessionRef.current) {
@@ -661,6 +688,7 @@ export default function App() {
 
   return (
     <div
+      data-input-layout={isTouchDevice ? 'touch' : 'mouse'}
       className={`relative w-full h-full overflow-hidden bg-[#060b18] text-[#f5f2eb] ${
         isNativeLockedInCharMode ? 'cursor-none' : ''
       }`}
@@ -805,7 +833,7 @@ export default function App() {
       )}
 
       {/* TELA 5: HUD DE PARTIDA */}
-      {phase === 'playing' && (
+      {phase === 'playing' && !isTouchDevice && (
         <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-4 md:p-5">
           {/* Bloco Superior: Status + Botões + Avisos Centrais em fluxo (sem sobreposição) */}
           <div className="flex flex-col gap-2">
@@ -1265,6 +1293,40 @@ export default function App() {
             )}
           </div>
         </div>
+      )}
+
+      {/* HUD de toque para celulares e tablets */}
+      {phase === 'playing' && isTouchDevice && (
+        <MobileGameHud
+          hud={hud}
+          onlineMode={onlineMode}
+          onlineOpponentNickname={onlineOpponentNickname}
+          difficultyLabel={activeDifficultyInfo.name}
+          isFullscreen={isFullscreen}
+          fullscreenAvailable={fullscreenAvailable}
+          onToggleFullscreen={() => { void toggleFullscreen(); }}
+          historyOpen={historyOpen}
+          onToggleHistory={() => setHistoryOpen((previous) => !previous)}
+          muted={settings.muted}
+          onToggleMute={toggleMute}
+          onPause={() => setPhase('paused')}
+          controllerRef={controllerRef}
+        />
+      )}
+      {phase === 'playing' && isTouchDevice && historyOpen && (
+        <Suspense fallback={null}>
+          <MoveHistoryPanel
+            moves={hud.moveHistory}
+            status={hud.status}
+            difficulty={difficulty}
+            humanColor={hud.humanColor}
+            capturedByWhite={hud.capturedByWhite}
+            capturedByBlack={hud.capturedByBlack}
+            capturedByHuman={hud.capturedByHuman}
+            capturedByAi={hud.capturedByAi}
+            onClose={() => setHistoryOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* MODAL DE PROMOÇÃO DE PEÃO */}

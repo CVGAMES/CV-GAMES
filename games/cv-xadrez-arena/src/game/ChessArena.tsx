@@ -115,6 +115,11 @@ export interface ArenaController {
   setObserverMode: (mode: CameraMode) => void;
   cycleFocusTarget: () => void;
   choosePromotion: (pieceType: Exclude<PieceType, 'p' | 'k'>) => void;
+  setTouchMovement: (forward: number, right: number) => void;
+  setTouchAction: (
+    action: 'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch',
+    pressed: boolean,
+  ) => void;
   reinitialize: () => void;
   applyOnlineMove: (move: OnlineMove) => boolean;
   applyOnlineFrame: (frame: OnlineArenaFrame) => boolean;
@@ -522,6 +527,7 @@ export function ChessArena({
         renderer.domElement.style.display = 'block';
         renderer.domElement.style.width = '100%';
         renderer.domElement.style.height = '100%';
+        renderer.domElement.style.touchAction = 'none';
         renderer.domElement.setAttribute('data-testid', 'chess-canvas');
         container.appendChild(renderer.domElement);
         const canvas = renderer.domElement;
@@ -810,6 +816,11 @@ export function ChessArena({
     const keysDown = new Set<string>();
     const justPressed = new Set<string>();
     const combatInput = new CombatInputProcessor();
+    const touchActions = new Set<'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch'>();
+    let touchMoveForward = 0;
+    let touchMoveRight = 0;
+    let touchSprintHeld = false;
+    let touchJumpHeld = false;
     let lmbHeld = false;
     let rmbHeld = false;
     let lmbJustPressed = false;
@@ -821,6 +832,7 @@ export function ChessArena({
     let rmbPressedAtMs: number | null = null;
     let lastPointerX: number | null = null;
     let lastPointerY: number | null = null;
+    let touchCameraPointerId: number | null = null;
     // Start active matches with Mouse Lock activated by default
     let mouseLocked = phaseRef.current === 'playing';
     let nativePointerLocked = false;
@@ -1129,6 +1141,12 @@ export function ChessArena({
         world = createWorldPhysics(engine);
         currentAiController.reset(aColor);
         combatInput.reset();
+        touchActions.clear();
+        touchMoveForward = 0;
+        touchMoveRight = 0;
+        touchSprintHeld = false;
+        touchJumpHeld = false;
+        touchCameraPointerId = null;
         keysDown.clear();
         justPressed.clear();
         lmbHeld = false;
@@ -1207,6 +1225,11 @@ export function ChessArena({
           emitHud(true);
         }
       },
+      setTouchMovement: (forward: number, right: number) => {
+        touchMoveForward = clampValue(forward, -1, 1);
+        touchMoveRight = clampValue(right, -1, 1);
+      },
+      setTouchAction: (action, pressed) => setTouchAction(action, pressed),
       applyOnlineMove: (move: OnlineMove) => {
         if (
           !onlineModeRef.current ||
@@ -1384,6 +1407,12 @@ export function ChessArena({
       keysDown.clear();
       justPressed.clear();
       combatInput.reset();
+      touchActions.clear();
+      touchMoveForward = 0;
+      touchMoveRight = 0;
+      touchSprintHeld = false;
+      touchJumpHeld = false;
+      touchCameraPointerId = null;
       lmbHeld = false;
       rmbHeld = false;
       lmbJustPressed = false;
@@ -1440,6 +1469,74 @@ export function ChessArena({
         rmbHeld = false;
         rmbJustReleased = true;
         combatInput.recordMouseUp('right', nowMs);
+      }
+    };
+
+    const setTouchHand = (side: 'left' | 'right', pressed: boolean) => {
+      const nowMs = performance.now();
+      if (side === 'left') {
+        if (lmbHeld === pressed) return;
+        lmbHeld = pressed;
+        if (pressed) {
+          lmbJustPressed = true;
+          lmbPressedAtMs = nowMs;
+          if (rmbHeld) bothHeldSinceLastTick = true;
+          combatInput.recordMouseDown('left', nowMs);
+        } else {
+          lmbJustReleased = true;
+          combatInput.recordMouseUp('left', nowMs);
+        }
+      } else {
+        if (rmbHeld === pressed) return;
+        rmbHeld = pressed;
+        if (pressed) {
+          rmbJustPressed = true;
+          rmbPressedAtMs = nowMs;
+          if (lmbHeld) bothHeldSinceLastTick = true;
+          combatInput.recordMouseDown('right', nowMs);
+        } else {
+          rmbJustReleased = true;
+          combatInput.recordMouseUp('right', nowMs);
+        }
+      }
+    };
+
+    const setTouchAction = (
+      action: 'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch',
+      pressed: boolean,
+    ) => {
+      if (touchActions.has(action) === pressed) return;
+      if (pressed) touchActions.add(action);
+      else touchActions.delete(action);
+
+      if (action === 'leftHand') {
+        setTouchHand('left', pressed);
+      } else if (action === 'rightHand') {
+        setTouchHand('right', pressed);
+      } else if (action === 'grapple') {
+        setTouchHand('left', pressed);
+        setTouchHand('right', pressed);
+      } else if (action === 'jump') {
+        touchJumpHeld = pressed;
+        if (pressed) {
+          justPressed.add('Space');
+          keysDown.add('Space');
+        } else {
+          keysDown.delete('Space');
+        }
+      } else if (action === 'sprint') {
+        touchSprintHeld = pressed;
+      } else if (action === 'superPunch' && pressed) {
+        const localCharacter = world.characters[humanColorRef.current];
+        if (localCharacter.punchSequenceCooldown > 0) {
+          setToast('Os socos ainda estão recarregando.', 1.4);
+        } else if (localCharacter.punchesRemaining < 3) {
+          setToast('O super soco precisa de 3 cargas.', 1.6);
+        } else if (localCharacter.superPunchCooldown > 0) {
+          setToast(`Super soco em recarga: ${Math.ceil(localCharacter.superPunchCooldown)}s.`, 1.6);
+        } else {
+          justPressed.add('KeyG');
+        }
       }
     };
 
@@ -1519,6 +1616,55 @@ export function ChessArena({
           obsPitch = THREE.MathUtils.clamp(obsPitch - dy * 0.0042, -1.48, 1.48);
         }
       }
+    };
+
+    const onTouchCameraPointerDown = (e: PointerEvent) => {
+      if (phaseRef.current !== 'playing' || e.pointerType !== 'touch') return;
+      e.preventDefault();
+      touchCameraPointerId = e.pointerId;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Some embedded browsers do not support pointer capture on WebGL canvases.
+      }
+    };
+
+    const onTouchCameraPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || e.pointerId !== touchCameraPointerId) return;
+      e.preventDefault();
+      if (lastPointerX === null || lastPointerY === null) {
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        return;
+      }
+      const dx = clampValue(e.clientX - lastPointerX, -85, 85);
+      const dy = clampValue(e.clientY - lastPointerY, -85, 85);
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      if (world.cameraMode === 'character') {
+        const sens = sensitivityRef.current || 1.0;
+        const nextOrbit = applyMouseLookDelta(
+          { yaw: targetCharCamYaw, pitch: targetCharCamPitch },
+          dx,
+          dy,
+          0.0042 * sens,
+          0.0036 * sens,
+        );
+        targetCharCamYaw = nextOrbit.yaw;
+        targetCharCamPitch = nextOrbit.pitch;
+      } else {
+        obsYaw -= dx * 0.0048;
+        obsPitch = THREE.MathUtils.clamp(obsPitch - dy * 0.0042, -1.48, 1.48);
+      }
+    };
+
+    const onTouchCameraPointerEnd = (e: PointerEvent) => {
+      if (e.pointerId !== touchCameraPointerId) return;
+      touchCameraPointerId = null;
+      lastPointerX = null;
+      lastPointerY = null;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -1614,6 +1760,10 @@ export function ChessArena({
     window.addEventListener('resize', onResize);
 
     canvas.addEventListener('mousedown', onMouseDown);
+    canvas.addEventListener('pointerdown', onTouchCameraPointerDown);
+    canvas.addEventListener('pointermove', onTouchCameraPointerMove);
+    canvas.addEventListener('pointerup', onTouchCameraPointerEnd);
+    canvas.addEventListener('pointercancel', onTouchCameraPointerEnd);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('contextmenu', onContextMenu);
     canvas.addEventListener('webglcontextlost', onContextLost);
@@ -1632,6 +1782,10 @@ export function ChessArena({
       window.removeEventListener('resize', onResize);
 
       canvas.removeEventListener('mousedown', onMouseDown);
+      canvas.removeEventListener('pointerdown', onTouchCameraPointerDown);
+      canvas.removeEventListener('pointermove', onTouchCameraPointerMove);
+      canvas.removeEventListener('pointerup', onTouchCameraPointerEnd);
+      canvas.removeEventListener('pointercancel', onTouchCameraPointerEnd);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('contextmenu', onContextMenu);
       canvas.removeEventListener('webglcontextlost', onContextLost);
@@ -1781,12 +1935,21 @@ export function ChessArena({
         const subSteps = Math.max(1, Math.min(22, Math.ceil(dt / 0.035)));
         const subDt = dt / subSteps;
 
-        const moveForward = (keysDown.has('KeyW') ? 1 : 0) - (keysDown.has('KeyS') ? 1 : 0);
-        const moveRight = (keysDown.has('KeyD') ? 1 : 0) - (keysDown.has('KeyA') ? 1 : 0);
+        const moveForward = clampValue(
+          (keysDown.has('KeyW') ? 1 : 0) - (keysDown.has('KeyS') ? 1 : 0) + touchMoveForward,
+          -1,
+          1,
+        );
+        const moveRight = clampValue(
+          (keysDown.has('KeyD') ? 1 : 0) - (keysDown.has('KeyA') ? 1 : 0) + touchMoveRight,
+          -1,
+          1,
+        );
         const jumpPressedOnce = justPressed.has('Space');
         const superPunchPressedOnce = justPressed.has('KeyG');
-        const jumpHeld = keysDown.has('Space');
-        const sprintHeld = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+        const jumpHeld = keysDown.has('Space') || touchJumpHeld;
+        const sprintHeld =
+          touchSprintHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
 
         const firstLmbJustPressed = lmbJustPressed;
         const firstRmbJustPressed = rmbJustPressed;
@@ -2187,6 +2350,8 @@ export function ChessArena({
           setObserverMode: () => {},
           cycleFocusTarget: () => {},
           choosePromotion: () => {},
+          setTouchMovement: () => {},
+          setTouchAction: () => {},
           applyOnlineMove: () => false,
           applyOnlineFrame: () => false,
           reinitialize: () => setInitAttempt((n) => n + 1),
