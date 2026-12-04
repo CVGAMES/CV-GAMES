@@ -34,12 +34,13 @@ interface QueuedSingleClick {
 }
 
 const SAME_HAND_BOUNCE_MS = 55;
-const STALE_CLICK_EXPIRE_MS = 12000;
+const STALE_CLICK_EXPIRE_MS = 400;
 
 /**
  * Distinguishes simultaneous LMB + RMB holds (grappling) from individual
  * LMB or RMB clicks (left/right punches) using real-time DOM event recording
- * and timestamps so quick clicks are never lost even at very low FPS.
+ * and timestamps so a quick click is captured at low FPS without building a
+ * long backlog of punches when the player clicks faster than the hands recover.
  */
 export class CombatInputProcessor {
   private pendingSide: 'left' | 'right' | null = null;
@@ -111,7 +112,8 @@ export class CombatInputProcessor {
 
   /**
    * Call directly from DOM `mouseup` so rapid clicks that start and finish
-   * between simulation frames are queued instead of lost.
+   * between simulation frames are preserved, while repeated clicks on the same
+   * hand coalesce into one pending punch instead of replaying later as a combo.
    */
   recordMouseUp(side: 'left' | 'right', nowMs: number): void {
     this.usingDomEvents = true;
@@ -136,10 +138,10 @@ export class CombatInputProcessor {
 
       // Guard against accidental hardware micro-bounce on the same button
       if (pressedAtMs - this.lastDispatchedMs[side] >= SAME_HAND_BOUNCE_MS) {
-        this.queuedClicks.push({ side, pressedAtMs, releasedAtMs: nowMs });
-        if (this.queuedClicks.length > 12) {
-          this.queuedClicks.shift();
-        }
+        const queuedForSide = this.queuedClicks.findIndex((click) => click.side === side);
+        const click = { side, pressedAtMs, releasedAtMs: nowMs };
+        if (queuedForSide >= 0) this.queuedClicks[queuedForSide] = click;
+        else this.queuedClicks.push(click);
       }
     }
   }

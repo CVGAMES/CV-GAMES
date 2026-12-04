@@ -472,7 +472,7 @@ test('DOM event queue rejects accidental micro-bounce (<55ms) on same button and
   assert.equal(released.rightPunchPressed, false);
 });
 
-test('6 ultra-fast LMB clicks 90ms apart fire all 6 punches sequentially across low-FPS substeps without dropping', () => {
+test('rapid LMB clicks coalesce so stopping cannot leave a backlog of punches', () => {
   const proc = new CombatInputProcessor();
   for (let i = 0; i < 6; i++) {
     const t = 1000 + i * 90;
@@ -510,7 +510,7 @@ test('6 ultra-fast LMB clicks 90ms apart fire all 6 punches sequentially across 
       }
     }
   }
-  assert.equal(fired, 6, 'All 6 fast clicks 90ms apart must trigger 6 punches cleanly');
+  assert.equal(fired, 1, 'Repeated clicks before the next punch is ready must coalesce into one pending punch');
 });
 
 

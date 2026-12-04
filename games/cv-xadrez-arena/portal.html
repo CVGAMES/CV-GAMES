@@ -11,12 +11,8 @@
       * { box-sizing: border-box; }
       html, body { width: 100%; height: 100%; margin: 0; background: #060b18; color: #e2e8f0; font-family: system-ui, sans-serif; }
       body { display: flex; flex-direction: column; overflow: hidden; }
-      header { z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid #18334a; background: #080e1dcc; }
-      header strong { color: #67e8f9; font-size: 13px; letter-spacing: .08em; }
-      header a { color: #cbd5e1; font-size: 13px; text-decoration: none; }
-      header a:hover { color: #fff; }
       #game-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #060b18; }
-      #frame-status { position: fixed; inset: 52px 0 0; z-index: 1; display: grid; place-items: center; padding: 24px; background: #060b18; text-align: center; }
+      #frame-status { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: 24px; background: #060b18; text-align: center; }
       #frame-status[hidden] { display: none; }
       .status-card { max-width: 520px; }
       .spinner { width: 38px; height: 38px; margin: 0 auto 16px; border: 3px solid #1e3a5f; border-top-color: #22d3ee; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -24,14 +20,9 @@
       .status-card p { color: #94a3b8; line-height: 1.55; }
       .status-card a { color: #67e8f9; }
       @keyframes spin { to { transform: rotate(360deg); } }
-      @media (max-width: 540px) { header { min-height: 46px; padding: 7px 10px; } header strong, header a { font-size: 11px; } #frame-status { inset-block-start: 46px; } }
     </style>
   </head>
   <body>
-    <header>
-      <strong>CV XADREZ ARENA 3D</strong>
-      <a href="../../index.html">← Voltar ao CV GAMES</a>
-    </header>
     <iframe id="game-frame" title="CV XADREZ ARENA 3D" allow="autoplay; fullscreen; gamepad"></iframe>
     <section id="frame-status" role="status" aria-live="polite">
       <div class="status-card">
