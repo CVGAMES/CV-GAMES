@@ -265,6 +265,10 @@ function interpolateOnlineCharacter(
       result[hand].grabbedPieceId ||
       (alpha < 0.5 ? before[hand].reaching : after[hand].reaching),
     );
+    if (result[hand].grabbedPieceId) {
+      result[hand].reaching = true;
+      result[hand].reachBlend = Math.max(result[hand].reachBlend, 0.9);
+    }
   }
   return result;
 }
@@ -287,6 +291,7 @@ function createOnlineArenaFrame(world: WorldPhysicsState, actorColor: PlayerColo
       if (piece.heldBy === actorColor) return true;
       return piece.heldBy === null && (
         piece.fallingFromDrop ||
+        piece.combatDropTimer > 0 ||
         piece.settlingTarget !== null ||
         Math.hypot(piece.vx, piece.vy, piece.vz) > 0.06 ||
         Math.abs(piece.tiltX) > 0.025 ||
@@ -823,6 +828,7 @@ export function ChessArena({
     let touchJumpHeld = false;
     let lmbHeld = false;
     let rmbHeld = false;
+    let suppressGrappleUntilRelease = false;
     let lmbJustPressed = false;
     let rmbJustPressed = false;
     let lmbJustReleased = false;
@@ -1006,6 +1012,7 @@ export function ChessArena({
           if (ev.superPunch) triggerSuperShockwave(ev.x ?? 0, ev.z ?? 0, 0.56);
           hudDirty = true;
         } else if (ev.type === 'combat_drop') {
+          if (ev.color === hColor) suppressGrappleUntilRelease = true;
           hudDirty = true;
         } else if (ev.type === 'grapple_attempt') {
           soundFX.playPunchSwing();
@@ -1271,32 +1278,47 @@ export function ChessArena({
           [localCharacter.leftHand.grabbedPieceId, localCharacter.rightHand.grabbedPieceId]
             .filter((id): id is string => Boolean(id)),
         );
+        const consistentPieceFrames = frame.pieces.filter((pieceFrame) => {
+          const logicalPiece = engine.getPieceById(pieceFrame.id);
+          return Boolean(
+            logicalPiece &&
+            logicalPiece.captured === pieceFrame.captured &&
+            (logicalPiece.captured || logicalPiece.square === pieceFrame.originSquare),
+          );
+        });
         const remoteActor = copyOnlineCharacter(frame.actor);
+        const remoteHeldIds = new Set(
+          consistentPieceFrames
+            .filter((pieceFrame) => pieceFrame.heldBy === frame.actor.color && !pieceFrame.captured)
+            .map((pieceFrame) => pieceFrame.id),
+        );
         for (const hand of [remoteActor.leftHand, remoteActor.rightHand]) {
           const heldId = hand.grabbedPieceId;
           if (!heldId) continue;
           const physicalPiece = world.pieces.get(heldId);
           const logicalPiece = engine.getPieceById(heldId);
           if (
-            !physicalPiece || !logicalPiece || physicalPiece.captured || logicalPiece.captured ||
+            !remoteHeldIds.has(heldId) || !physicalPiece || !logicalPiece || physicalPiece.captured || logicalPiece.captured ||
             physicalPiece.heldBy === localColor || localHeldIds.has(heldId)
           ) {
             hand.grabbedPieceId = null;
             hand.reaching = false;
             hand.reachBlend = 0;
+          } else {
+            hand.reaching = true;
+            hand.reachBlend = Math.max(hand.reachBlend, 0.9);
           }
         }
+        const actorHeldIds = new Set(
+          [remoteActor.leftHand.grabbedPieceId, remoteActor.rightHand.grabbedPieceId]
+            .filter((id): id is string => Boolean(id)),
+        );
         const safeFrame: OnlineArenaFrame = {
           ...frame,
           actor: remoteActor,
-          pieces: frame.pieces.filter((pieceFrame) => {
-            const logicalPiece = engine.getPieceById(pieceFrame.id);
-            return Boolean(
-              logicalPiece &&
-              logicalPiece.captured === pieceFrame.captured &&
-              (logicalPiece.captured || logicalPiece.square === pieceFrame.originSquare),
-            );
-          }),
+          pieces: consistentPieceFrames.filter((pieceFrame) =>
+            pieceFrame.heldBy !== frame.actor.color || actorHeldIds.has(pieceFrame.id),
+          ),
         };
         remoteRenderFrames.push({ frame: safeFrame, receivedAt });
         while (remoteRenderFrames.length > 24 || (
@@ -1902,19 +1924,21 @@ export function ChessArena({
             Object.assign(remoteCharacter, copyOnlineCharacter(frame.actor));
             remoteOnlineInput = {
               ...ONLINE_IDLE_INPUT,
-              leftHandHeld: frame.actor.leftHand.prevHeld,
-              rightHandHeld: frame.actor.rightHand.prevHeld,
-              grappleHeld: Boolean(
-                frame.actor.grappleTargetColor ||
-                (frame.actor.leftHand.prevHeld && frame.actor.rightHand.prevHeld),
-              ),
+              leftHandHeld: Boolean(frame.actor.leftHand.prevHeld || frame.actor.leftHand.grabbedPieceId),
+              rightHandHeld: Boolean(frame.actor.rightHand.prevHeld || frame.actor.rightHand.grabbedPieceId),
+              grappleHeld: Boolean(frame.actor.grappleTargetColor),
             };
             if (frame.affected?.color === localColor) {
               Object.assign(world.characters[localColor], copyOnlineCharacter(frame.affected));
             }
             for (const pieceFrame of frame.pieces) {
               const piece = world.pieces.get(pieceFrame.id);
-              if (!piece || piece.heldBy === localColor) continue;
+              if (!piece) continue;
+              const localStillHoldsPiece = piece.heldBy === localColor && Boolean(
+                world.characters[localColor].leftHand.grabbedPieceId === piece.id ||
+                world.characters[localColor].rightHand.grabbedPieceId === piece.id,
+              );
+              if (localStillHoldsPiece) continue;
               const logicalPiece = engine.getPieceById(pieceFrame.id);
               // Delayed position frames may arrive after a capture or a move.
               // Never let one roll a piece back over an occupied square.
@@ -2005,6 +2029,9 @@ export function ChessArena({
             },
             subDt,
           );
+          if (suppressGrappleUntilRelease && !lmbHeld && !rmbHeld) {
+            suppressGrappleUntilRelease = false;
+          }
 
           const p1Input: CharacterInput = {
             moveForward,
@@ -2017,7 +2044,7 @@ export function ChessArena({
             leftPunchPressed: resolvedCombat.leftPunchPressed,
             rightPunchPressed: resolvedCombat.rightPunchPressed,
             superPunchPressed: isFirstSubstep ? superPunchPressedOnce : false,
-            grappleHeld: resolvedCombat.grappleHeld,
+            grappleHeld: suppressGrappleUntilRelease ? false : resolvedCombat.grappleHeld,
           };
 
           const aiInput: CharacterInput = onlineModeRef.current
@@ -2389,3 +2416,4 @@ export function ChessArena({
 }
 
 export default ChessArena;
+
