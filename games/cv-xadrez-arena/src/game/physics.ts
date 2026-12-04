@@ -614,7 +614,8 @@ function findGrabbablePieceForCharacter(
   let blockedReason: 'wrong_turn' | 'wrong_color' | null = null;
 
   for (const piece of world.pieces.values()) {
-    if (piece.captured || piece.fallingFromDrop || piece.combatDropTimer > 0) continue;
+    // Combat-dropped pieces stay grabbable by their owner during the loose window.
+    if (piece.captured || piece.fallingFromDrop) continue;
     if (piece.settlingTarget) {
       const orig = squareToWorld(piece.originSquare);
       if (Math.hypot(piece.x - orig.x, piece.z - orig.z) > 0.4) continue;
@@ -1676,6 +1677,7 @@ function stepCharacter(
         hand.reaching = true;
         hand.reachBlend = Math.max(hand.reachBlend, 0.45);
         prioritizedPiece.heldBy = char.color;
+        prioritizedPiece.combatDropTimer = 0;
         prioritizedPiece.heldHands =
           (char.leftHand.grabbedPieceId === prioritizedPiece.id ? 1 : 0) +
           (char.rightHand.grabbedPieceId === prioritizedPiece.id ? 1 : 0);
@@ -1762,6 +1764,7 @@ function stepCharacter(
             hand.punchTimer = 0;
             hand.punchChargeConsumed = false;
             target.heldBy = char.color;
+            target.combatDropTimer = 0;
             target.heldHands =
               (char.leftHand.grabbedPieceId === target.id ? 1 : 0) +
               (char.rightHand.grabbedPieceId === target.id ? 1 : 0);
@@ -2447,8 +2450,34 @@ function stepPieces(
       piece.tiltX = dampValue(piece.tiltX, Math.max(-0.35, Math.min(0.35, piece.vz * 0.045)), 8, dt);
       piece.tiltZ = dampValue(piece.tiltZ, Math.max(-0.35, Math.min(0.35, -piece.vx * 0.045)), 8, dt);
       if (piece.combatDropTimer <= 0) {
-        const origin = squareToWorld(piece.originSquare);
-        piece.settlingTarget = { x: origin.x, y: BOARD_SURFACE_Y, z: origin.z };
+        const insidePlayable =
+          Math.abs(piece.x) <= BOARD_PLAYABLE_HALF + 0.05 &&
+          Math.abs(piece.z) <= BOARD_PLAYABLE_HALF + 0.05;
+        const nearest = findNearestSquare(piece.x, piece.z);
+        const centeredOnSquare =
+          insidePlayable &&
+          Math.abs(piece.x - nearest.centerX) <= DROP_SQUARE_TOLERANCE &&
+          Math.abs(piece.z - nearest.centerZ) <= DROP_SQUARE_TOLERANCE;
+        const legalDestination =
+          centeredOnSquare &&
+          nearest.square !== piece.originSquare &&
+          engine.getLegalTargets(piece.originSquare).includes(nearest.square);
+
+        if (legalDestination) {
+          piece.x = nearest.centerX;
+          piece.z = nearest.centerZ;
+          piece.y = BOARD_SURFACE_Y;
+          piece.vx = 0;
+          piece.vy = 0;
+          piece.vz = 0;
+          piece.tiltX = 0;
+          piece.tiltZ = 0;
+          piece.combatDropTimer = 0;
+          commitOrRollbackSquarePlacement(piece, nearest.square, world, engine, events);
+        } else {
+          const origin = squareToWorld(piece.originSquare);
+          piece.settlingTarget = { x: origin.x, y: BOARD_SURFACE_Y, z: origin.z };
+        }
       }
     } else if (piece.settlingTarget) {
       // Smoothly glide/drop onto target square or captured tray
