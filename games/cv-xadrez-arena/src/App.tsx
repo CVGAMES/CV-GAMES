@@ -1023,18 +1023,6 @@ export default function App() {
                               G
                             </span>
                           </div>
-                          <span
-                            aria-hidden="true"
-                            className={`font-mono-tabular whitespace-nowrap text-[10px] font-semibold ${
-                              superPunchReady ? 'text-[#67e8f9]' : 'text-[#94a3b8]'
-                            }`}
-                          >
-                            {superPunchReady
-                              ? 'PRONTO'
-                              : superPunchWaitSeconds > 0
-                                ? `${Math.ceil(superPunchWaitSeconds)}s`
-                                : `${data.punchesRemaining}/3`}
-                          </span>
                         </div>
                       )}
                       {data.isGrappling && (
