@@ -1,4 +1,8 @@
-import { MAX_PUNCHES_PER_SEQUENCE, PUNCH_CHARGE_RECHARGE_COOLDOWN } from '../game/constants';
+import {
+  COMBAT_DROP_RETURN_DELAY,
+  MAX_PUNCHES_PER_SEQUENCE,
+  PUNCH_CHARGE_RECHARGE_COOLDOWN,
+} from '../game/constants';
 import type { PieceType, PlayerColor } from '../game/constants';
 import type { CharacterPhysicsState, PiecePhysicsState } from '../game/physics';
 
@@ -285,6 +289,9 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
 function parseOnlinePiece(value: unknown): PiecePhysicsState | null {
   if (!value || typeof value !== 'object') return null;
   const piece = value as Record<string, unknown>;
+  const combatDropTimer = typeof piece.combatDropTimer === 'number' && Number.isFinite(piece.combatDropTimer)
+    ? Math.max(0, Math.min(COMBAT_DROP_RETURN_DELAY, piece.combatDropTimer))
+    : 0;
   const numbers = readOnlineNumbers(piece, [
     'x', 'y', 'z', 'vx', 'vy', 'vz', 'tiltX', 'tiltZ', 'heldHands', 'capturedSlotIndex',
   ]);
@@ -312,6 +319,7 @@ function parseOnlinePiece(value: unknown): PiecePhysicsState | null {
     originSquare: piece.originSquare,
     heldBy: piece.heldBy,
     fallingFromDrop: piece.fallingFromDrop,
+    combatDropTimer,
     settlingTarget: parsedTarget,
     captured: piece.captured,
   } as PiecePhysicsState;
@@ -858,3 +866,4 @@ export class QuickMatchSession {
     await this.client.removeChannel(this.channel);
   }
 }
+
