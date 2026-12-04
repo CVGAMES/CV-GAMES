@@ -74,6 +74,7 @@ export const STUN_KNOCKDOWN_DURATION = 2.25;
 export const KNOCKDOWN_POST_PROTECTION = 1.0;
 
 export const DROP_SQUARE_TOLERANCE = SQUARE_SIZE * 0.45; // 1.80 units inside 4.0x4.0 square
+export const COMBAT_DROP_RETURN_DELAY = 6.0;
 
 export const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 export const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
@@ -323,3 +324,4 @@ export function findNearestSquare(x: number, z: number): {
     distance: Math.hypot(dx, dz),
   };
 }
+
