@@ -866,10 +866,9 @@ export function evaluatePieceRelease(
 }
 
 /**
- * Strictly validates a combat-dropped piece upon hitting the ground/board.
- * Case A: Cleanly inside a legal destination square -> commit move (or prompt promotion).
- * Case B: Lands on a square that violates any chess rule -> rollback to originSquare.
- * Case C: Lands outside the playable 8x8 board or ambiguously between squares -> rollback to originSquare.
+ * A combat-dropped piece that lands on a legal destination completes the chess move.
+ * Other on-board drops stay loose briefly so either character can push them before they return.
+ * Drops outside the playable board still return directly to their origin.
  */
 export function evaluateDroppedPieceLanding(
   piece: PiecePhysicsState,
@@ -881,12 +880,31 @@ export function evaluateDroppedPieceLanding(
     Math.abs(piece.x) <= BOARD_PLAYABLE_HALF + 0.05 &&
     Math.abs(piece.z) <= BOARD_PLAYABLE_HALF + 0.05;
   if (piece.combatDropTimer > 0 && insideBoardForDrop) {
+    const nearest = findNearestSquare(piece.x, piece.z);
+    const cleanlyInsideSquare =
+      Math.abs(piece.x - nearest.centerX) <= DROP_SQUARE_TOLERANCE &&
+      Math.abs(piece.z - nearest.centerZ) <= DROP_SQUARE_TOLERANCE;
+    const legalTarget =
+      cleanlyInsideSquare &&
+      nearest.square !== piece.originSquare &&
+      engine.getLegalTargets(piece.originSquare).includes(nearest.square);
+
     piece.fallingFromDrop = false;
     piece.heldBy = null;
     piece.heldHands = 0;
     piece.settlingTarget = null;
     piece.y = BOARD_SURFACE_Y;
     piece.vy = 0;
+    if (legalTarget) {
+      piece.x = nearest.centerX;
+      piece.z = nearest.centerZ;
+      piece.vx = 0;
+      piece.vz = 0;
+      piece.tiltX = 0;
+      piece.tiltZ = 0;
+      piece.combatDropTimer = 0;
+      commitOrRollbackSquarePlacement(piece, nearest.square, world, engine, events);
+    }
     return;
   }
 
