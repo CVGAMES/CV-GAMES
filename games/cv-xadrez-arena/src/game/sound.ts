@@ -86,6 +86,38 @@ class SoundFX {
     osc.stop(t + 0.16);
   }
 
+  playEmote(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes = [587.33, 783.99, 659.25, 880];
+    notes.forEach((frequency, index) => {
+      const start = t + index * 0.1;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = index === 2 ? 'square' : 'triangle';
+      osc.frequency.setValueAtTime(frequency, start);
+      osc.frequency.exponentialRampToValueAtTime(frequency * (index === 2 ? 0.72 : 1.04), start + 0.12);
+      gain.gain.setValueAtTime(this.scaleGain(0.075), start);
+      gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.16);
+    });
+    const boing = ctx.createOscillator();
+    const boingGain = ctx.createGain();
+    boing.type = 'sine';
+    boing.frequency.setValueAtTime(360, t + 0.45);
+    boing.frequency.exponentialRampToValueAtTime(170, t + 0.72);
+    boingGain.gain.setValueAtTime(this.scaleGain(0.09), t + 0.45);
+    boingGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.74);
+    boing.connect(boingGain);
+    boingGain.connect(ctx.destination);
+    boing.start(t + 0.45);
+    boing.stop(t + 0.75);
+  }
+
   playLand(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -284,3 +316,4 @@ class SoundFX {
 }
 
 export const soundFX = new SoundFX();
+
