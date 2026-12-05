@@ -144,6 +144,18 @@ interface ChessArenaProps {
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
+type EmoteVariant = 1 | 2;
+
+const EMOTE_OPTIONS: Array<{
+  variant: EmoteVariant;
+  icon: string;
+  label: string;
+  position: string;
+}> = [
+  { variant: 1, icon: '🕺', label: 'Passinho do xeque', position: 'top-[8%]' },
+  { variant: 2, icon: '🐉', label: 'Passinho do dragão', position: 'bottom-[20%]' },
+];
+
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
 const _dummy = new THREE.Object3D();
@@ -409,18 +421,18 @@ export function ChessArena({
   });
   const [initAttempt, setInitAttempt] = useState(0);
   const [emoteWheelOpen, setEmoteWheelOpen] = useState(false);
-  const [emoteWheelSelected, setEmoteWheelSelected] = useState(false);
+  const [emoteWheelSelected, setEmoteWheelSelected] = useState<EmoteVariant | null>(null);
   const emoteWheelOpenRef = useRef(false);
-  const emoteWheelSelectedRef = useRef(false);
-  const performEmoteRef = useRef<() => void>(() => {});
+  const emoteWheelSelectedRef = useRef<EmoteVariant | null>(null);
+  const performEmoteRef = useRef<(variant: EmoteVariant) => void>(() => {});
 
   useEffect(() => {
     phaseRef.current = phase;
     if (phase !== 'playing') {
       emoteWheelOpenRef.current = false;
-      emoteWheelSelectedRef.current = false;
+      emoteWheelSelectedRef.current = null;
       setEmoteWheelOpen(false);
-      setEmoteWheelSelected(false);
+      setEmoteWheelSelected(null);
       if (document.pointerLockElement) {
         try {
           document.exitPointerLock?.();
@@ -1379,7 +1391,7 @@ export function ChessArena({
       emitHud(true);
     };
 
-    const triggerDanceEmote = () => {
+    const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
       if (
         character.isKnockedDown ||
@@ -1392,6 +1404,7 @@ export function ChessArena({
         return;
       }
       character.emoteTimer = EMOTE_DURATION_SECONDS;
+      character.emoteVariant = variant;
       soundFX.playEmote();
     };
     performEmoteRef.current = triggerDanceEmote;
@@ -1403,9 +1416,9 @@ export function ChessArena({
         e.preventDefault();
         if (e.repeat || emoteWheelOpenRef.current) return;
         emoteWheelOpenRef.current = true;
-        emoteWheelSelectedRef.current = false;
+        emoteWheelSelectedRef.current = null;
         setEmoteWheelOpen(true);
-        setEmoteWheelSelected(false);
+        setEmoteWheelSelected(null);
         if (mouseLocked || nativePointerLocked || document.pointerLockElement === canvas) {
           releaseMouseLock(false);
         }
@@ -1466,19 +1479,19 @@ export function ChessArena({
     const onKeyUp = (e: KeyboardEvent) => {
       keysDown.delete(e.code);
       if (e.code !== 'KeyR' || !emoteWheelOpenRef.current) return;
-      const shouldPlayEmote = emoteWheelSelectedRef.current;
+      const selectedVariant = emoteWheelSelectedRef.current;
       emoteWheelOpenRef.current = false;
-      emoteWheelSelectedRef.current = false;
+      emoteWheelSelectedRef.current = null;
       setEmoteWheelOpen(false);
-      setEmoteWheelSelected(false);
-      if (shouldPlayEmote) performEmoteRef.current();
+      setEmoteWheelSelected(null);
+      if (selectedVariant !== null) performEmoteRef.current(selectedVariant);
     };
 
     const onBlurOrHide = () => {
       emoteWheelOpenRef.current = false;
-      emoteWheelSelectedRef.current = false;
+      emoteWheelSelectedRef.current = null;
       setEmoteWheelOpen(false);
-      setEmoteWheelSelected(false);
+      setEmoteWheelSelected(null);
       keysDown.clear();
       justPressed.clear();
       combatInput.reset();
@@ -2448,7 +2461,7 @@ export function ChessArena({
     return () => {
       disposed = true;
       emoteWheelOpenRef.current = false;
-      emoteWheelSelectedRef.current = false;
+      emoteWheelSelectedRef.current = null;
       performEmoteRef.current = () => {};
       clearScheduledTick();
       cleanupListeners?.();
@@ -2492,36 +2505,49 @@ export function ChessArena({
               <div className="text-[11px] font-black uppercase tracking-[0.28em] text-cyan-200/80">
                 Emote rápido
               </div>
-              <div className="mt-2 text-sm font-bold text-white">{emoteWheelSelected ? 'Solte R para mandar!' : 'Passe o mouse no emote'}</div>
-              <div className="mt-1 text-xs text-slate-300">Só para zoar a partida 😄</div>
+              <div className="mt-2 text-sm font-bold text-white">
+                {emoteWheelSelected !== null ? 'Solte R para dançar!' : 'Escolha uma dança'}
+              </div>
+              <div className="mt-1 text-xs text-slate-300">
+                {emoteWheelSelected === 2
+                  ? 'Passinho do dragão selecionado'
+                  : emoteWheelSelected === 1
+                    ? 'Passinho do xeque selecionado'
+                    : 'Só para zoar a partida 😄'}
+              </div>
             </div>
-            <button
-              type="button"
-              className={`absolute left-1/2 top-[8%] flex -translate-x-1/2 flex-col items-center gap-1 rounded-2xl border px-4 py-2.5 text-center transition duration-150 ${
-                emoteWheelSelected
-                  ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
-                  : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
-              }`}
-              onPointerEnter={() => {
-                emoteWheelSelectedRef.current = true;
-                setEmoteWheelSelected(true);
-              }}
-              onPointerLeave={() => {
-                emoteWheelSelectedRef.current = false;
-                setEmoteWheelSelected(false);
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                emoteWheelOpenRef.current = false;
-                emoteWheelSelectedRef.current = false;
-                setEmoteWheelOpen(false);
-                setEmoteWheelSelected(false);
-                performEmoteRef.current();
-              }}
-            >
-              <span className="text-3xl leading-none" aria-hidden="true">🕺</span>
-              <span className="whitespace-nowrap text-xs font-extrabold">Passinho do xeque</span>
-            </button>
+            {EMOTE_OPTIONS.map((option) => (
+              <button
+                key={option.variant}
+                type="button"
+                aria-label={`Usar ${option.label}`}
+                className={`absolute left-1/2 ${option.position} flex min-w-[132px] -translate-x-1/2 flex-col items-center gap-1 rounded-2xl border px-3 py-2 text-center transition duration-150 ${
+                  emoteWheelSelected === option.variant
+                    ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
+                    : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
+                }`}
+                onPointerEnter={() => {
+                  emoteWheelSelectedRef.current = option.variant;
+                  setEmoteWheelSelected(option.variant);
+                }}
+                onPointerLeave={() => {
+                  if (emoteWheelSelectedRef.current !== option.variant) return;
+                  emoteWheelSelectedRef.current = null;
+                  setEmoteWheelSelected(null);
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  emoteWheelOpenRef.current = false;
+                  emoteWheelSelectedRef.current = null;
+                  setEmoteWheelOpen(false);
+                  setEmoteWheelSelected(null);
+                  performEmoteRef.current(option.variant);
+                }}
+              >
+                <span className="text-2xl leading-none" aria-hidden="true">{option.icon}</span>
+                <span className="whitespace-nowrap text-[11px] font-extrabold">{option.label}</span>
+              </button>
+            ))}
             <div className="absolute bottom-[9%] rounded-full border border-cyan-300/25 bg-slate-950/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100/75">
               Segure R · Solte para usar
             </div>
@@ -2533,4 +2559,3 @@ export function ChessArena({
 }
 
 export default ChessArena;
-

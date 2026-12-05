@@ -97,6 +97,7 @@ export interface CharacterPhysicsState {
   jumpBufferTimer: number;
   walkCycle: number;
   emoteTimer: number;
+  emoteVariant: 1 | 2;
   speedRatio: number;
   leanPitch: number;
   leanRoll: number;
@@ -243,6 +244,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     jumpBufferTimer: 0,
     walkCycle: 0,
     emoteTimer: 0,
+    emoteVariant: 1,
     speedRatio: 0,
     leanPitch: 0,
     leanRoll: 0,
@@ -1157,6 +1159,10 @@ function stepCharacter(
   dt: number,
   events: PhysicsEvent[],
 ): void {
+  // A dance should yield immediately when the player starts a combat action.
+  if (input.leftPunchPressed || input.rightPunchPressed || input.superPunchPressed) {
+    char.emoteTimer = 0;
+  }
   char.emoteTimer = Math.max(0, char.emoteTimer - dt);
   const isObserver = world.cameraMode === 'observer';
   char.superPunchCooldown = Math.max(0, char.superPunchCooldown - dt);
@@ -1992,6 +1998,8 @@ function resolveCombatHits(
   // Apply hits symmetrically after detecting both sides
   for (const hit of pendingHits) {
     const { attacker, defender, side, kx, kz, centerDist, superPunch } = hit;
+    // Only confirmed hits reach this list, so misses do not interrupt a dance.
+    defender.emoteTimer = 0;
 
     // Validate defender grip BEFORE applying impact
     syncTwoHandGripTracking(defender, world);
@@ -2783,4 +2791,3 @@ export function stepWorldPhysics(
 
   return events;
 }
-

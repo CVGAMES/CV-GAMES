@@ -276,6 +276,8 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
     color,
     grounded: character.grounded,
     isKnockedDown: character.isKnockedDown,
+    // Keep older clients compatible while syncing which dance is playing.
+    emoteVariant: character.emoteVariant === 2 ? 2 : 1,
     comboLastHand,
     comboTargetColor: character.comboTargetColor,
     grappleTargetColor: character.grappleTargetColor,
@@ -866,4 +868,3 @@ export class QuickMatchSession {
     await this.client.removeChannel(this.channel);
   }
 }
-
