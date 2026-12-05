@@ -9,6 +9,7 @@ import {
   PUNCH_ACTIVE_END,
   PUNCH_DURATION,
   PUNCH_WINDUP_END,
+  EMOTE_DURATION_SECONDS,
   SUPER_PUNCH_ACTIVE_END,
   SUPER_PUNCH_DURATION,
   SUPER_PUNCH_WINDUP_END,
@@ -961,6 +962,7 @@ export function updateCharacterRigAnimation(
     yaw: number;
     grounded: boolean;
     walkCycle: number;
+    emoteTimer?: number;
     speedRatio: number;
     leanPitch: number;
     leanRoll: number;
@@ -1012,10 +1014,14 @@ export function updateCharacterRigAnimation(
   const isGrabbed = Boolean(state.grabbedByColor);
   const isAttemptingGrapple = (state.grappleAttemptTimer ?? 0) > 0;
   const stunned = state.stunTimer > 0 || (state.stumbleTimer ?? 0) > 0;
+  const emoteRemaining = Math.max(0, state.emoteTimer ?? 0);
+  const dancing = emoteRemaining > 0 && kd < 0.12 && !isGrabbingOpponent && !isGrabbed && !stunned;
+  const danceTime = EMOTE_DURATION_SECONDS - emoteRemaining;
+  const danceBeat = danceTime * 8.2;
 
   rig.root.position.set(state.x, 0, state.z);
   rig.bodyPivot.position.y = state.y + kd * 0.42;
-  rig.bodyPivot.rotation.y = state.yaw;
+  rig.bodyPivot.rotation.y = state.yaw + (dancing ? Math.sin(danceBeat * 0.62) * 0.18 : 0);
   // Backward ragdoll topple onto the chessboard when knocked down
   rig.bodyPivot.rotation.x = -kd * (Math.PI * 0.46);
   rig.bodyPivot.rotation.z = kd * Math.sin(time * 9.0) * 0.14;
@@ -1066,41 +1072,48 @@ export function updateCharacterRigAnimation(
     ? (groundGrapple ? -0.42 : -0.14) - strideAmp * (groundGrapple ? 0.06 : 0.12)
     : 0;
 
-  rig.pelvis.position.y = 1.05 + walkBob - (isGrabbed ? 0.04 : 0);
-  rig.pelvis.rotation.x = state.leanPitch * 0.4 + dragLean * 0.4;
-  rig.pelvis.rotation.z = state.leanRoll * 0.5 + stunWobble * 0.4;
+  rig.pelvis.position.y =
+    1.05 + walkBob + (dancing ? Math.abs(Math.sin(danceBeat)) * 0.14 : 0) - (isGrabbed ? 0.04 : 0);
+  rig.pelvis.rotation.x = state.leanPitch * 0.4 + dragLean * 0.4 + (dancing ? Math.sin(danceBeat) * 0.08 : 0);
+  rig.pelvis.rotation.y = dancing ? Math.sin(danceBeat * 0.62) * 0.22 : 0;
+  rig.pelvis.rotation.z = state.leanRoll * 0.5 + stunWobble * 0.4 + (dancing ? Math.sin(danceBeat * 0.62) * 0.22 : 0);
 
   rig.torso.rotation.x =
     state.leanPitch +
     dragLean +
     idleBreath * 0.4 +
+    (dancing ? Math.sin(danceBeat) * 0.12 : 0) +
     (leftPunch.thrust + rightPunch.thrust) * 0.16 +
     (isAttemptingGrapple ? 0.22 : 0);
   rig.torso.rotation.y =
     punchTorsoTwist +
     (state.stumbleTwist ?? 0) +
     (isGrabbed ? Math.sin(time * 13.0) * 0.24 * struggleIntensity : 0);
-  rig.torso.rotation.z = state.leanRoll + Math.sin(state.walkCycle) * 0.06 * strideAmp + stunWobble;
+  rig.torso.rotation.z =
+    state.leanRoll + Math.sin(state.walkCycle) * 0.06 * strideAmp + stunWobble +
+    (dancing ? Math.sin(danceBeat * 0.62) * 0.24 : 0);
 
   rig.head.rotation.x =
     -state.leanPitch * 0.35 +
     Math.sin(time * 1.8) * 0.04 +
     (stunned ? -0.35 + Math.sin(time * 14) * 0.15 : isGrabbed ? -0.22 + Math.sin(time * 15) * 0.12 : 0);
-  rig.head.rotation.y = -punchTorsoTwist * 0.6;
+  rig.head.rotation.y = -punchTorsoTwist * 0.6 + (dancing ? Math.sin(danceBeat * 0.62) * 0.18 : 0);
+  rig.head.rotation.z = dancing ? Math.sin(danceBeat * 0.62 + 1) * 0.1 : 0;
 
   // Legs: walk stride, airborne tuck, struggling brace, or stunned flail
-  const legSwing = Math.sin(state.walkCycle) * 0.68 * strideAmp;
+  const legSwing = dancing ? Math.sin(danceBeat) * 0.82 : Math.sin(state.walkCycle) * 0.68 * strideAmp;
+  const danceStep = dancing ? Math.sin(danceBeat + Math.PI / 2) * 0.2 : 0;
   const airLeg = !state.grounded ? -0.35 : 0;
   const flailLeg = stunned
     ? Math.sin(time * 15) * 0.45
     : isGrabbed
       ? Math.sin(time * 17) * 0.38
       : 0;
-  rig.leftHip.rotation.x = legSwing + airLeg + flailLeg + (isGrabbingOpponent ? -0.16 : 0);
-  rig.leftHip.rotation.z = 0.06 + kd * 0.24 + (isGrabbed ? 0.14 : 0);
+  rig.leftHip.rotation.x = legSwing + danceStep + airLeg + flailLeg + (isGrabbingOpponent ? -0.16 : 0);
+  rig.leftHip.rotation.z = 0.06 + kd * 0.24 + (isGrabbed ? 0.14 : 0) + (dancing ? 0.14 : 0);
 
-  rig.rightHip.rotation.x = -legSwing - airLeg * 0.5 - flailLeg + (isGrabbingOpponent ? 0.14 : 0);
-  rig.rightHip.rotation.z = -0.06 - kd * 0.24 - (isGrabbed ? 0.14 : 0);
+  rig.rightHip.rotation.x = -legSwing - danceStep - airLeg * 0.5 - flailLeg + (isGrabbingOpponent ? 0.14 : 0);
+  rig.rightHip.rotation.z = -0.06 - kd * 0.24 - (isGrabbed ? 0.14 : 0) - (dancing ? 0.14 : 0);
 
   // Arms: independent reaching, carrying, punching, grappling, struggling, or stunned flailing
   const armWalk = Math.sin(state.walkCycle) * 0.55 * strideAmp;
@@ -1166,6 +1179,16 @@ export function updateCharacterRigAnimation(
       return;
     }
 
+    if (dancing && punch.windup <= 0 && punch.thrust <= 0) {
+      const groove = danceBeat + sideSign * 1.3;
+      shoulder.rotation.x = -1.15 + Math.sin(groove) * 0.26;
+      shoulder.rotation.z = sideSign * (0.38 + Math.cos(groove) * 0.2);
+      upper.rotation.y = sideSign * 0.28;
+      elbow.rotation.x = -0.74 + Math.sin(groove * 1.4) * 0.16;
+      handMesh.scale.setScalar(1.06 + Math.abs(Math.sin(groove)) * 0.08);
+      return;
+    }
+
     if (punch.windup > 0 || punch.thrust > 0) {
       // Windup pulls fist back by torso; active thrust snaps straight forward toward opponent
       const pitch = punch.windup > 0
@@ -1218,3 +1241,4 @@ export function updateCharacterRigAnimation(
     armWalk,
   );
 }
+
