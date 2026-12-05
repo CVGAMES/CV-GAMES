@@ -185,7 +185,7 @@ function parseOnlineMove(value: unknown): OnlineMove | null {
 }
 
 const characterNumberFields = [
-  'x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw', 'coyoteTimer', 'jumpBufferTimer', 'walkCycle',
+  'x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw', 'coyoteTimer', 'jumpBufferTimer', 'walkCycle', 'emoteTimer',
   'speedRatio', 'leanPitch', 'leanRoll', 'squashY', 'balance', 'stumbleTimer', 'stumbleTwist',
   'stunTimer', 'pushCooldown', 'knockdownProtectionTimer', 'knockdownBlend', 'hitFlashTimer',
   'comboTimer', 'comboHits', 'strongComboCooldown', 'combatEnergy', 'energyRegenDelay',
