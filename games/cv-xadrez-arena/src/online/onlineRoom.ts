@@ -277,10 +277,11 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
     grounded: character.grounded,
     isKnockedDown: character.isKnockedDown,
     // Keep older clients compatible while syncing which dance is playing.
-    emoteVariant: character.emoteVariant === 5 ? 5
-      : character.emoteVariant === 4 ? 4
-        : character.emoteVariant === 3 ? 3
-          : character.emoteVariant === 2 ? 2 : 1,
+    emoteVariant: character.emoteVariant === 6 ? 6
+      : character.emoteVariant === 5 ? 5
+        : character.emoteVariant === 4 ? 4
+          : character.emoteVariant === 3 ? 3
+            : character.emoteVariant === 2 ? 2 : 1,
     comboLastHand,
     comboTargetColor: character.comboTargetColor,
     grappleTargetColor: character.grappleTargetColor,

@@ -144,7 +144,7 @@ interface ChessArenaProps {
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
-type EmoteVariant = 1 | 2 | 3 | 4 | 5;
+type EmoteVariant = 1 | 2 | 3 | 4 | 5 | 6;
 
 const EMOTE_OPTIONS: Array<{
   variant: EmoteVariant;
@@ -157,6 +157,7 @@ const EMOTE_OPTIONS: Array<{
   { variant: 3, icon: '🪩', label: 'Salsa espacial', position: 'right-[9%] bottom-[12%]' },
   { variant: 4, icon: '🕴️', label: 'Moonwalk', position: 'left-[9%] bottom-[12%]' },
   { variant: 5, icon: '🏆', label: 'Dança da vitória', position: 'left-[4%] top-[27%]' },
+  { variant: 6, icon: '6️⃣7️⃣', label: 'Six Seven', position: 'left-1/2 bottom-[2%] -translate-x-1/2' },
 ];
 
 const _vec3A = new THREE.Vector3();
@@ -1415,7 +1416,8 @@ export function ChessArena({
       }
       character.emoteTimer = EMOTE_DURATION_SECONDS;
       character.emoteVariant = variant;
-      soundFX.playEmote();
+      if (variant === 6) soundFX.playSixSeven();
+      else soundFX.playEmote();
     };
     performEmoteRef.current = triggerDanceEmote;
 
@@ -2243,7 +2245,10 @@ export function ChessArena({
             )
           : remoteCharacter;
         const remoteEmoteIsActive = displayedRemote.emoteTimer > 0;
-        if (remoteEmoteIsActive && !remoteEmoteWasActive) soundFX.playEmote();
+        if (remoteEmoteIsActive && !remoteEmoteWasActive) {
+          if (displayedRemote.emoteVariant === 6) soundFX.playSixSeven();
+          else soundFX.playEmote();
+        }
         remoteEmoteWasActive = remoteEmoteIsActive;
         if (remoteColor === 'w') {
           updateCharacterRigAnimation(whiteRig, animationStateFor(displayedRemote), elapsed);
@@ -2521,7 +2526,7 @@ export function ChessArena({
               </div>
               <div className="mt-1 text-xs text-slate-300">
                 {emoteWheelSelected === null
-                  ? 'Só para zoar a partida 😄'
+                  ? 'Segure R · Solte para usar'
                   : `${EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label} selecionada`}
               </div>
             </div>
@@ -2557,9 +2562,6 @@ export function ChessArena({
                 <span className="max-w-full text-[9px] font-extrabold leading-tight">{option.label}</span>
               </button>
             ))}
-            <div className="absolute bottom-[9%] rounded-full border border-cyan-300/25 bg-slate-950/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100/75">
-              Segure R · Solte para usar
-            </div>
           </section>
         </div>
       )}

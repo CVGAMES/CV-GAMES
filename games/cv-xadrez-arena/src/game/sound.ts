@@ -118,6 +118,46 @@ class SoundFX {
     boing.stop(t + 0.75);
   }
 
+  playSixSeven(): void {
+    const effectiveVolume = computeEffectiveGain(1, this.muted, this.masterVolume, this.sfxVolume);
+    if (effectiveVolume <= 0.001) return;
+
+    const ctx = this.ensureContext();
+    if (ctx) {
+      const start = ctx.currentTime;
+      // A short, original two-beat chiptune under the spoken callout.
+      [392, 523.25, 440, 587.33].forEach((frequency, index) => {
+        const at = start + index * 0.13;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = index % 2 === 0 ? 'triangle' : 'square';
+        oscillator.frequency.setValueAtTime(frequency, at);
+        oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.82, at + 0.11);
+        gain.gain.setValueAtTime(this.scaleGain(0.045), at);
+        gain.gain.exponentialRampToValueAtTime(0.0005, at + 0.13);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(at);
+        oscillator.stop(at + 0.14);
+      });
+    }
+
+    // Use the device's built-in voice when available; the melody above remains
+    // as the fallback on browsers without speech synthesis.
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+    try {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+      const callout = new SpeechSynthesisUtterance('Six... seven!');
+      callout.lang = 'en-US';
+      callout.rate = 0.92;
+      callout.pitch = 1.12;
+      callout.volume = Math.min(1, effectiveVolume * 0.72);
+      window.speechSynthesis.speak(callout);
+    } catch {
+      // Speech synthesis is optional; the Web Audio cue above is sufficient.
+    }
+  }
+
   playLand(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

@@ -36,6 +36,8 @@ export interface CharacterRig {
   rightElbow: THREE.Group;
   rightHandMesh: THREE.Mesh;
   rightGlove: THREE.Group;
+  leftSixSevenBadge: THREE.Mesh;
+  rightSixSevenBadge: THREE.Mesh;
   gloveBodyMat: THREE.MeshPhysicalMaterial;
   gloveCuffMat: THREE.MeshStandardMaterial;
   leftHip: THREE.Group;
@@ -62,6 +64,39 @@ export interface SharedAssets {
   goldAccentMat: THREE.MeshStandardMaterial;
   feltMat: THREE.MeshStandardMaterial;
   pieceTemplates: Map<PieceType, PiecePartSpec[]>;
+}
+
+function createGloveNumberTexture(number: '6' | '7'): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  if (!context) return new THREE.CanvasTexture(canvas);
+
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.shadowColor = '#22d3ee';
+  context.shadowBlur = 14;
+  context.fillStyle = 'rgba(3, 18, 40, 0.94)';
+  context.strokeStyle = '#67e8f9';
+  context.lineWidth = 7;
+  context.beginPath();
+  context.roundRect(12, 12, 104, 104, 30);
+  context.fill();
+  context.stroke();
+  context.shadowBlur = 0;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = '900 78px system-ui, sans-serif';
+  context.lineJoin = 'round';
+  context.lineWidth = 10;
+  context.strokeStyle = '#082f49';
+  context.strokeText(number, 64, 68);
+  context.fillStyle = '#f0fdff';
+  context.fillText(number, 64, 68);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function createWoodGrainTexture(
@@ -902,6 +937,38 @@ export function buildCharacterRig(
   const leftArm = makeArm(1);
   const rightArm = makeArm(-1);
 
+  // The Six Seven dance temporarily puts a bright number on each glove.
+  const sixSevenBadgeGeometry = new THREE.PlaneGeometry(0.2, 0.2);
+  const leftSixSevenTexture = createGloveNumberTexture('6');
+  const rightSixSevenTexture = createGloveNumberTexture('7');
+  const makeSixSevenBadge = (texture: THREE.CanvasTexture) => new THREE.Mesh(
+    sixSevenBadgeGeometry,
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  const leftSixSevenBadge = makeSixSevenBadge(leftSixSevenTexture);
+  const rightSixSevenBadge = makeSixSevenBadge(rightSixSevenTexture);
+  leftSixSevenBadge.position.set(0, 0.015, 0.207);
+  rightSixSevenBadge.position.set(0, 0.015, 0.207);
+  leftSixSevenBadge.renderOrder = 5;
+  rightSixSevenBadge.renderOrder = 5;
+  leftSixSevenBadge.visible = false;
+  rightSixSevenBadge.visible = false;
+  leftArm.gloveGroup.add(leftSixSevenBadge);
+  rightArm.gloveGroup.add(rightSixSevenBadge);
+  assets.disposables.push(
+    sixSevenBadgeGeometry,
+    leftSixSevenTexture,
+    rightSixSevenTexture,
+    leftSixSevenBadge.material as THREE.Material,
+    rightSixSevenBadge.material as THREE.Material,
+  );
+
   // Articulated Legs + Rounded Shoes
   const legGeo = new THREE.CapsuleGeometry(0.14, 0.52, 6, 12);
   legGeo.translate(0, -0.34, 0);
@@ -945,6 +1012,8 @@ export function buildCharacterRig(
     rightElbow: rightArm.elbow,
     rightHandMesh: rightArm.handMesh,
     rightGlove: rightArm.gloveGroup,
+    leftSixSevenBadge,
+    rightSixSevenBadge,
     gloveBodyMat: boxingGloveRedMat,
     gloveCuffMat,
     leftHip,
@@ -963,7 +1032,7 @@ export function updateCharacterRigAnimation(
     grounded: boolean;
     walkCycle: number;
     emoteTimer?: number;
-    emoteVariant?: 1 | 2 | 3 | 4 | 5;
+    emoteVariant?: 1 | 2 | 3 | 4 | 5 | 6;
     speedRatio: number;
     leanPitch: number;
     leanRoll: number;
@@ -1018,9 +1087,17 @@ export function updateCharacterRigAnimation(
   const emoteRemaining = Math.max(0, state.emoteTimer ?? 0);
   const dancing = emoteRemaining > 0 && kd < 0.12 && !isGrabbingOpponent && !isGrabbed && !stunned;
   const dragonDance = dancing && state.emoteVariant === 2;
+  const sixSevenDance = dancing && state.emoteVariant === 6;
   const danceTime = EMOTE_DURATION_SECONDS - emoteRemaining;
   const danceBeat = danceTime * 8.2;
   const dragonBeat = danceBeat * 0.48;
+  rig.leftSixSevenBadge.visible = sixSevenDance;
+  rig.rightSixSevenBadge.visible = sixSevenDance;
+  if (sixSevenDance) {
+    const badgePulse = 1 + Math.max(0, Math.sin(danceTime * 13)) * 0.12;
+    rig.leftSixSevenBadge.scale.setScalar(badgePulse);
+    rig.rightSixSevenBadge.scale.setScalar(badgePulse);
+  }
 
   rig.root.position.set(state.x, 0, state.z);
   rig.bodyPivot.position.y = state.y + kd * 0.42;
@@ -1418,6 +1495,39 @@ export function updateCharacterRigAnimation(
       };
       setVictoryArm(1, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
       setVictoryArm(-1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
+    } else if (style === 6) {
+      // Six Seven: bounce in place while alternating the raised, numbered gloves.
+      const groove = Math.sin(beat * 0.52);
+      const alternatingBeat = Math.floor(beat * 0.34) % 2;
+      rig.bodyPivot.rotation.y = state.yaw + groove * 0.16;
+      rig.pelvis.position.y = 1.05 + Math.max(0, pulse) * 0.15;
+      rig.pelvis.rotation.y = groove * 0.2;
+      rig.pelvis.rotation.z = -groove * 0.1;
+      rig.torso.rotation.x = -0.1 + Math.abs(pulse) * 0.08;
+      rig.torso.rotation.y = groove * 0.16;
+      rig.torso.rotation.z = groove * 0.12;
+      rig.head.rotation.z = -groove * 0.08;
+      rig.leftHip.rotation.x = alternatingBeat === 0 ? -0.42 : 0.22;
+      rig.rightHip.rotation.x = alternatingBeat === 0 ? 0.22 : -0.42;
+      rig.leftHip.rotation.z = -0.08;
+      rig.rightHip.rotation.z = 0.08;
+      const setSixSevenArm = (
+        side: -1 | 1,
+        raised: boolean,
+        shoulder: THREE.Group,
+        upper: THREE.Group,
+        elbow: THREE.Group,
+        hand: THREE.Mesh,
+      ) => {
+        const armBeat = Math.sin(beat * 0.85 + (side < 0 ? Math.PI : 0));
+        shoulder.rotation.x = (raised ? -2.12 : -1.22) + armBeat * 0.1;
+        shoulder.rotation.z = side * (raised ? 0.3 : 0.2);
+        upper.rotation.y = side * 0.18;
+        elbow.rotation.x = raised ? -0.48 + armBeat * 0.08 : -0.72;
+        hand.scale.setScalar(1.08 + Math.max(0, armBeat) * 0.08);
+      };
+      setSixSevenArm(1, alternatingBeat === 0, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
+      setSixSevenArm(-1, alternatingBeat === 1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
     }
   }
 }
