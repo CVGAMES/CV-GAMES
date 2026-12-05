@@ -6,6 +6,7 @@ export const BOARD_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH - 0.55; // 
 // Characters can be pushed or dragged well beyond the chessboard before reaching the arena edge.
 export const ARENA_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH + 14.4; // 32.0
 export const BOARD_SURFACE_Y = 0;
+export const EMOTE_DURATION_SECONDS = 4.2;
 
 export const SNAP_RADIUS = SQUARE_SIZE * 0.62; // 2.48 units forgiving square snap radius
 
