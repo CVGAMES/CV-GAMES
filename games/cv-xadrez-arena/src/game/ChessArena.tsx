@@ -1077,12 +1077,19 @@ export function ChessArena({
       }
     };
 
+    const canAcceptGameplayInput = () => {
+      const currentPhase = phaseRef.current;
+      return currentPhase === 'playing' || (
+        onlineModeRef.current && (currentPhase === 'paused' || currentPhase === 'settings')
+      );
+    };
+
     const acquireMouseLock = (options?: { silentToast?: boolean; requestNative?: boolean; bypassPhaseCheck?: boolean }) => {
       const silentToast = options?.silentToast ?? false;
       const requestNative = options?.requestNative ?? true;
       const bypassPhaseCheck = options?.bypassPhaseCheck ?? false;
       if (
-        (!bypassPhaseCheck && phaseRef.current !== 'playing') ||
+        (!bypassPhaseCheck && !canAcceptGameplayInput()) ||
         world.cameraMode !== 'character' ||
         world.pendingPromotion?.color === humanColorRef.current
       ) {
@@ -1413,7 +1420,7 @@ export function ChessArena({
     performEmoteRef.current = triggerDanceEmote;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (phaseRef.current !== 'playing') return;
+      if (!canAcceptGameplayInput()) return;
 
       if (e.code === 'KeyR') {
         e.preventDefault();
@@ -1430,6 +1437,7 @@ export function ChessArena({
 
       if (e.code === 'Escape') {
         e.preventDefault();
+        if (phaseRef.current !== 'playing') return;
         if (mouseLocked || document.pointerLockElement === canvas) {
           releaseMouseLock(true);
           return;
@@ -1521,7 +1529,7 @@ export function ChessArena({
     };
 
     const onMouseDown = (e: MouseEvent) => {
-      if (phaseRef.current !== 'playing') return;
+      if (!canAcceptGameplayInput()) return;
       const nowMs = performance.now();
       if (e.button === 0) {
         lmbHeld = true;
@@ -1632,7 +1640,7 @@ export function ChessArena({
     };
 
     const onMouseMove = (e: MouseEvent) => {
-      if (phaseRef.current !== 'playing') return;
+      if (!canAcceptGameplayInput()) return;
 
       const isNativeLocked = document.pointerLockElement === canvas;
       if (!isNativeLocked && e.target instanceof Element && e.target.closest('button, [data-hud-interactive]')) {
@@ -1710,7 +1718,7 @@ export function ChessArena({
     };
 
     const onTouchCameraPointerDown = (e: PointerEvent) => {
-      if (phaseRef.current !== 'playing' || e.pointerType !== 'touch') return;
+      if (!canAcceptGameplayInput() || e.pointerType !== 'touch') return;
       e.preventDefault();
       touchCameraPointerId = e.pointerId;
       lastPointerX = e.clientX;
@@ -1759,7 +1767,7 @@ export function ChessArena({
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (phaseRef.current !== 'playing') return;
+      if (!canAcceptGameplayInput()) return;
       e.preventDefault();
       if (world.cameraMode === 'character') {
         charCamDist = clampValue(charCamDist + e.deltaY * 0.012, CHAR_CAM_MIN_DIST, CHAR_CAM_MAX_DIST);

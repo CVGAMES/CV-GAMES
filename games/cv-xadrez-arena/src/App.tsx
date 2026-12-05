@@ -667,6 +667,7 @@ export default function App() {
   const activeDifficultyInfo = AI_DIFFICULTIES[difficulty];
   const aiColor: PlayerColor = hud.humanColor === 'w' ? 'b' : 'w';
   const humanColorLabel = hud.humanColor === 'w' ? 'Brancas' : 'Pretas';
+  const onlineMatchInteractionEnabled = onlineMode && (phase === 'paused' || phase === 'settings');
 
   const aiActivityLabel = !onlineMode &&
     hud.status.turn === aiColor && !hud.status.isGameOver
@@ -1296,7 +1297,7 @@ export default function App() {
       )}
 
       {/* HUD de toque para celulares e tablets */}
-      {phase === 'playing' && isTouchDevice && (
+      {(phase === 'playing' || onlineMatchInteractionEnabled) && isTouchDevice && (
         <MobileGameHud
           hud={hud}
           onlineMode={onlineMode}
@@ -1313,7 +1314,7 @@ export default function App() {
           controllerRef={controllerRef}
         />
       )}
-      {phase === 'playing' && isTouchDevice && historyOpen && (
+      {(phase === 'playing' || onlineMatchInteractionEnabled) && isTouchDevice && historyOpen && (
         <Suspense fallback={null}>
           <MoveHistoryPanel
             moves={hud.moveHistory}
@@ -1358,8 +1359,8 @@ export default function App() {
 
       {/* MODAL DE PAUSA */}
       {phase === 'paused' && (
-        <div data-testid="pause-modal" className="fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4">
-          <div className="bg-[#0e1529] border border-[#06b6d4]/35 rounded-3xl p-7 max-w-sm w-full shadow-2xl cv-animate-in">
+        <div data-testid="pause-modal" className={`fixed inset-0 z-30 flex items-center justify-center bg-black/70 p-4 ${onlineMode ? 'pointer-events-none' : ''}`}>
+          <div className={`bg-[#0e1529] border border-[#06b6d4]/35 rounded-3xl p-7 max-w-sm w-full shadow-2xl cv-animate-in ${onlineMode ? 'pointer-events-none' : ''}`}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <CvBrandMark compact />
               <button
@@ -1369,7 +1370,7 @@ export default function App() {
                 title={fullscreenAvailable ? (isFullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia') : 'Tela cheia indisponível neste navegador'}
                 disabled={!fullscreenAvailable}
                 onClick={() => void toggleFullscreen()}
-                className="inline-flex items-center gap-1.5 p-2 rounded-xl bg-[#121a33] hover:bg-[#192547] text-white border border-[#1e2d4d] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="pointer-events-auto inline-flex items-center gap-1.5 p-2 rounded-xl bg-[#121a33] hover:bg-[#192547] text-white border border-[#1e2d4d] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Expand className="w-4 h-4" />}
                 <span className="hidden sm:inline text-xs">{isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</span>
@@ -1391,7 +1392,7 @@ export default function App() {
                 type="button"
                 data-testid="pause-resume-btn"
                 onClick={() => setPhase('playing')}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#2563eb] hover:from-[#22d3ee] hover:to-[#3b82f6] text-white font-bold tracking-wide transition-all cursor-pointer"
+                className="pointer-events-auto w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#2563eb] hover:from-[#22d3ee] hover:to-[#3b82f6] text-white font-bold tracking-wide transition-all cursor-pointer"
               >
                 CONTINUAR
               </button>
@@ -1399,7 +1400,7 @@ export default function App() {
                 type="button"
                 data-testid="pause-restart-btn"
                 onClick={beginMatchWithRandomColor}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#121a33] hover:bg-[#192547] text-white font-semibold text-sm border border-[#1e2d4d] transition-colors cursor-pointer"
+                className="pointer-events-auto w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#121a33] hover:bg-[#192547] text-white font-semibold text-sm border border-[#1e2d4d] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 text-[#22d3ee]" />
                 <span>REINICIAR PARTIDA</span>
@@ -1420,7 +1421,7 @@ export default function App() {
                 type="button"
                 data-testid="pause-menu-btn"
                 onClick={returnToMainMenu}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-transparent hover:bg-white/5 text-[#cbd5e1] font-medium text-sm transition-colors cursor-pointer"
+                className="pointer-events-auto w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-transparent hover:bg-white/5 text-[#cbd5e1] font-medium text-sm transition-colors cursor-pointer"
               >
                 <Home className="w-4 h-4" />
                 <span>VOLTAR AO MENU PRINCIPAL</span>
