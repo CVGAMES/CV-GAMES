@@ -96,6 +96,7 @@ export interface CharacterPhysicsState {
   coyoteTimer: number;
   jumpBufferTimer: number;
   walkCycle: number;
+  emoteTimer: number;
   speedRatio: number;
   leanPitch: number;
   leanRoll: number;
@@ -241,6 +242,7 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     coyoteTimer: 0,
     jumpBufferTimer: 0,
     walkCycle: 0,
+    emoteTimer: 0,
     speedRatio: 0,
     leanPitch: 0,
     leanRoll: 0,
@@ -1155,6 +1157,7 @@ function stepCharacter(
   dt: number,
   events: PhysicsEvent[],
 ): void {
+  char.emoteTimer = Math.max(0, char.emoteTimer - dt);
   const isObserver = world.cameraMode === 'observer';
   char.superPunchCooldown = Math.max(0, char.superPunchCooldown - dt);
 
