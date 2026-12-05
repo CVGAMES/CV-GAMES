@@ -97,7 +97,7 @@ export interface CharacterPhysicsState {
   jumpBufferTimer: number;
   walkCycle: number;
   emoteTimer: number;
-  emoteVariant: 1 | 2;
+  emoteVariant: 1 | 2 | 3 | 4 | 5;
   speedRatio: number;
   leanPitch: number;
   leanRoll: number;

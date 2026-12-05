@@ -144,7 +144,7 @@ interface ChessArenaProps {
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
-type EmoteVariant = 1 | 2;
+type EmoteVariant = 1 | 2 | 3 | 4 | 5;
 
 const EMOTE_OPTIONS: Array<{
   variant: EmoteVariant;
@@ -152,8 +152,11 @@ const EMOTE_OPTIONS: Array<{
   label: string;
   position: string;
 }> = [
-  { variant: 1, icon: '🕺', label: 'Passinho do xeque', position: 'top-[8%]' },
-  { variant: 2, icon: '🐉', label: 'Passinho do dragão', position: 'bottom-[20%]' },
+  { variant: 1, icon: '💃', label: 'Passinho do xeque', position: 'left-1/2 top-[4%] -translate-x-1/2' },
+  { variant: 2, icon: '🤖', label: 'Robô', position: 'right-[4%] top-[27%]' },
+  { variant: 3, icon: '🪩', label: 'Salsa espacial', position: 'right-[9%] bottom-[12%]' },
+  { variant: 4, icon: '🕴️', label: 'Moonwalk', position: 'left-[9%] bottom-[12%]' },
+  { variant: 5, icon: '🏆', label: 'Dança da vitória', position: 'left-[4%] top-[27%]' },
 ];
 
 const _vec3A = new THREE.Vector3();
@@ -2495,13 +2498,13 @@ export function ChessArena({
           onContextMenu={(event) => event.preventDefault()}
         >
           <section
-            className="relative flex h-[min(82vw,320px)] w-[min(82vw,320px)] items-center justify-center rounded-full border border-cyan-300/70 bg-[radial-gradient(circle_at_50%_44%,rgba(14,116,144,0.38),rgba(2,6,23,0.96)_70%)] shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
+            className="relative flex h-[min(88vw,360px)] w-[min(88vw,360px)] items-center justify-center rounded-full border border-cyan-300/70 bg-[radial-gradient(circle_at_50%_44%,rgba(14,116,144,0.38),rgba(2,6,23,0.96)_70%)] shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
             role="dialog"
             aria-modal="true"
             aria-label="Seleção de emotes"
           >
             <div className="absolute inset-[16px] rounded-full border border-dashed border-cyan-200/25" />
-            <div className="pointer-events-none absolute inset-x-5 top-[36%] text-center">
+            <div className="pointer-events-none absolute inset-x-16 top-[41%] text-center">
               <div className="text-[11px] font-black uppercase tracking-[0.28em] text-cyan-200/80">
                 Emote rápido
               </div>
@@ -2509,11 +2512,9 @@ export function ChessArena({
                 {emoteWheelSelected !== null ? 'Solte R para dançar!' : 'Escolha uma dança'}
               </div>
               <div className="mt-1 text-xs text-slate-300">
-                {emoteWheelSelected === 2
-                  ? 'Passinho do dragão selecionado'
-                  : emoteWheelSelected === 1
-                    ? 'Passinho do xeque selecionado'
-                    : 'Só para zoar a partida 😄'}
+                {emoteWheelSelected === null
+                  ? 'Só para zoar a partida 😄'
+                  : `${EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label} selecionada`}
               </div>
             </div>
             {EMOTE_OPTIONS.map((option) => (
@@ -2521,7 +2522,7 @@ export function ChessArena({
                 key={option.variant}
                 type="button"
                 aria-label={`Usar ${option.label}`}
-                className={`absolute left-1/2 ${option.position} flex min-w-[132px] -translate-x-1/2 flex-col items-center gap-1 rounded-2xl border px-3 py-2 text-center transition duration-150 ${
+                className={`absolute ${option.position} flex h-[72px] w-[92px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center transition duration-150 ${
                   emoteWheelSelected === option.variant
                     ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
                     : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
@@ -2545,7 +2546,7 @@ export function ChessArena({
                 }}
               >
                 <span className="text-2xl leading-none" aria-hidden="true">{option.icon}</span>
-                <span className="whitespace-nowrap text-[11px] font-extrabold">{option.label}</span>
+                <span className="max-w-full text-[9px] font-extrabold leading-tight">{option.label}</span>
               </button>
             ))}
             <div className="absolute bottom-[9%] rounded-full border border-cyan-300/25 bg-slate-950/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100/75">

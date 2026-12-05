@@ -963,7 +963,7 @@ export function updateCharacterRigAnimation(
     grounded: boolean;
     walkCycle: number;
     emoteTimer?: number;
-    emoteVariant?: 1 | 2;
+    emoteVariant?: 1 | 2 | 3 | 4 | 5;
     speedRatio: number;
     leanPitch: number;
     leanRoll: number;
@@ -1306,4 +1306,118 @@ export function updateCharacterRigAnimation(
     -1,
     armWalk,
   );
+
+  // Keep each selected emote on its own pose pattern so the wheel choices feel
+  // like different dance styles instead of speed changes to the same routine.
+  if (dancing && leftPunch.windup <= 0 && leftPunch.thrust <= 0 && rightPunch.windup <= 0 && rightPunch.thrust <= 0) {
+    const style = state.emoteVariant ?? 1;
+    const phase = danceTime;
+    const beat = phase * 5.4;
+    const pulse = Math.sin(beat * Math.PI);
+    const sway = Math.sin(beat * 0.5);
+
+    if (style === 2) {
+      // Robot: deliberate angular poses with short, segmented arm hits.
+      const step = Math.floor(beat * 0.45) % 4;
+      const leadingSide = step % 2 === 0 ? 1 : -1;
+      const snap = Math.sin((beat * 0.45 - Math.floor(beat * 0.45)) * Math.PI);
+      rig.bodyPivot.rotation.y = state.yaw + leadingSide * 0.18;
+      rig.pelvis.position.y = 1.05 + (step === 1 || step === 3 ? 0.08 : 0);
+      rig.pelvis.rotation.y = leadingSide * 0.2;
+      rig.pelvis.rotation.z = -leadingSide * 0.08;
+      rig.torso.rotation.x = -0.06 + snap * 0.12;
+      rig.torso.rotation.y = leadingSide * (0.18 + snap * 0.08);
+      rig.torso.rotation.z = -leadingSide * 0.16;
+      rig.head.rotation.y = -leadingSide * 0.16;
+      rig.head.rotation.z = leadingSide * 0.06;
+      rig.leftHip.rotation.x = step % 2 === 0 ? -0.32 : 0.18;
+      rig.rightHip.rotation.x = step % 2 === 0 ? 0.18 : -0.32;
+      rig.leftHip.rotation.z = -0.12;
+      rig.rightHip.rotation.z = 0.12;
+      const setRobotArm = (side: -1 | 1, shoulder: THREE.Group, upper: THREE.Group, elbow: THREE.Group, hand: THREE.Mesh) => {
+        const lead = side === leadingSide;
+        shoulder.rotation.x = lead ? -1.8 + snap * 0.12 : -0.72 - snap * 0.08;
+        shoulder.rotation.z = side * (lead ? 0.48 : 0.22);
+        upper.rotation.y = side * (lead ? 0.38 : -0.18);
+        elbow.rotation.x = lead ? -1.18 + snap * 0.18 : -0.48;
+        hand.scale.setScalar(1.02);
+      };
+      setRobotArm(1, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
+      setRobotArm(-1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
+    } else if (style === 3) {
+      // Salsa-inspired step: alternating foot taps, hip turns and open arms.
+      rig.bodyPivot.rotation.y = state.yaw + sway * 0.22;
+      rig.pelvis.position.y = 1.05 + Math.abs(pulse) * 0.11;
+      rig.pelvis.rotation.y = sway * 0.42;
+      rig.pelvis.rotation.z = -sway * 0.15;
+      rig.torso.rotation.x = -0.08 + Math.sin(beat) * 0.08;
+      rig.torso.rotation.y = -sway * 0.34;
+      rig.torso.rotation.z = sway * 0.2;
+      rig.head.rotation.y = sway * 0.22;
+      rig.head.rotation.z = -sway * 0.08;
+      rig.leftHip.rotation.x = Math.sin(beat) * 0.64;
+      rig.rightHip.rotation.x = -Math.sin(beat) * 0.64;
+      rig.leftHip.rotation.z = -0.12 + Math.max(0, pulse) * 0.16;
+      rig.rightHip.rotation.z = 0.12 - Math.max(0, -pulse) * 0.16;
+      rig.leftShoulder.rotation.x = -1.52 + Math.sin(beat + 0.8) * 0.24;
+      rig.leftShoulder.rotation.z = 0.52 + Math.sin(beat * 0.5) * 0.12;
+      rig.leftUpperArm.rotation.y = 0.28;
+      rig.leftElbow.rotation.x = -0.92 + Math.sin(beat + 1) * 0.16;
+      rig.rightShoulder.rotation.x = -1.18 + Math.sin(beat + Math.PI + 0.8) * 0.24;
+      rig.rightShoulder.rotation.z = -0.52 - Math.sin(beat * 0.5) * 0.12;
+      rig.rightUpperArm.rotation.y = -0.28;
+      rig.rightElbow.rotation.x = -0.9 + Math.sin(beat + Math.PI) * 0.16;
+    } else if (style === 4) {
+      // Moonwalk-inspired glide: backward lean, sliding alternating legs and loose arms.
+      const glide = Math.sin(beat * 0.58);
+      rig.bodyPivot.rotation.y = state.yaw + glide * 0.08;
+      rig.torso.rotation.x = -0.28 + Math.sin(beat) * 0.035;
+      rig.torso.rotation.y = -glide * 0.1;
+      rig.torso.rotation.z = glide * 0.08;
+      rig.pelvis.position.y = 1.03 + Math.abs(Math.sin(beat)) * 0.025;
+      rig.pelvis.rotation.y = -glide * 0.12;
+      rig.pelvis.rotation.z = glide * 0.08;
+      rig.head.rotation.x = 0.08;
+      rig.head.rotation.y = -glide * 0.12;
+      rig.leftHip.rotation.x = -0.12 + Math.sin(beat) * 0.18;
+      rig.rightHip.rotation.x = 0.12 - Math.sin(beat) * 0.18;
+      rig.leftHip.rotation.z = -0.2 + Math.max(0, glide) * 0.12;
+      rig.rightHip.rotation.z = 0.2 + Math.min(0, glide) * 0.12;
+      rig.leftShoulder.rotation.x = -0.5 + Math.sin(beat + Math.PI) * 0.1;
+      rig.leftShoulder.rotation.z = 0.28;
+      rig.leftUpperArm.rotation.y = 0.12;
+      rig.leftElbow.rotation.x = -0.32;
+      rig.rightShoulder.rotation.x = -1.05 + Math.sin(beat) * 0.12;
+      rig.rightShoulder.rotation.z = -0.34;
+      rig.rightUpperArm.rotation.y = -0.12;
+      rig.rightElbow.rotation.x = -0.72;
+    } else if (style === 5) {
+      // Victory bounce: alternating raised-arm pumps and a celebratory hop.
+      const pump = Math.sin(beat);
+      const raisedSide = pump >= 0 ? 1 : -1;
+      rig.bodyPivot.rotation.y = state.yaw + Math.sin(beat * 0.5) * 0.12;
+      rig.pelvis.position.y = 1.05 + Math.max(0, pulse) * 0.2;
+      rig.pelvis.rotation.y = Math.sin(beat) * 0.2;
+      rig.pelvis.rotation.z = -Math.sin(beat) * 0.08;
+      rig.torso.rotation.x = -0.12 + Math.max(0, pulse) * 0.12;
+      rig.torso.rotation.y = -Math.sin(beat) * 0.14;
+      rig.torso.rotation.z = Math.sin(beat) * 0.12;
+      rig.head.rotation.x = -Math.max(0, pulse) * 0.12;
+      rig.head.rotation.y = -Math.sin(beat) * 0.14;
+      rig.leftHip.rotation.x = Math.sin(beat) * 0.48;
+      rig.rightHip.rotation.x = -Math.sin(beat) * 0.48;
+      rig.leftHip.rotation.z = 0.08;
+      rig.rightHip.rotation.z = -0.08;
+      const setVictoryArm = (side: -1 | 1, shoulder: THREE.Group, upper: THREE.Group, elbow: THREE.Group, hand: THREE.Mesh) => {
+        const raised = side === raisedSide;
+        shoulder.rotation.x = raised ? -2.05 + Math.max(0, pulse) * 0.12 : -0.82;
+        shoulder.rotation.z = side * (raised ? 0.48 : 0.22);
+        upper.rotation.y = side * 0.24;
+        elbow.rotation.x = raised ? -0.72 : -0.98 + Math.max(0, pulse) * 0.1;
+        hand.scale.setScalar(raised ? 1.12 : 1.02);
+      };
+      setVictoryArm(1, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
+      setVictoryArm(-1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
+    }
+  }
 }
