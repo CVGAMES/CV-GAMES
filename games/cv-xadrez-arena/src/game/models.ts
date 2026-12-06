@@ -9,7 +9,6 @@ import {
   PUNCH_ACTIVE_END,
   PUNCH_DURATION,
   PUNCH_WINDUP_END,
-  EMOTE_DURATION_SECONDS,
   SUPER_PUNCH_ACTIVE_END,
   SUPER_PUNCH_DURATION,
   SUPER_PUNCH_WINDUP_END,
@@ -19,29 +18,43 @@ import {
   type PieceType,
   type PlayerColor,
 } from './constants';
+import { computeCharacterEmotePose, getEmoteDurationSeconds, type EmoteVariant } from './emoteMotion';
 
 export interface CharacterRig {
   root: THREE.Group;
   bodyPivot: THREE.Group;
   pelvis: THREE.Group;
   torso: THREE.Group;
+  chest: THREE.Group;
   head: THREE.Group;
+  regularHeadGroup: THREE.Group;
+  skullGroup: THREE.Group;
+  skullJaw: THREE.Group;
+  ribcageGroup: THREE.Group;
   leftShoulder: THREE.Group;
   leftUpperArm: THREE.Group;
   leftElbow: THREE.Group;
+  leftWrist: THREE.Group;
   leftHandMesh: THREE.Mesh;
   leftGlove: THREE.Group;
+  shieldGroup: THREE.Group;
   rightShoulder: THREE.Group;
   rightUpperArm: THREE.Group;
   rightElbow: THREE.Group;
+  rightWrist: THREE.Group;
   rightHandMesh: THREE.Mesh;
   rightGlove: THREE.Group;
-  leftSixSevenBadge: THREE.Mesh;
-  rightSixSevenBadge: THREE.Mesh;
+  swordGroup: THREE.Group;
+  leftSixSevenBadge: THREE.Group;
+  rightSixSevenBadge: THREE.Group;
   gloveBodyMat: THREE.MeshPhysicalMaterial;
   gloveCuffMat: THREE.MeshStandardMaterial;
   leftHip: THREE.Group;
+  leftKnee: THREE.Group;
+  leftAnkle: THREE.Group;
   rightHip: THREE.Group;
+  rightKnee: THREE.Group;
+  rightAnkle: THREE.Group;
   shadowDisc: THREE.Mesh;
 }
 
@@ -68,35 +81,85 @@ export interface SharedAssets {
 
 function createGloveNumberTexture(number: '6' | '7'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 192;
+  canvas.height = 192;
   const context = canvas.getContext('2d');
   if (!context) return new THREE.CanvasTexture(canvas);
 
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.shadowColor = '#22d3ee';
-  context.shadowBlur = 14;
-  context.fillStyle = 'rgba(3, 18, 40, 0.94)';
-  context.strokeStyle = '#67e8f9';
-  context.lineWidth = 7;
-  context.beginPath();
-  context.roundRect(12, 12, 104, 104, 30);
-  context.fill();
-  context.stroke();
-  context.shadowBlur = 0;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.font = '900 78px system-ui, sans-serif';
+  context.font = '900 144px system-ui, -apple-system, sans-serif';
   context.lineJoin = 'round';
-  context.lineWidth = 10;
-  context.strokeStyle = '#082f49';
-  context.strokeText(number, 64, 68);
-  context.fillStyle = '#f0fdff';
-  context.fillText(number, 64, 68);
+  context.lineCap = 'round';
+
+  // Crisp dark outline + warm golden glow so bright yellow 6 / 7 pop against any background
+  context.shadowColor = 'rgba(250, 204, 21, 0.72)';
+  context.shadowBlur = 18;
+  context.lineWidth = 18;
+  context.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+  context.strokeText(number, 96, 102);
+
+  context.shadowBlur = 0;
+  const grad = context.createLinearGradient(0, 28, 0, 168);
+  grad.addColorStop(0, '#fef08a');
+  grad.addColorStop(0.45, '#fde047');
+  grad.addColorStop(1, '#eab308');
+  context.fillStyle = grad;
+  context.fillText(number, 96, 102);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+const _sixSevenLeftPos = new THREE.Vector3();
+const _sixSevenRightPos = new THREE.Vector3();
+
+function createShieldWoodTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  const plankGrad = ctx.createRadialGradient(128, 128, 18, 128, 128, 128);
+  plankGrad.addColorStop(0, '#85583a');
+  plankGrad.addColorStop(0.65, '#6b442b');
+  plankGrad.addColorStop(1, '#472a18');
+  ctx.fillStyle = plankGrad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Vertical weathered wooden plank seams & subtle grain
+  const plankCount = 7;
+  const plankWidth = 256 / plankCount;
+  for (let p = 0; p < plankCount; p++) {
+    const x0 = p * plankWidth;
+    ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 190, 0.06)' : 'rgba(22, 12, 6, 0.09)';
+    ctx.fillRect(x0, 0, plankWidth, 256);
+
+    ctx.strokeStyle = 'rgba(28, 14, 7, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    ctx.lineTo(x0, 256);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(42, 24, 12, 0.25)';
+    ctx.lineWidth = 1;
+    for (let g = 0; g < 6; g++) {
+      const gx = x0 + 6 + g * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      for (let y = 0; y <= 256; y += 32) {
+        ctx.lineTo(gx + Math.sin(y * 0.045 + p + g) * 2.2, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createWoodGrainTexture(
@@ -798,44 +861,57 @@ export function buildCharacterRig(
   pelvis.add(pelvisMesh);
   assets.disposables.push(pelvisGeo);
 
-  // Torso (stacked atop pelvis)
+  // Torso (stacked atop pelvis) -> lower abdomen + articulated upper chest pivot
   const torso = new THREE.Group();
   torso.position.set(0, 0.25, 0);
   pelvis.add(torso);
 
-  const torsoGeo = new THREE.CapsuleGeometry(0.4, 0.52, 8, 16);
-  const torsoMesh = new THREE.Mesh(torsoGeo, skinMat);
-  torsoMesh.position.y = 0.48;
-  torsoMesh.castShadow = castShadows;
-  torsoMesh.receiveShadow = true;
-  torso.add(torsoMesh);
-  assets.disposables.push(torsoGeo);
-
-  // Team armor chest vest + belt sash so White vs Black team identity is unmistakable
-  const vestGeo = new THREE.CylinderGeometry(0.418, 0.412, 0.34, 16);
-  const vest = new THREE.Mesh(vestGeo, armorMat);
-  vest.position.y = 0.64;
-  vest.castShadow = castShadows;
-  torso.add(vest);
+  const lowerTorsoGeo = new THREE.CapsuleGeometry(0.388, 0.24, 8, 16);
+  const lowerTorsoMesh = new THREE.Mesh(lowerTorsoGeo, skinMat);
+  lowerTorsoMesh.position.y = 0.36;
+  lowerTorsoMesh.castShadow = castShadows;
+  lowerTorsoMesh.receiveShadow = true;
+  torso.add(lowerTorsoMesh);
 
   const sashGeo = new THREE.CylinderGeometry(0.42, 0.425, 0.16, 16);
   const sash = new THREE.Mesh(sashGeo, trimMat);
   sash.position.y = 0.33;
   sash.castShadow = castShadows;
   torso.add(sash);
-  assets.disposables.push(vestGeo, sashGeo);
 
-  // Head
+  const chest = new THREE.Group();
+  chest.position.set(0, 0.5, 0);
+  torso.add(chest);
+
+  const upperChestGeo = new THREE.CapsuleGeometry(0.398, 0.24, 8, 16);
+  const upperChestMesh = new THREE.Mesh(upperChestGeo, skinMat);
+  upperChestMesh.position.y = 0.22;
+  upperChestMesh.castShadow = castShadows;
+  upperChestMesh.receiveShadow = true;
+  chest.add(upperChestMesh);
+
+  // Team armor chest vest so White vs Black team identity is unmistakable
+  const vestGeo = new THREE.CylinderGeometry(0.418, 0.412, 0.34, 16);
+  const vest = new THREE.Mesh(vestGeo, armorMat);
+  vest.position.y = 0.14;
+  vest.castShadow = castShadows;
+  chest.add(vest);
+  assets.disposables.push(lowerTorsoGeo, upperChestGeo, vestGeo, sashGeo);
+
+  // Head (attached to chest at neck pivot)
   const head = new THREE.Group();
-  head.position.set(0, 1.08, 0);
-  torso.add(head);
+  head.position.set(0, 0.58, 0);
+  chest.add(head);
+
+  const regularHeadGroup = new THREE.Group();
+  head.add(regularHeadGroup);
 
   const headGeo = new THREE.SphereGeometry(0.41, 18, 16);
   const headMesh = new THREE.Mesh(headGeo, skinMat);
   headMesh.position.y = 0.36;
   headMesh.castShadow = castShadows;
   headMesh.receiveShadow = true;
-  head.add(headMesh);
+  regularHeadGroup.add(headMesh);
   assets.disposables.push(headGeo);
 
   // Team-colored headband + crown stripe so White & Black teams are unmistakable from any angle
@@ -843,12 +919,12 @@ export function buildCharacterRig(
   bandGeo.rotateX(Math.PI / 2);
   const band = new THREE.Mesh(bandGeo, armorMat);
   band.position.y = 0.47;
-  head.add(band);
+  regularHeadGroup.add(band);
 
   const crestGeo = new THREE.BoxGeometry(0.14, 0.12, 0.24);
   const crest = new THREE.Mesh(crestGeo, trimMat);
   crest.position.set(0, 0.55, 0.28);
-  head.add(crest);
+  regularHeadGroup.add(crest);
   assets.disposables.push(bandGeo, crestGeo);
 
   // Expressive eyes + tiny button nose facing +Z
@@ -857,18 +933,148 @@ export function buildCharacterRig(
   for (const sx of [-0.14, 0.14]) {
     const eye = new THREE.Mesh(eyeGeo, eyeMat);
     eye.position.set(sx, 0.37, 0.365);
-    head.add(eye);
+    regularHeadGroup.add(eye);
   }
   const noseGeo = new THREE.SphereGeometry(0.065, 10, 10);
   const nose = new THREE.Mesh(noseGeo, skinMat);
   nose.position.set(0, 0.29, 0.41);
-  head.add(nose);
+  regularHeadGroup.add(nose);
   assets.disposables.push(noseGeo);
 
-  // Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Forearm -> Mitten Hand + Red Boxing Glove Indicator)
+  // Screaming Skull Head + Hinged Jaw + Ribcage overlay (shown strictly during Skeleton Shield Bash emote)
+  const boneMat = new THREE.MeshStandardMaterial({
+    color: 0xe8dfd0,
+    roughness: 0.54,
+    metalness: 0.04,
+  });
+  const socketMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0e16,
+    roughness: 0.9,
+    metalness: 0.0,
+  });
+  const toothMat = new THREE.MeshStandardMaterial({
+    color: 0xf8f4ec,
+    roughness: 0.34,
+    metalness: 0.03,
+  });
+  assets.disposables.push(boneMat, socketMat, toothMat);
+
+  const skullGroup = new THREE.Group();
+  skullGroup.visible = false;
+  head.add(skullGroup);
+
+  const craniumGeo = new THREE.SphereGeometry(0.39, 18, 16);
+  craniumGeo.scale(0.92, 1.04, 1.04);
+  const craniumMesh = new THREE.Mesh(craniumGeo, boneMat);
+  craniumMesh.position.set(0, 0.44, -0.02);
+  craniumMesh.castShadow = castShadows;
+  skullGroup.add(craniumMesh);
+
+  const maxillaGeo = new THREE.BoxGeometry(0.36, 0.13, 0.28);
+  const maxillaMesh = new THREE.Mesh(maxillaGeo, boneMat);
+  maxillaMesh.position.set(0, 0.265, 0.18);
+  maxillaMesh.castShadow = castShadows;
+  skullGroup.add(maxillaMesh);
+
+  const browGeo = new THREE.BoxGeometry(0.46, 0.085, 0.14);
+  const browMesh = new THREE.Mesh(browGeo, boneMat);
+  browMesh.position.set(0, 0.49, 0.31);
+  skullGroup.add(browMesh);
+
+  const cheekGeo = new THREE.SphereGeometry(0.105, 10, 10);
+  cheekGeo.scale(1.15, 0.85, 0.9);
+  const skullSocketGeo = new THREE.SphereGeometry(0.095, 12, 12);
+  skullSocketGeo.scale(1.05, 0.95, 0.52);
+  for (const sx of [-1, 1]) {
+    const cheek = new THREE.Mesh(cheekGeo, boneMat);
+    cheek.position.set(sx * 0.18, 0.28, 0.28);
+    skullGroup.add(cheek);
+
+    const socket = new THREE.Mesh(skullSocketGeo, socketMat);
+    socket.position.set(sx * 0.135, 0.38, 0.335);
+    skullGroup.add(socket);
+  }
+
+  const nasalHollowGeo = new THREE.ConeGeometry(0.058, 0.13, 4);
+  const nasalHollow = new THREE.Mesh(nasalHollowGeo, socketMat);
+  nasalHollow.position.set(0, 0.28, 0.345);
+  nasalHollow.rotation.y = Math.PI / 4;
+  skullGroup.add(nasalHollow);
+
+  const mouthVoidGeo = new THREE.BoxGeometry(0.24, 0.16, 0.22);
+  const mouthVoid = new THREE.Mesh(mouthVoidGeo, socketMat);
+  mouthVoid.position.set(0, 0.155, 0.16);
+  skullGroup.add(mouthVoid);
+
+  const toothGeo = new THREE.BoxGeometry(0.044, 0.064, 0.042);
+  for (let i = -2; i <= 2; i++) {
+    const uTooth = new THREE.Mesh(toothGeo, toothMat);
+    uTooth.position.set(i * 0.056, 0.185, 0.315 - Math.abs(i) * 0.012);
+    skullGroup.add(uTooth);
+  }
+
+  const skullJaw = new THREE.Group();
+  skullJaw.position.set(0, 0.19, 0.08);
+  skullGroup.add(skullJaw);
+
+  const jawArchGeo = new THREE.BoxGeometry(0.32, 0.085, 0.26);
+  const jawArch = new THREE.Mesh(jawArchGeo, boneMat);
+  jawArch.position.set(0, -0.125, 0.12);
+  jawArch.castShadow = castShadows;
+  skullJaw.add(jawArch);
+
+  const jawSideGeo = new THREE.BoxGeometry(0.065, 0.17, 0.08);
+  for (const sx of [-1, 1]) {
+    const ramus = new THREE.Mesh(jawSideGeo, boneMat);
+    ramus.position.set(sx * 0.145, -0.05, 0.02);
+    ramus.rotation.x = 0.24;
+    skullJaw.add(ramus);
+  }
+  for (let i = -2; i <= 2; i++) {
+    const lTooth = new THREE.Mesh(toothGeo, toothMat);
+    lTooth.position.set(i * 0.052, -0.06, 0.23 - Math.abs(i) * 0.01);
+    skullJaw.add(lTooth);
+  }
+
+  // Ribcage bone armor overlay around the torso/chest
+  const ribcageGroup = new THREE.Group();
+  ribcageGroup.visible = false;
+  chest.add(ribcageGroup);
+
+  const sternumGeo = new THREE.BoxGeometry(0.11, 0.36, 0.07);
+  const sternum = new THREE.Mesh(sternumGeo, boneMat);
+  sternum.position.set(0, 0.18, 0.41);
+  ribcageGroup.add(sternum);
+
+  const ribRingGeo = new THREE.TorusGeometry(0.415, 0.032, 8, 22);
+  ribRingGeo.rotateX(Math.PI / 2);
+  for (let r = 0; r < 3; r++) {
+    const rib = new THREE.Mesh(ribRingGeo, boneMat);
+    rib.position.set(0, 0.05 + r * 0.125, 0.01);
+    rib.scale.set(1.04, 1.0, 0.96);
+    ribcageGroup.add(rib);
+  }
+
+  assets.disposables.push(
+    craniumGeo,
+    maxillaGeo,
+    browGeo,
+    cheekGeo,
+    skullSocketGeo,
+    nasalHollowGeo,
+    mouthVoidGeo,
+    toothGeo,
+    jawArchGeo,
+    jawSideGeo,
+    sternumGeo,
+    ribRingGeo,
+  );
+
+  // Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Forearm -> Wrist -> Mitten Hand + Red Boxing Glove Indicator)
   const shoulderPadGeo = new THREE.SphereGeometry(0.165, 12, 10);
   const upperArmGeo = new THREE.CapsuleGeometry(0.115, 0.38, 6, 12);
   upperArmGeo.translate(0, -0.22, 0);
+  const elbowJointGeo = new THREE.SphereGeometry(0.106, 10, 10);
   const forearmGeo = new THREE.CapsuleGeometry(0.1, 0.36, 6, 12);
   forearmGeo.translate(0, -0.2, 0);
   const handGeo = new THREE.SphereGeometry(0.145, 12, 12);
@@ -879,6 +1085,7 @@ export function buildCharacterRig(
   assets.disposables.push(
     shoulderPadGeo,
     upperArmGeo,
+    elbowJointGeo,
     forearmGeo,
     handGeo,
     gloveBodyGeo,
@@ -888,8 +1095,8 @@ export function buildCharacterRig(
 
   const makeArm = (sideSign: number) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(sideSign * 0.48, 0.86, 0);
-    torso.add(shoulder);
+    shoulder.position.set(sideSign * 0.48, 0.36, 0);
+    chest.add(shoulder);
 
     const shoulderPad = new THREE.Mesh(shoulderPadGeo, armorMat);
     shoulderPad.castShadow = castShadows;
@@ -904,14 +1111,21 @@ export function buildCharacterRig(
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.46, 0);
     upperArm.add(elbow);
+    const elbowJoint = new THREE.Mesh(elbowJointGeo, skinMat);
+    elbowJoint.castShadow = castShadows;
+    elbow.add(elbowJoint);
     const foreMesh = new THREE.Mesh(forearmGeo, skinMat);
     foreMesh.castShadow = castShadows;
     elbow.add(foreMesh);
 
+    const wrist = new THREE.Group();
+    wrist.position.set(0, -0.44, 0);
+    elbow.add(wrist);
+
     const handMesh = new THREE.Mesh(handGeo, trimMat);
-    handMesh.position.set(0, -0.44, 0);
+    handMesh.position.set(0, 0, 0);
     handMesh.castShadow = castShadows;
-    elbow.add(handMesh);
+    wrist.add(handMesh);
 
     // Compact red boxing glove attachment layered cleanly over the hand mesh
     const gloveGroup = new THREE.Group();
@@ -931,93 +1145,298 @@ export function buildCharacterRig(
 
     handMesh.add(gloveGroup);
 
-    return { shoulder, upperArm, elbow, handMesh, gloveGroup };
+    return { shoulder, upperArm, elbow, wrist, handMesh, gloveGroup };
   };
 
   const leftArm = makeArm(1);
   const rightArm = makeArm(-1);
 
-  // The Six Seven dance temporarily puts a bright number on each glove.
-  const sixSevenBadgeGeometry = new THREE.PlaneGeometry(0.2, 0.2);
-  const leftSixSevenTexture = createGloveNumberTexture('6');
-  const rightSixSevenTexture = createGloveNumberTexture('7');
-  const makeSixSevenBadge = (texture: THREE.CanvasTexture) => new THREE.Mesh(
-    sixSevenBadgeGeometry,
-    new THREE.MeshBasicMaterial({
+  // Round Viking/Medieval Shield mounted on left wrist (shown during Skeleton Shield Bash emote)
+  const shieldWoodTex = createShieldWoodTexture();
+  const shieldWoodMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: shieldWoodTex,
+    roughness: 0.68,
+    metalness: 0.04,
+  });
+  const ironMat = new THREE.MeshStandardMaterial({
+    color: 0xbac4d0,
+    roughness: 0.28,
+    metalness: 0.88,
+  });
+  const darkIronMat = new THREE.MeshStandardMaterial({
+    color: 0x4b5563,
+    roughness: 0.38,
+    metalness: 0.82,
+  });
+  const bladeSteelMat = new THREE.MeshStandardMaterial({
+    color: 0xdce4ee,
+    roughness: 0.2,
+    metalness: 0.92,
+  });
+  const gripLeatherMat = new THREE.MeshStandardMaterial({
+    color: 0x2b221d,
+    roughness: 0.82,
+    metalness: 0.05,
+  });
+  assets.disposables.push(
+    shieldWoodTex,
+    shieldWoodMat,
+    ironMat,
+    darkIronMat,
+    bladeSteelMat,
+    gripLeatherMat,
+  );
+
+  const shieldGroup = new THREE.Group();
+  shieldGroup.position.set(0.02, -0.05, 0.14);
+  shieldGroup.rotation.set(1.72, 0.65, -0.78);
+  shieldGroup.scale.setScalar(0.9);
+  shieldGroup.visible = false;
+  leftArm.wrist.add(shieldGroup);
+
+  const shieldDiscGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.055, 28);
+  shieldDiscGeo.rotateX(Math.PI / 2);
+  const shieldDisc = new THREE.Mesh(shieldDiscGeo, shieldWoodMat);
+  shieldDisc.castShadow = castShadows;
+  shieldDisc.receiveShadow = true;
+  shieldGroup.add(shieldDisc);
+
+  const shieldRimGeo = new THREE.TorusGeometry(0.62, 0.042, 10, 32);
+  const shieldRim = new THREE.Mesh(shieldRimGeo, ironMat);
+  shieldRim.position.z = 0.01;
+  shieldRim.castShadow = castShadows;
+  shieldGroup.add(shieldRim);
+
+  const strapGeo = new THREE.BoxGeometry(1.2, 0.088, 0.032);
+  for (const angle of [Math.PI / 4, -Math.PI / 4]) {
+    const strap = new THREE.Mesh(strapGeo, ironMat);
+    strap.position.z = 0.03;
+    strap.rotation.z = angle;
+    shieldGroup.add(strap);
+  }
+
+  const rivetGeo = new THREE.SphereGeometry(0.034, 8, 8);
+  for (let q = 0; q < 4; q++) {
+    const baseAngle = q * (Math.PI / 2);
+    for (const offset of [-0.24, 0.24]) {
+      const a = baseAngle + offset;
+      const rivet = new THREE.Mesh(rivetGeo, ironMat);
+      rivet.position.set(Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0.036);
+      shieldGroup.add(rivet);
+    }
+  }
+
+  const bossGeo = new THREE.SphereGeometry(0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52);
+  bossGeo.rotateX(Math.PI / 2);
+  const bossDome = new THREE.Mesh(bossGeo, ironMat);
+  bossDome.position.z = 0.025;
+  bossDome.castShadow = castShadows;
+  shieldGroup.add(bossDome);
+
+  const bossCollarGeo = new THREE.TorusGeometry(0.21, 0.026, 8, 22);
+  const bossCollar = new THREE.Mesh(bossCollarGeo, darkIronMat);
+  bossCollar.position.z = 0.034;
+  shieldGroup.add(bossCollar);
+
+  const handleGeo = new THREE.BoxGeometry(0.06, 0.24, 0.08);
+  const shieldHandle = new THREE.Mesh(handleGeo, gripLeatherMat);
+  shieldHandle.position.z = -0.055;
+  shieldGroup.add(shieldHandle);
+
+  // Medieval Broadsword mounted in right wrist (shown during Skeleton Shield Bash emote)
+  const swordGroup = new THREE.Group();
+  swordGroup.position.set(0, -0.04, 0.04);
+  swordGroup.rotation.set(2.68, 0, 0);
+  swordGroup.visible = false;
+  rightArm.wrist.add(swordGroup);
+
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(-0.072, 0);
+  bladeShape.lineTo(0.072, 0);
+  bladeShape.lineTo(0.056, 0.88);
+  bladeShape.lineTo(0, 1.12);
+  bladeShape.lineTo(-0.056, 0.88);
+  bladeShape.closePath();
+
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+    depth: 0.026,
+    bevelEnabled: true,
+    bevelThickness: 0.01,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+  });
+  bladeGeo.translate(0, 0.16, -0.013);
+  const bladeMesh = new THREE.Mesh(bladeGeo, bladeSteelMat);
+  bladeMesh.castShadow = castShadows;
+  swordGroup.add(bladeMesh);
+
+  const fullerGeo = new THREE.BoxGeometry(0.024, 0.82, 0.048);
+  const fullerMesh = new THREE.Mesh(fullerGeo, darkIronMat);
+  fullerMesh.position.set(0, 0.59, 0);
+  swordGroup.add(fullerMesh);
+
+  const guardGeo = new THREE.BoxGeometry(0.36, 0.055, 0.078);
+  const guardMesh = new THREE.Mesh(guardGeo, darkIronMat);
+  guardMesh.position.set(0, 0.145, 0);
+  guardMesh.castShadow = castShadows;
+  swordGroup.add(guardMesh);
+
+  const guardTipGeo = new THREE.ConeGeometry(0.036, 0.08, 6);
+  for (const sx of [-1, 1]) {
+    const tip = new THREE.Mesh(guardTipGeo, ironMat);
+    tip.position.set(sx * 0.19, 0.16, 0);
+    tip.rotation.z = sx * -0.45;
+    swordGroup.add(tip);
+  }
+
+  const swordGripGeo = new THREE.CylinderGeometry(0.038, 0.044, 0.24, 10);
+  const swordGrip = new THREE.Mesh(swordGripGeo, gripLeatherMat);
+  swordGrip.position.set(0, 0.01, 0);
+  swordGroup.add(swordGrip);
+
+  const pommelGeo = new THREE.OctahedronGeometry(0.068, 0);
+  const pommel = new THREE.Mesh(pommelGeo, darkIronMat);
+  pommel.position.set(0, -0.14, 0);
+  swordGroup.add(pommel);
+
+  assets.disposables.push(
+    shieldDiscGeo,
+    shieldRimGeo,
+    strapGeo,
+    rivetGeo,
+    bossGeo,
+    bossCollarGeo,
+    handleGeo,
+    bladeGeo,
+    fullerGeo,
+    guardGeo,
+    guardTipGeo,
+    swordGripGeo,
+    pommelGeo,
+  );
+
+  // The Six Seven dance floats bold bright yellow 6 and 7 numbers right in front of/above the hands.
+  const sixSevenBadgeGeometry = new THREE.PlaneGeometry(0.64, 0.64);
+  // Viewer-left (character's right hand, -X) shows '6'; viewer-right (character's left hand, +X) shows '7'.
+  const rightSixSevenTexture = createGloveNumberTexture('6');
+  const leftSixSevenTexture = createGloveNumberTexture('7');
+  const makeSixSevenBadge = (texture: THREE.CanvasTexture, tiltZ: number) => {
+    const badgeGroup = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: THREE.FrontSide,
       toneMapped: false,
-    }),
-  );
-  const leftSixSevenBadge = makeSixSevenBadge(leftSixSevenTexture);
-  const rightSixSevenBadge = makeSixSevenBadge(rightSixSevenTexture);
-  leftSixSevenBadge.position.set(0, 0.015, 0.207);
-  rightSixSevenBadge.position.set(0, 0.015, 0.207);
-  leftSixSevenBadge.renderOrder = 5;
-  rightSixSevenBadge.renderOrder = 5;
-  leftSixSevenBadge.visible = false;
-  rightSixSevenBadge.visible = false;
-  leftArm.gloveGroup.add(leftSixSevenBadge);
-  rightArm.gloveGroup.add(rightSixSevenBadge);
+    });
+    const frontFace = new THREE.Mesh(sixSevenBadgeGeometry, mat);
+    frontFace.position.z = 0.005;
+    frontFace.renderOrder = 6;
+    const backFace = new THREE.Mesh(sixSevenBadgeGeometry, mat);
+    backFace.position.z = -0.005;
+    backFace.rotation.y = Math.PI;
+    backFace.renderOrder = 6;
+    badgeGroup.add(frontFace, backFace);
+    badgeGroup.rotation.z = tiltZ;
+    badgeGroup.visible = false;
+    return { badgeGroup, mat };
+  };
+  const leftBadgeBuilt = makeSixSevenBadge(leftSixSevenTexture, -0.07);
+  const rightBadgeBuilt = makeSixSevenBadge(rightSixSevenTexture, 0.08);
+  const leftSixSevenBadge = leftBadgeBuilt.badgeGroup;
+  const rightSixSevenBadge = rightBadgeBuilt.badgeGroup;
+  bodyPivot.add(leftSixSevenBadge);
+  bodyPivot.add(rightSixSevenBadge);
   assets.disposables.push(
     sixSevenBadgeGeometry,
     leftSixSevenTexture,
     rightSixSevenTexture,
-    leftSixSevenBadge.material as THREE.Material,
-    rightSixSevenBadge.material as THREE.Material,
+    leftBadgeBuilt.mat,
+    rightBadgeBuilt.mat,
   );
 
-  // Articulated Legs + Rounded Shoes
-  const legGeo = new THREE.CapsuleGeometry(0.14, 0.52, 6, 12);
-  legGeo.translate(0, -0.34, 0);
+  // Articulated Legs (Hip -> Thigh -> Knee -> Shin -> Ankle -> Rounded Shoe)
+  const thighGeo = new THREE.CapsuleGeometry(0.142, 0.22, 6, 12);
+  thighGeo.translate(0, -0.2, 0);
+  const kneeJointGeo = new THREE.SphereGeometry(0.138, 10, 10);
+  const shinGeo = new THREE.CapsuleGeometry(0.132, 0.22, 6, 12);
+  shinGeo.translate(0, -0.2, 0);
   const footGeo = new THREE.CapsuleGeometry(0.14, 0.18, 6, 12);
   footGeo.rotateX(Math.PI / 2);
-  assets.disposables.push(legGeo, footGeo);
+  assets.disposables.push(thighGeo, kneeJointGeo, shinGeo, footGeo);
 
   const makeLeg = (sideSign: number) => {
     const hip = new THREE.Group();
     hip.position.set(sideSign * 0.22, -0.1, 0);
     pelvis.add(hip);
 
-    const legMesh = new THREE.Mesh(legGeo, skinMat);
-    legMesh.castShadow = castShadows;
-    hip.add(legMesh);
+    const thighMesh = new THREE.Mesh(thighGeo, skinMat);
+    thighMesh.castShadow = castShadows;
+    hip.add(thighMesh);
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.41, 0);
+    hip.add(knee);
+
+    const kneeJoint = new THREE.Mesh(kneeJointGeo, skinMat);
+    kneeJoint.castShadow = castShadows;
+    knee.add(kneeJoint);
+
+    const shinMesh = new THREE.Mesh(shinGeo, skinMat);
+    shinMesh.castShadow = castShadows;
+    knee.add(shinMesh);
+
+    const ankle = new THREE.Group();
+    ankle.position.set(0, -0.41, 0);
+    knee.add(ankle);
 
     const footMesh = new THREE.Mesh(footGeo, shoeMat);
-    footMesh.position.set(0, -0.82, 0.08);
+    footMesh.position.set(0, 0, 0.08);
     footMesh.castShadow = castShadows;
-    hip.add(footMesh);
+    ankle.add(footMesh);
 
-    return hip;
+    return { hip, knee, ankle };
   };
 
-  const leftHip = makeLeg(-1);
-  const rightHip = makeLeg(1);
+  const leftLeg = makeLeg(-1);
+  const rightLeg = makeLeg(1);
 
   return {
     root,
     bodyPivot,
     pelvis,
     torso,
+    chest,
     head,
+    regularHeadGroup,
+    skullGroup,
+    skullJaw,
+    ribcageGroup,
     leftShoulder: leftArm.shoulder,
     leftUpperArm: leftArm.upperArm,
     leftElbow: leftArm.elbow,
+    leftWrist: leftArm.wrist,
     leftHandMesh: leftArm.handMesh,
     leftGlove: leftArm.gloveGroup,
+    shieldGroup,
     rightShoulder: rightArm.shoulder,
     rightUpperArm: rightArm.upperArm,
     rightElbow: rightArm.elbow,
+    rightWrist: rightArm.wrist,
     rightHandMesh: rightArm.handMesh,
     rightGlove: rightArm.gloveGroup,
+    swordGroup,
     leftSixSevenBadge,
     rightSixSevenBadge,
     gloveBodyMat: boxingGloveRedMat,
     gloveCuffMat,
-    leftHip,
-    rightHip,
+    leftHip: leftLeg.hip,
+    leftKnee: leftLeg.knee,
+    leftAnkle: leftLeg.ankle,
+    rightHip: rightLeg.hip,
+    rightKnee: rightLeg.knee,
+    rightAnkle: rightLeg.ankle,
     shadowDisc,
   };
 }
@@ -1032,7 +1451,8 @@ export function updateCharacterRigAnimation(
     grounded: boolean;
     walkCycle: number;
     emoteTimer?: number;
-    emoteVariant?: 1 | 2 | 3 | 4 | 5 | 6;
+    emoteVariant?: EmoteVariant;
+    emoteSyncTime?: number | null;
     speedRatio: number;
     leanPitch: number;
     leanRoll: number;
@@ -1084,28 +1504,56 @@ export function updateCharacterRigAnimation(
   const isGrabbed = Boolean(state.grabbedByColor);
   const isAttemptingGrapple = (state.grappleAttemptTimer ?? 0) > 0;
   const stunned = state.stunTimer > 0 || (state.stumbleTimer ?? 0) > 0;
+  const emoteVariant = state.emoteVariant ?? 1;
+  const emoteDuration = getEmoteDurationSeconds(emoteVariant);
   const emoteRemaining = Math.max(0, state.emoteTimer ?? 0);
   const dancing = emoteRemaining > 0 && kd < 0.12 && !isGrabbingOpponent && !isGrabbed && !stunned;
-  const dragonDance = dancing && state.emoteVariant === 2;
-  const sixSevenDance = dancing && state.emoteVariant === 6;
-  const danceTime = EMOTE_DURATION_SECONDS - emoteRemaining;
-  const danceBeat = danceTime * 8.2;
-  const dragonBeat = danceBeat * 0.48;
+  const sixSevenDance = dancing && emoteVariant === 6;
+  const skeletonShieldDance = dancing && emoteVariant === 7;
+  const rawDanceTime =
+    state.emoteSyncTime !== undefined && state.emoteSyncTime !== null
+      ? state.emoteSyncTime
+      : emoteDuration - emoteRemaining;
+  const danceTime = Math.max(0, Math.min(emoteDuration, rawDanceTime));
+  const emotePose = dancing
+    ? computeCharacterEmotePose(emoteVariant, danceTime)
+    : null;
   rig.leftSixSevenBadge.visible = sixSevenDance;
   rig.rightSixSevenBadge.visible = sixSevenDance;
-  if (sixSevenDance) {
-    const badgePulse = 1 + Math.max(0, Math.sin(danceTime * 13)) * 0.12;
-    rig.leftSixSevenBadge.scale.setScalar(badgePulse);
-    rig.rightSixSevenBadge.scale.setScalar(badgePulse);
+  if (sixSevenDance && emotePose) {
+    rig.leftSixSevenBadge.scale.setScalar(emotePose.badgePulse);
+    rig.rightSixSevenBadge.scale.setScalar(emotePose.badgePulse);
   }
+  rig.regularHeadGroup.visible = true;
+  rig.skullGroup.visible = false;
+  rig.ribcageGroup.visible = skeletonShieldDance;
+  rig.shieldGroup.visible = skeletonShieldDance;
+  rig.swordGroup.visible = skeletonShieldDance;
+  if (skeletonShieldDance) {
+    rig.leftGlove.visible = false;
+    rig.rightGlove.visible = false;
+    const impact = emotePose ? emotePose.shieldImpact : 0;
+    rig.shieldGroup.position.set(0.02, -0.05 - impact * 0.025, 0.14 - impact * 0.045);
+    rig.shieldGroup.scale.setScalar(0.9 * (1 + impact * 0.045));
+  } else {
+    rig.skullJaw.rotation.x = 0;
+    rig.shieldGroup.position.set(0.02, -0.05, 0.14);
+    rig.shieldGroup.scale.setScalar(0.9);
+  }
+
+  // Keep emote-only sub-joints completely neutral whenever not dancing
+  rig.pelvis.position.x = 0;
+  rig.chest.rotation.set(0, 0, 0);
+  rig.leftWrist.rotation.set(0, 0, 0);
+  rig.rightWrist.rotation.set(0, 0, 0);
+  rig.leftKnee.rotation.set(0, 0, 0);
+  rig.rightKnee.rotation.set(0, 0, 0);
+  rig.leftAnkle.rotation.set(0, 0, 0);
+  rig.rightAnkle.rotation.set(0, 0, 0);
 
   rig.root.position.set(state.x, 0, state.z);
   rig.bodyPivot.position.y = state.y + kd * 0.42;
-  rig.bodyPivot.rotation.y = state.yaw + (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat) * 0.24
-      : Math.sin(danceBeat * 0.62) * 0.18
-    : 0);
+  rig.bodyPivot.rotation.y = state.yaw;
   // Backward ragdoll topple onto the chessboard when knocked down
   rig.bodyPivot.rotation.x = -kd * (Math.PI * 0.46);
   rig.bodyPivot.rotation.z = kd * Math.sin(time * 9.0) * 0.14;
@@ -1115,7 +1563,8 @@ export function updateCharacterRigAnimation(
   rig.bodyPivot.scale.set(invSq, state.squashY, invSq);
 
   // Contact shadow shrinks softly as character jumps higher (and widens slightly when knocked down)
-  const heightFactor = Math.max(0.45, 1 - state.y * 0.14) * (1 + kd * 0.45);
+  const heightFactor =
+    Math.max(0.45, 1 - (state.y + (emotePose ? emotePose.hopY : 0)) * 0.14) * (1 + kd * 0.45);
   rig.shadowDisc.scale.setScalar(0.95 * heightFactor);
 
   const strideAmp = Math.min(1, state.speedRatio);
@@ -1156,97 +1605,44 @@ export function updateCharacterRigAnimation(
     ? (groundGrapple ? -0.42 : -0.14) - strideAmp * (groundGrapple ? 0.06 : 0.12)
     : 0;
 
-  rig.pelvis.position.y =
-    1.05 + walkBob + (dancing
-      ? dragonDance
-        ? 0.04 + Math.abs(Math.sin(dragonBeat)) * 0.12
-        : Math.abs(Math.sin(danceBeat)) * 0.14
-      : 0) - (isGrabbed ? 0.04 : 0);
-  rig.pelvis.rotation.x = state.leanPitch * 0.4 + dragLean * 0.4 + (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + 0.65) * 0.14
-      : Math.sin(danceBeat) * 0.08
-    : 0);
-  rig.pelvis.rotation.y = dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat) * 0.3
-      : Math.sin(danceBeat * 0.62) * 0.22
-    : 0;
-  rig.pelvis.rotation.z = state.leanRoll * 0.5 + stunWobble * 0.4 + (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + Math.PI / 2) * 0.12
-      : Math.sin(danceBeat * 0.62) * 0.22
-    : 0);
+  rig.pelvis.position.y = 1.05 + walkBob - (isGrabbed ? 0.04 : 0);
+  rig.pelvis.rotation.x = state.leanPitch * 0.4 + dragLean * 0.4;
+  rig.pelvis.rotation.y = 0;
+  rig.pelvis.rotation.z = state.leanRoll * 0.5 + stunWobble * 0.4;
 
   rig.torso.rotation.x =
     state.leanPitch +
     dragLean +
     idleBreath * 0.4 +
-    (dancing
-      ? dragonDance
-        ? Math.sin(dragonBeat + 1.1) * 0.18
-        : Math.sin(danceBeat) * 0.12
-      : 0) +
     (leftPunch.thrust + rightPunch.thrust) * 0.16 +
     (isAttemptingGrapple ? 0.22 : 0);
   rig.torso.rotation.y =
     punchTorsoTwist +
     (state.stumbleTwist ?? 0) +
-    (isGrabbed ? Math.sin(time * 13.0) * 0.24 * struggleIntensity : 0) +
-    (dragonDance ? Math.sin(dragonBeat) * 0.2 : 0);
+    (isGrabbed ? Math.sin(time * 13.0) * 0.24 * struggleIntensity : 0);
   rig.torso.rotation.z =
-    state.leanRoll + Math.sin(state.walkCycle) * 0.06 * strideAmp + stunWobble +
-    (dancing
-      ? dragonDance
-        ? Math.sin(dragonBeat) * 0.22
-        : Math.sin(danceBeat * 0.62) * 0.24
-      : 0);
+    state.leanRoll + Math.sin(state.walkCycle) * 0.06 * strideAmp + stunWobble;
 
   rig.head.rotation.x =
     -state.leanPitch * 0.35 +
     Math.sin(time * 1.8) * 0.04 +
     (stunned ? -0.35 + Math.sin(time * 14) * 0.15 : isGrabbed ? -0.22 + Math.sin(time * 15) * 0.12 : 0);
-  rig.head.rotation.y = -punchTorsoTwist * 0.6 + (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat * 0.6) * 0.2
-      : Math.sin(danceBeat * 0.62) * 0.18
-    : 0);
-  rig.head.rotation.z = dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + 1) * 0.12
-      : Math.sin(danceBeat * 0.62 + 1) * 0.1
-    : 0;
+  rig.head.rotation.y = -punchTorsoTwist * 0.6;
+  rig.head.rotation.z = 0;
 
   // Legs: walk stride, airborne tuck, struggling brace, or stunned flail
-  const legSwing = dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat) * 0.74
-      : Math.sin(danceBeat) * 0.82
-    : Math.sin(state.walkCycle) * 0.68 * strideAmp;
-  const danceStep = dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + Math.PI / 2) * 0.28
-      : Math.sin(danceBeat + Math.PI / 2) * 0.2
-    : 0;
+  const legSwing = Math.sin(state.walkCycle) * 0.68 * strideAmp;
   const airLeg = !state.grounded ? -0.35 : 0;
   const flailLeg = stunned
     ? Math.sin(time * 15) * 0.45
     : isGrabbed
       ? Math.sin(time * 17) * 0.38
       : 0;
-  rig.leftHip.rotation.x = legSwing + danceStep + airLeg + flailLeg + (isGrabbingOpponent ? -0.16 : 0);
-  rig.leftHip.rotation.z = 0.06 + kd * 0.24 + (isGrabbed ? 0.14 : 0) + (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + Math.PI / 2) * 0.1
-      : 0.14
-    : 0);
+  rig.leftHip.rotation.x = legSwing + airLeg + flailLeg + (isGrabbingOpponent ? -0.16 : 0);
+  rig.leftHip.rotation.z = 0.06 + kd * 0.24 + (isGrabbed ? 0.14 : 0);
 
-  rig.rightHip.rotation.x = -legSwing - danceStep - airLeg * 0.5 - flailLeg + (isGrabbingOpponent ? 0.14 : 0);
-  rig.rightHip.rotation.z = -0.06 - kd * 0.24 - (isGrabbed ? 0.14 : 0) - (dancing
-    ? dragonDance
-      ? Math.sin(dragonBeat + Math.PI / 2) * 0.1
-      : 0.14
-    : 0);
+  rig.rightHip.rotation.x = -legSwing - airLeg * 0.5 - flailLeg + (isGrabbingOpponent ? 0.14 : 0);
+  rig.rightHip.rotation.z = -0.06 - kd * 0.24 - (isGrabbed ? 0.14 : 0);
 
   // Arms: independent reaching, carrying, punching, grappling, struggling, or stunned flailing
   const armWalk = Math.sin(state.walkCycle) * 0.55 * strideAmp;
@@ -1312,26 +1708,6 @@ export function updateCharacterRigAnimation(
       return;
     }
 
-    if (dancing && punch.windup <= 0 && punch.thrust <= 0) {
-      if (dragonDance) {
-        const flapBeat = dragonBeat + (sideSign < 0 ? Math.PI : 0);
-        const flap = Math.sin(flapBeat);
-        shoulder.rotation.x = -0.92 + flap * 0.68;
-        shoulder.rotation.z = sideSign * (0.5 + Math.cos(flapBeat) * 0.28);
-        upper.rotation.y = sideSign * (0.14 + Math.sin(flapBeat + 0.55) * 0.24);
-        elbow.rotation.x = -0.5 + Math.cos(flapBeat) * 0.34;
-        handMesh.scale.setScalar(1.08 + Math.abs(flap) * 0.1);
-        return;
-      }
-      const groove = danceBeat + sideSign * 1.3;
-      shoulder.rotation.x = -1.15 + Math.sin(groove) * 0.26;
-      shoulder.rotation.z = sideSign * (0.38 + Math.cos(groove) * 0.2);
-      upper.rotation.y = sideSign * 0.28;
-      elbow.rotation.x = -0.74 + Math.sin(groove * 1.4) * 0.16;
-      handMesh.scale.setScalar(1.06 + Math.abs(Math.sin(groove)) * 0.08);
-      return;
-    }
-
     if (punch.windup > 0 || punch.thrust > 0) {
       // Windup pulls fist back by torso; active thrust snaps straight forward toward opponent
       const pitch = punch.windup > 0
@@ -1384,150 +1760,67 @@ export function updateCharacterRigAnimation(
     armWalk,
   );
 
-  // Keep each selected emote on its own pose pattern so the wheel choices feel
-  // like different dance styles instead of speed changes to the same routine.
-  if (dancing && leftPunch.windup <= 0 && leftPunch.thrust <= 0 && rightPunch.windup <= 0 && rightPunch.thrust <= 0) {
-    const style = state.emoteVariant ?? 1;
-    const phase = danceTime;
-    const beat = phase * 5.4;
-    const pulse = Math.sin(beat * Math.PI);
-    const sway = Math.sin(beat * 0.5);
+  // Apply articulated multi-joint emote pose strictly when dancing (all non-emote states untouched).
+  if (emotePose && leftPunch.windup <= 0 && leftPunch.thrust <= 0 && rightPunch.windup <= 0 && rightPunch.thrust <= 0) {
+    rig.bodyPivot.rotation.y = state.yaw + emotePose.bodyYawOffset;
+    rig.pelvis.position.x = emotePose.pelvisX;
+    rig.pelvis.position.y = emotePose.pelvisY;
+    rig.pelvis.rotation.set(emotePose.pelvisRotX, emotePose.pelvisRotY, emotePose.pelvisRotZ);
+    rig.torso.rotation.set(emotePose.torsoRotX, emotePose.torsoRotY, emotePose.torsoRotZ);
+    rig.chest.rotation.set(emotePose.chestRotX, emotePose.chestRotY, emotePose.chestRotZ);
+    rig.head.rotation.set(emotePose.headRotX, emotePose.headRotY, emotePose.headRotZ);
 
-    if (style === 2) {
-      // Robot: deliberate angular poses with short, segmented arm hits.
-      const step = Math.floor(beat * 0.45) % 4;
-      const leadingSide = step % 2 === 0 ? 1 : -1;
-      const snap = Math.sin((beat * 0.45 - Math.floor(beat * 0.45)) * Math.PI);
-      rig.bodyPivot.rotation.y = state.yaw + leadingSide * 0.18;
-      rig.pelvis.position.y = 1.05 + (step === 1 || step === 3 ? 0.08 : 0);
-      rig.pelvis.rotation.y = leadingSide * 0.2;
-      rig.pelvis.rotation.z = -leadingSide * 0.08;
-      rig.torso.rotation.x = -0.06 + snap * 0.12;
-      rig.torso.rotation.y = leadingSide * (0.18 + snap * 0.08);
-      rig.torso.rotation.z = -leadingSide * 0.16;
-      rig.head.rotation.y = -leadingSide * 0.16;
-      rig.head.rotation.z = leadingSide * 0.06;
-      rig.leftHip.rotation.x = step % 2 === 0 ? -0.32 : 0.18;
-      rig.rightHip.rotation.x = step % 2 === 0 ? 0.18 : -0.32;
-      rig.leftHip.rotation.z = -0.12;
-      rig.rightHip.rotation.z = 0.12;
-      const setRobotArm = (side: -1 | 1, shoulder: THREE.Group, upper: THREE.Group, elbow: THREE.Group, hand: THREE.Mesh) => {
-        const lead = side === leadingSide;
-        shoulder.rotation.x = lead ? -1.8 + snap * 0.12 : -0.72 - snap * 0.08;
-        shoulder.rotation.z = side * (lead ? 0.48 : 0.22);
-        upper.rotation.y = side * (lead ? 0.38 : -0.18);
-        elbow.rotation.x = lead ? -1.18 + snap * 0.18 : -0.48;
-        hand.scale.setScalar(1.02);
-      };
-      setRobotArm(1, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
-      setRobotArm(-1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
-    } else if (style === 3) {
-      // Salsa-inspired step: alternating foot taps, hip turns and open arms.
-      rig.bodyPivot.rotation.y = state.yaw + sway * 0.22;
-      rig.pelvis.position.y = 1.05 + Math.abs(pulse) * 0.11;
-      rig.pelvis.rotation.y = sway * 0.42;
-      rig.pelvis.rotation.z = -sway * 0.15;
-      rig.torso.rotation.x = -0.08 + Math.sin(beat) * 0.08;
-      rig.torso.rotation.y = -sway * 0.34;
-      rig.torso.rotation.z = sway * 0.2;
-      rig.head.rotation.y = sway * 0.22;
-      rig.head.rotation.z = -sway * 0.08;
-      rig.leftHip.rotation.x = Math.sin(beat) * 0.64;
-      rig.rightHip.rotation.x = -Math.sin(beat) * 0.64;
-      rig.leftHip.rotation.z = -0.12 + Math.max(0, pulse) * 0.16;
-      rig.rightHip.rotation.z = 0.12 - Math.max(0, -pulse) * 0.16;
-      rig.leftShoulder.rotation.x = -1.52 + Math.sin(beat + 0.8) * 0.24;
-      rig.leftShoulder.rotation.z = 0.52 + Math.sin(beat * 0.5) * 0.12;
-      rig.leftUpperArm.rotation.y = 0.28;
-      rig.leftElbow.rotation.x = -0.92 + Math.sin(beat + 1) * 0.16;
-      rig.rightShoulder.rotation.x = -1.18 + Math.sin(beat + Math.PI + 0.8) * 0.24;
-      rig.rightShoulder.rotation.z = -0.52 - Math.sin(beat * 0.5) * 0.12;
-      rig.rightUpperArm.rotation.y = -0.28;
-      rig.rightElbow.rotation.x = -0.9 + Math.sin(beat + Math.PI) * 0.16;
-    } else if (style === 4) {
-      // Moonwalk-inspired glide: backward lean, sliding alternating legs and loose arms.
-      const glide = Math.sin(beat * 0.58);
-      rig.bodyPivot.rotation.y = state.yaw + glide * 0.08;
-      rig.torso.rotation.x = -0.28 + Math.sin(beat) * 0.035;
-      rig.torso.rotation.y = -glide * 0.1;
-      rig.torso.rotation.z = glide * 0.08;
-      rig.pelvis.position.y = 1.03 + Math.abs(Math.sin(beat)) * 0.025;
-      rig.pelvis.rotation.y = -glide * 0.12;
-      rig.pelvis.rotation.z = glide * 0.08;
-      rig.head.rotation.x = 0.08;
-      rig.head.rotation.y = -glide * 0.12;
-      rig.leftHip.rotation.x = -0.12 + Math.sin(beat) * 0.18;
-      rig.rightHip.rotation.x = 0.12 - Math.sin(beat) * 0.18;
-      rig.leftHip.rotation.z = -0.2 + Math.max(0, glide) * 0.12;
-      rig.rightHip.rotation.z = 0.2 + Math.min(0, glide) * 0.12;
-      rig.leftShoulder.rotation.x = -0.5 + Math.sin(beat + Math.PI) * 0.1;
-      rig.leftShoulder.rotation.z = 0.28;
-      rig.leftUpperArm.rotation.y = 0.12;
-      rig.leftElbow.rotation.x = -0.32;
-      rig.rightShoulder.rotation.x = -1.05 + Math.sin(beat) * 0.12;
-      rig.rightShoulder.rotation.z = -0.34;
-      rig.rightUpperArm.rotation.y = -0.12;
-      rig.rightElbow.rotation.x = -0.72;
-    } else if (style === 5) {
-      // Victory bounce: alternating raised-arm pumps and a celebratory hop.
-      const pump = Math.sin(beat);
-      const raisedSide = pump >= 0 ? 1 : -1;
-      rig.bodyPivot.rotation.y = state.yaw + Math.sin(beat * 0.5) * 0.12;
-      rig.pelvis.position.y = 1.05 + Math.max(0, pulse) * 0.2;
-      rig.pelvis.rotation.y = Math.sin(beat) * 0.2;
-      rig.pelvis.rotation.z = -Math.sin(beat) * 0.08;
-      rig.torso.rotation.x = -0.12 + Math.max(0, pulse) * 0.12;
-      rig.torso.rotation.y = -Math.sin(beat) * 0.14;
-      rig.torso.rotation.z = Math.sin(beat) * 0.12;
-      rig.head.rotation.x = -Math.max(0, pulse) * 0.12;
-      rig.head.rotation.y = -Math.sin(beat) * 0.14;
-      rig.leftHip.rotation.x = Math.sin(beat) * 0.48;
-      rig.rightHip.rotation.x = -Math.sin(beat) * 0.48;
-      rig.leftHip.rotation.z = 0.08;
-      rig.rightHip.rotation.z = -0.08;
-      const setVictoryArm = (side: -1 | 1, shoulder: THREE.Group, upper: THREE.Group, elbow: THREE.Group, hand: THREE.Mesh) => {
-        const raised = side === raisedSide;
-        shoulder.rotation.x = raised ? -2.05 + Math.max(0, pulse) * 0.12 : -0.82;
-        shoulder.rotation.z = side * (raised ? 0.48 : 0.22);
-        upper.rotation.y = side * 0.24;
-        elbow.rotation.x = raised ? -0.72 : -0.98 + Math.max(0, pulse) * 0.1;
-        hand.scale.setScalar(raised ? 1.12 : 1.02);
-      };
-      setVictoryArm(1, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
-      setVictoryArm(-1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
-    } else if (style === 6) {
-      // Six Seven: bounce in place while alternating the raised, numbered gloves.
-      const groove = Math.sin(beat * 0.52);
-      const alternatingBeat = Math.floor(beat * 0.34) % 2;
-      rig.bodyPivot.rotation.y = state.yaw + groove * 0.16;
-      rig.pelvis.position.y = 1.05 + Math.max(0, pulse) * 0.15;
-      rig.pelvis.rotation.y = groove * 0.2;
-      rig.pelvis.rotation.z = -groove * 0.1;
-      rig.torso.rotation.x = -0.1 + Math.abs(pulse) * 0.08;
-      rig.torso.rotation.y = groove * 0.16;
-      rig.torso.rotation.z = groove * 0.12;
-      rig.head.rotation.z = -groove * 0.08;
-      rig.leftHip.rotation.x = alternatingBeat === 0 ? -0.42 : 0.22;
-      rig.rightHip.rotation.x = alternatingBeat === 0 ? 0.22 : -0.42;
-      rig.leftHip.rotation.z = -0.08;
-      rig.rightHip.rotation.z = 0.08;
-      const setSixSevenArm = (
-        side: -1 | 1,
-        raised: boolean,
-        shoulder: THREE.Group,
-        upper: THREE.Group,
-        elbow: THREE.Group,
-        hand: THREE.Mesh,
-      ) => {
-        const armBeat = Math.sin(beat * 0.85 + (side < 0 ? Math.PI : 0));
-        shoulder.rotation.x = (raised ? -2.12 : -1.22) + armBeat * 0.1;
-        shoulder.rotation.z = side * (raised ? 0.3 : 0.2);
-        upper.rotation.y = side * 0.18;
-        elbow.rotation.x = raised ? -0.48 + armBeat * 0.08 : -0.72;
-        hand.scale.setScalar(1.08 + Math.max(0, armBeat) * 0.08);
-      };
-      setSixSevenArm(1, alternatingBeat === 0, rig.leftShoulder, rig.leftUpperArm, rig.leftElbow, rig.leftHandMesh);
-      setSixSevenArm(-1, alternatingBeat === 1, rig.rightShoulder, rig.rightUpperArm, rig.rightElbow, rig.rightHandMesh);
+    rig.leftHip.rotation.x = emotePose.leftHip.hipX;
+    rig.leftHip.rotation.z = emotePose.leftHip.hipZ;
+    rig.leftKnee.rotation.x = emotePose.leftHip.kneeX;
+    rig.leftAnkle.rotation.x = emotePose.leftHip.ankleX;
+    rig.leftAnkle.rotation.z = emotePose.leftHip.ankleZ;
+
+    rig.rightHip.rotation.x = emotePose.rightHip.hipX;
+    rig.rightHip.rotation.z = emotePose.rightHip.hipZ;
+    rig.rightKnee.rotation.x = emotePose.rightHip.kneeX;
+    rig.rightAnkle.rotation.x = emotePose.rightHip.ankleX;
+    rig.rightAnkle.rotation.z = emotePose.rightHip.ankleZ;
+
+    rig.leftShoulder.rotation.x = emotePose.leftArm.shoulderX;
+    rig.leftShoulder.rotation.z = emotePose.leftArm.shoulderZ;
+    rig.leftUpperArm.rotation.y = emotePose.leftArm.upperArmY;
+    rig.leftElbow.rotation.x = emotePose.leftArm.elbowX;
+    rig.leftWrist.rotation.set(
+      emotePose.leftArm.wristX,
+      emotePose.leftArm.wristY,
+      emotePose.leftArm.wristZ,
+    );
+    rig.leftHandMesh.scale.setScalar(emotePose.leftArm.handScale);
+
+    rig.rightShoulder.rotation.x = emotePose.rightArm.shoulderX;
+    rig.rightShoulder.rotation.z = emotePose.rightArm.shoulderZ;
+    rig.rightUpperArm.rotation.y = emotePose.rightArm.upperArmY;
+    rig.rightElbow.rotation.x = emotePose.rightArm.elbowX;
+    rig.rightWrist.rotation.set(
+      emotePose.rightArm.wristX,
+      emotePose.rightArm.wristY,
+      emotePose.rightArm.wristZ,
+    );
+    rig.rightHandMesh.scale.setScalar(emotePose.rightArm.handScale);
+
+    if (sixSevenDance) {
+      rig.bodyPivot.updateMatrixWorld(true);
+      rig.leftHandMesh.getWorldPosition(_sixSevenLeftPos);
+      rig.bodyPivot.worldToLocal(_sixSevenLeftPos);
+      rig.rightHandMesh.getWorldPosition(_sixSevenRightPos);
+      rig.bodyPivot.worldToLocal(_sixSevenRightPos);
+
+      rig.leftSixSevenBadge.position.set(
+        _sixSevenLeftPos.x + 0.12,
+        _sixSevenLeftPos.y + 0.4,
+        _sixSevenLeftPos.z + 0.4,
+      );
+      rig.rightSixSevenBadge.position.set(
+        _sixSevenRightPos.x - 0.12,
+        _sixSevenRightPos.y + 0.4,
+        _sixSevenRightPos.z + 0.4,
+      );
     }
   }
 }

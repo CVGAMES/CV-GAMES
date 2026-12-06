@@ -1288,6 +1288,8 @@ export default function App() {
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">CTRL</strong> – Travar mira</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
+                  <span><strong className="text-white">R</strong> – Emotes</span>
+                  <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">TAB</strong> – Histórico</span>
                 </div>}
               </div>

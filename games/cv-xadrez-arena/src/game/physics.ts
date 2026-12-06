@@ -67,6 +67,7 @@ import {
 } from './constants';
 import type { ChessMatchEngine, MoveOutcome } from './chessRules';
 import { normalizeAngle } from './cameraMath';
+import type { EmoteVariant } from './emoteMotion';
 
 export interface HandState {
   reaching: boolean;
@@ -97,7 +98,7 @@ export interface CharacterPhysicsState {
   jumpBufferTimer: number;
   walkCycle: number;
   emoteTimer: number;
-  emoteVariant: 1 | 2 | 3 | 4 | 5 | 6;
+  emoteVariant: EmoteVariant;
   speedRatio: number;
   leanPitch: number;
   leanRoll: number;

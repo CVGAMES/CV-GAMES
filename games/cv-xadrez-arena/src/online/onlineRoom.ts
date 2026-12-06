@@ -4,6 +4,7 @@ import {
   PUNCH_CHARGE_RECHARGE_COOLDOWN,
 } from '../game/constants';
 import type { PieceType, PlayerColor } from '../game/constants';
+import type { EmoteVariant } from '../game/emoteMotion';
 import type { CharacterPhysicsState, PiecePhysicsState } from '../game/physics';
 
 export type OnlineRoomRole = 'host' | 'guest';
@@ -277,11 +278,14 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
     grounded: character.grounded,
     isKnockedDown: character.isKnockedDown,
     // Keep older clients compatible while syncing which dance is playing.
-    emoteVariant: character.emoteVariant === 6 ? 6
-      : character.emoteVariant === 5 ? 5
-        : character.emoteVariant === 4 ? 4
-          : character.emoteVariant === 3 ? 3
-            : character.emoteVariant === 2 ? 2 : 1,
+    emoteVariant: (
+      typeof character.emoteVariant === 'number' &&
+      Number.isInteger(character.emoteVariant) &&
+      character.emoteVariant >= 1 &&
+      character.emoteVariant <= 12
+        ? character.emoteVariant
+        : 1
+    ) as EmoteVariant,
     comboLastHand,
     comboTargetColor: character.comboTargetColor,
     grappleTargetColor: character.grappleTargetColor,

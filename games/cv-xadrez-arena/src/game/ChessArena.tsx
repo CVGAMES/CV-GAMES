@@ -21,6 +21,7 @@ import {
   type PlayerColor,
 } from './constants';
 import { CV_OFFICIAL_LOGO_URL } from '../components/CvBrandMark';
+import { getEmoteDurationSeconds, type EmoteVariant } from './emoteMotion';
 import { ChessMatchEngine, type ChessStatus, type MoveHistoryEntry } from './chessRules';
 import { AiOpponentController, type AiExecutionPhase } from './aiController';
 import {
@@ -144,20 +145,23 @@ interface ChessArenaProps {
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
 
-type EmoteVariant = 1 | 2 | 3 | 4 | 5 | 6;
-
 const EMOTE_OPTIONS: Array<{
   variant: EmoteVariant;
   icon: string;
   label: string;
-  position: string;
 }> = [
-  { variant: 1, icon: '💃', label: 'Passinho do xeque', position: 'left-1/2 top-[4%] -translate-x-1/2' },
-  { variant: 2, icon: '🤖', label: 'Robô', position: 'right-[4%] top-[27%]' },
-  { variant: 3, icon: '🪩', label: 'Salsa espacial', position: 'right-[9%] bottom-[12%]' },
-  { variant: 4, icon: '🕴️', label: 'Moonwalk', position: 'left-[9%] bottom-[12%]' },
-  { variant: 5, icon: '🏆', label: 'Dança da vitória', position: 'left-[4%] top-[27%]' },
-  { variant: 6, icon: '6️⃣7️⃣', label: 'Six Seven', position: 'left-1/2 bottom-[2%] -translate-x-1/2' },
+  { variant: 1, icon: '💃', label: 'Macarena' },
+  { variant: 2, icon: '🤖', label: 'Robô' },
+  { variant: 3, icon: '🪩', label: 'Salsa espacial' },
+  { variant: 4, icon: '🕴️', label: 'Moonwalk' },
+  { variant: 5, icon: '🏆', label: 'Dança da vitória' },
+  { variant: 6, icon: '6️⃣7️⃣', label: 'Six Seven' },
+  { variant: 7, icon: '💀', label: 'Caveira e Escudo' },
+  { variant: 8, icon: '🐔', label: 'Galinha' },
+  { variant: 9, icon: '😂', label: 'Zoando' },
+  { variant: 10, icon: '😭', label: 'Chora Mais' },
+  { variant: 11, icon: '🥾', label: 'Cossaco' },
+  { variant: 12, icon: '🌀', label: 'Pião Maluco' },
 ];
 
 const _vec3A = new THREE.Vector3();
@@ -437,6 +441,7 @@ export function ChessArena({
       emoteWheelSelectedRef.current = null;
       setEmoteWheelOpen(false);
       setEmoteWheelSelected(null);
+      soundFX.stopEmoteMusic();
       if (document.pointerLockElement) {
         try {
           document.exitPointerLock?.();
@@ -641,6 +646,7 @@ export function ChessArena({
     let pendingOnlineFrame: OnlineArenaFrame | null = null;
     const remoteRenderFrames: TimedOnlineFrame[] = [];
     let remoteOnlineInput: CharacterInput = ONLINE_IDLE_INPUT;
+    let localEmoteWasActive = false;
     let remoteEmoteWasActive = false;
     let lastOnlineFrameSentAt = 0;
 
@@ -1402,6 +1408,8 @@ export function ChessArena({
       emitHud(true);
     };
 
+    soundFX.preloadSkeletonShield();
+
     const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
       if (
@@ -1414,10 +1422,10 @@ export function ChessArena({
       ) {
         return;
       }
-      character.emoteTimer = EMOTE_DURATION_SECONDS;
+      const duration = getEmoteDurationSeconds(variant);
+      character.emoteTimer = duration;
       character.emoteVariant = variant;
-      if (variant === 6) soundFX.playSixSeven();
-      else soundFX.playEmote();
+      soundFX.playEmoteByVariant(variant, duration);
     };
     performEmoteRef.current = triggerDanceEmote;
 
@@ -2227,12 +2235,16 @@ export function ChessArena({
       }
 
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
+      const skeletonSyncTime = soundFX.getSkeletonShieldTime();
       const animationStateFor = (character: CharacterPhysicsState) => ({
         ...character,
+        emoteSyncTime:
+          character.emoteTimer > 0 && character.emoteVariant === 7 ? skeletonSyncTime : null,
         grappleTargetKnockedDown: character.grappleTargetColor
           ? world.characters[character.grappleTargetColor].isKnockedDown
           : false,
       });
+      const localEmoteIsActive = world.characters[humanColorRef.current].emoteTimer > 0;
       if (onlineModeRef.current) {
         const remoteColor: PlayerColor = humanColorRef.current === 'w' ? 'b' : 'w';
         const remoteCharacter = world.characters[remoteColor];
@@ -2246,8 +2258,14 @@ export function ChessArena({
           : remoteCharacter;
         const remoteEmoteIsActive = displayedRemote.emoteTimer > 0;
         if (remoteEmoteIsActive && !remoteEmoteWasActive) {
-          if (displayedRemote.emoteVariant === 6) soundFX.playSixSeven();
-          else soundFX.playEmote();
+          soundFX.playEmoteByVariant(
+            displayedRemote.emoteVariant,
+            getEmoteDurationSeconds(displayedRemote.emoteVariant),
+          );
+        }
+        if ((localEmoteWasActive && !localEmoteIsActive && !remoteEmoteIsActive) ||
+            (remoteEmoteWasActive && !remoteEmoteIsActive && !localEmoteIsActive)) {
+          soundFX.stopEmoteMusic();
         }
         remoteEmoteWasActive = remoteEmoteIsActive;
         if (remoteColor === 'w') {
@@ -2258,10 +2276,14 @@ export function ChessArena({
           updateCharacterRigAnimation(blackRig, animationStateFor(displayedRemote), elapsed);
         }
       } else {
+        if (localEmoteWasActive && !localEmoteIsActive) {
+          soundFX.stopEmoteMusic();
+        }
         remoteEmoteWasActive = false;
         updateCharacterRigAnimation(whiteRig, animationStateFor(world.characters.w), elapsed);
         updateCharacterRigAnimation(blackRig, animationStateFor(world.characters.b), elapsed);
       }
+      localEmoteWasActive = localEmoteIsActive;
 
       let activeCarriedPieceId: string | null = null;
       const onlinePieceRenderPair = onlineModeRef.current
@@ -2476,6 +2498,7 @@ export function ChessArena({
 
     return () => {
       disposed = true;
+      soundFX.stopEmoteMusic();
       emoteWheelOpenRef.current = false;
       emoteWheelSelectedRef.current = null;
       performEmoteRef.current = () => {};
@@ -2502,66 +2525,72 @@ export function ChessArena({
   }, [controllerRef, initAttempt]);
 
   return (
-    <div className="fixed inset-0 h-full w-full">
+    <div className={`fixed inset-0 h-full w-full ${phase === 'playing' && emoteWheelOpen ? 'z-30' : ''}`}>
       <div ref={mountRef} className="absolute inset-0 h-full w-full" />
       {phase === 'playing' && emoteWheelOpen && (
         <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/55 px-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/65 px-4"
           role="presentation"
           onContextMenu={(event) => event.preventDefault()}
         >
           <section
-            className="relative flex h-[min(88vw,360px)] w-[min(88vw,360px)] items-center justify-center rounded-full border border-cyan-300/70 bg-[radial-gradient(circle_at_50%_44%,rgba(14,116,144,0.38),rgba(2,6,23,0.96)_70%)] shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
+            className="relative flex h-[min(94vw,470px)] w-[min(94vw,470px)] items-center justify-center rounded-full border border-cyan-300/70 bg-[radial-gradient(circle_at_50%_44%,rgba(14,116,144,0.38),rgba(2,6,23,0.96)_70%)] shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
             role="dialog"
             aria-modal="true"
             aria-label="Seleção de emotes"
           >
-            <div className="absolute inset-[16px] rounded-full border border-dashed border-cyan-200/25" />
-            <div className="pointer-events-none absolute inset-x-16 top-[41%] text-center">
-              <div className="text-[11px] font-black uppercase tracking-[0.28em] text-cyan-200/80">
+            <div className="absolute inset-[14px] rounded-full border border-dashed border-cyan-200/25" />
+            <div className="pointer-events-none flex max-w-[170px] flex-col items-center justify-center px-2 text-center">
+              <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.26em] text-cyan-200/80">
                 Emote rápido
               </div>
-              <div className="mt-2 text-sm font-bold text-white">
-                {emoteWheelSelected !== null ? 'Solte R para dançar!' : 'Escolha uma dança'}
+              <div className="mt-1.5 text-xs sm:text-sm font-bold text-white">
+                {emoteWheelSelected !== null ? 'Solte R para usar!' : 'Escolha um emote'}
               </div>
-              <div className="mt-1 text-xs text-slate-300">
+              <div className="mt-1 text-[11px] sm:text-xs text-slate-300">
                 {emoteWheelSelected === null
                   ? 'Segure R · Solte para usar'
-                  : `${EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label} selecionada`}
+                  : `${EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label} selecionado`}
               </div>
             </div>
-            {EMOTE_OPTIONS.map((option) => (
-              <button
-                key={option.variant}
-                type="button"
-                aria-label={`Usar ${option.label}`}
-                className={`absolute ${option.position} flex h-[72px] w-[92px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-center transition duration-150 ${
-                  emoteWheelSelected === option.variant
-                    ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
-                    : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
-                }`}
-                onPointerEnter={() => {
-                  emoteWheelSelectedRef.current = option.variant;
-                  setEmoteWheelSelected(option.variant);
-                }}
-                onPointerLeave={() => {
-                  if (emoteWheelSelectedRef.current !== option.variant) return;
-                  emoteWheelSelectedRef.current = null;
-                  setEmoteWheelSelected(null);
-                }}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  emoteWheelOpenRef.current = false;
-                  emoteWheelSelectedRef.current = null;
-                  setEmoteWheelOpen(false);
-                  setEmoteWheelSelected(null);
-                  performEmoteRef.current(option.variant);
-                }}
-              >
-                <span className="text-2xl leading-none" aria-hidden="true">{option.icon}</span>
-                <span className="max-w-full text-[9px] font-extrabold leading-tight">{option.label}</span>
-              </button>
-            ))}
+            {EMOTE_OPTIONS.map((option, index) => {
+              const angle = -Math.PI / 2 + (index / EMOTE_OPTIONS.length) * Math.PI * 2;
+              const leftPct = 50 + 39 * Math.cos(angle);
+              const topPct = 50 + 39 * Math.sin(angle);
+              return (
+                <button
+                  key={option.variant}
+                  type="button"
+                  aria-label={`Usar ${option.label}`}
+                  style={{ left: `${leftPct.toFixed(2)}%`, top: `${topPct.toFixed(2)}%` }}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-[50px] w-[66px] sm:h-[60px] sm:w-[78px] flex-col items-center justify-center gap-0.5 sm:gap-1 rounded-2xl border px-1 py-1 text-center transition duration-150 cursor-pointer ${
+                    emoteWheelSelected === option.variant
+                      ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
+                      : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
+                  }`}
+                  onPointerEnter={() => {
+                    emoteWheelSelectedRef.current = option.variant;
+                    setEmoteWheelSelected(option.variant);
+                  }}
+                  onPointerLeave={() => {
+                    if (emoteWheelSelectedRef.current !== option.variant) return;
+                    emoteWheelSelectedRef.current = null;
+                    setEmoteWheelSelected(null);
+                  }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    emoteWheelOpenRef.current = false;
+                    emoteWheelSelectedRef.current = null;
+                    setEmoteWheelOpen(false);
+                    setEmoteWheelSelected(null);
+                    performEmoteRef.current(option.variant);
+                  }}
+                >
+                  <span className="text-lg sm:text-xl leading-none" aria-hidden="true">{option.icon}</span>
+                  <span className="max-w-full text-[8px] sm:text-[9px] font-extrabold leading-tight">{option.label}</span>
+                </button>
+              );
+            })}
           </section>
         </div>
       )}
