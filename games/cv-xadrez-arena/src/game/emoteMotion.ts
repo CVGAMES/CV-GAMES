@@ -1,9 +1,22 @@
-import { EMOTE_DURATION_SECONDS, SKELETON_SHIELD_EMOTE_DURATION_SECONDS } from './constants';
+import {
+  EMOTE_DURATION_SECONDS,
+  MACARENA_EMOTE_DURATION_SECONDS,
+  SKELETON_SHIELD_EMOTE_DURATION_SECONDS,
+} from './constants';
 
 export type EmoteVariant = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 export function getEmoteDurationSeconds(variant: EmoteVariant | number): number {
+  if (variant === 1) return MACARENA_EMOTE_DURATION_SECONDS;
   return variant === 7 ? SKELETON_SHIELD_EMOTE_DURATION_SECONDS : EMOTE_DURATION_SECONDS;
+}
+
+export function shouldCancelEmoteOnMovement(
+  variant: EmoteVariant,
+  moveForward: number,
+  moveRight: number,
+): boolean {
+  return variant === 1 && Math.hypot(moveForward, moveRight) > 0.08;
 }
 
 /**
@@ -233,7 +246,8 @@ const MACARENA_KEYFRAMES: MacarenaArmPair[] = [
 ];
 
 function evaluateMacarena(danceTime: number): CharacterEmotePose {
-  const stepDuration = EMOTE_DURATION_SECONDS / 16; // 0.40s per beat at 6.4s
+  // Fit all 16 Macarena moves evenly across the supplied song clip.
+  const stepDuration = MACARENA_EMOTE_DURATION_SECONDS / 16;
   const rawStep = Math.max(0, Math.min(15.999, danceTime / stepDuration));
   const stepIdx = Math.floor(rawStep);
   const stepFrac = rawStep - stepIdx;

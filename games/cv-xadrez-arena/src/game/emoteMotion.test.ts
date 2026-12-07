@@ -58,7 +58,7 @@ function assertFinitePose(variant: EmoteVariant, t: number) {
 }
 
 test('Macarena (variant 1) progresses through distinct arm, wrist flip, shoulder cross, head, hip, shimmy, and hop stages', () => {
-  const stepDur = EMOTE_DURATION_SECONDS / 16;
+  const stepDur = getEmoteDurationSeconds(1) / 16;
 
   // Beat 0: right arm extended forward palm down, left arm relaxed
   const b0 = assertFinitePose(1, stepDur * 0.6);
@@ -92,7 +92,7 @@ test('Macarena (variant 1) progresses through distinct arm, wrist flip, shoulder
 
   // Beat 15: celebratory hop-turn lifts off the ground and completes a full 2*PI turn back to 0 mod 2*PI
   const hopMid = assertFinitePose(1, stepDur * 15.5);
-  const hopEnd = assertFinitePose(1, EMOTE_DURATION_SECONDS - 0.001);
+  const hopEnd = assertFinitePose(1, getEmoteDurationSeconds(1) - 0.001);
   assert.ok(hopMid.hopY > 0.2, 'Macarena finale should hop upward');
   assert.ok(hopEnd.bodyYawOffset > Math.PI * 1.9, 'Macarena finale should return facing forward smoothly');
 });
@@ -105,7 +105,8 @@ test('all 12 emote variants produce finite articulated poses with real knee/wris
     let maxKnee = 0;
     let maxWristDelta = 0;
     let maxChestDelta = 0;
-    const sampleT = EMOTE_DURATION_SECONDS * 0.35;
+    const duration = getEmoteDurationSeconds(v);
+    const sampleT = duration * 0.35;
     const sample = assertFinitePose(v, sampleT);
     signatures.push([
       sample.leftArm.shoulderX,
@@ -117,7 +118,7 @@ test('all 12 emote variants produce finite articulated poses with real knee/wris
     ]);
 
     for (let i = 0; i <= 20; i++) {
-      const t = (i / 20) * EMOTE_DURATION_SECONDS;
+      const t = (i / 20) * duration;
       const p = assertFinitePose(v, t);
       maxKnee = Math.max(maxKnee, p.leftHip.kneeX, p.rightHip.kneeX);
       maxWristDelta = Math.max(

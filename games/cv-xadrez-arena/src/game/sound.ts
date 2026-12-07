@@ -1,7 +1,12 @@
-import { EMOTE_DURATION_SECONDS, SKELETON_SHIELD_EMOTE_DURATION_SECONDS } from './constants';
+import {
+  EMOTE_DURATION_SECONDS,
+  MACARENA_EMOTE_DURATION_SECONDS,
+  SKELETON_SHIELD_EMOTE_DURATION_SECONDS,
+} from './constants';
 import type { EmoteVariant } from './emoteMotion';
 
 const SKELETON_SHIELD_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
+const MACARENA_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/macarena-emote.mp3`;
 
 export function computeEffectiveGain(
   baseGain: number,
@@ -22,6 +27,9 @@ class SoundFX {
   private sfxVolume = 1.0;
   private lastStepTime = 0;
   private activeEmoteCleanup: (() => void) | null = null;
+  private macarenaAudioElement: HTMLAudioElement | null = null;
+  private macarenaDurationSeconds = MACARENA_EMOTE_DURATION_SECONDS;
+  private macarenaPlaybackActive = false;
   private skeletonAudioBytes: ArrayBuffer | null = null;
   private skeletonAudioBuffer: AudioBuffer | null = null;
   private skeletonFetchPromise: Promise<ArrayBuffer | null> | null = null;
@@ -80,12 +88,30 @@ class SoundFX {
         this.sfxVolume,
       );
     }
+    if (this.macarenaAudioElement) {
+      this.macarenaAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
   }
 
   stopEmoteMusic(): void {
     const cleanup = this.activeEmoteCleanup;
     this.activeEmoteCleanup = null;
+    this.macarenaPlaybackActive = false;
     if (cleanup) cleanup();
+  }
+
+  preloadMacarena(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.macarenaAudioElement) return;
+    const audio = new Audio(MACARENA_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.macarenaAudioElement = audio;
+    audio.load();
   }
 
   preloadSkeletonShield(): void {
@@ -140,6 +166,14 @@ class SoundFX {
       );
     }
     return null;
+  }
+
+  getMacarenaTime(): number | null {
+    const audio = this.macarenaAudioElement;
+    if (!this.macarenaPlaybackActive || !audio) return null;
+    if (audio.ended) return this.macarenaDurationSeconds;
+    if (audio.paused) return null;
+    return Math.max(0, Math.min(this.macarenaDurationSeconds, audio.currentTime));
   }
 
   playStep(): void {
@@ -213,208 +247,40 @@ class SoundFX {
     boing.stop(t + 0.75);
   }
 
-  playMacarena(durationSeconds = 6.4): void {
+  playMacarena(durationSeconds = MACARENA_EMOTE_DURATION_SECONDS): void {
     this.stopEmoteMusic();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.preloadMacarena();
+    const audio = this.macarenaAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
 
-    const now = ctx.currentTime;
-    const stepDur = Math.max(0.28, durationSeconds / 16); // 16 beats synced 1:1 with dance steps
-    const halfStep = stepDur * 0.5;
-    const masterBus = ctx.createGain();
-    masterBus.gain.setValueAtTime(1.0, now);
-    masterBus.connect(ctx.destination);
-
-    const stoppableNodes: Array<{ stop: (when?: number) => void }> = [];
-    let noiseBuffer: AudioBuffer | null = null;
+    this.macarenaDurationSeconds = durationSeconds;
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
     try {
-      const len = Math.floor(ctx.sampleRate * 0.12);
-      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
+      audio.currentTime = 0;
     } catch {
-      noiseBuffer = null;
+      // The browser may not expose currentTime until MP3 metadata is ready.
     }
-
-    // 1. Punchy 4-on-the-floor Latin-pop kick + crisp offbeat claps & hi-hats
-    for (let beat = 0; beat < 16; beat++) {
-      const bt = now + beat * stepDur;
-
-      // Kick drum on every beat
-      const kickOsc = ctx.createOscillator();
-      const kickGain = ctx.createGain();
-      kickOsc.type = 'sine';
-      kickOsc.frequency.setValueAtTime(132, bt);
-      kickOsc.frequency.exponentialRampToValueAtTime(46, bt + 0.12);
-      kickGain.gain.setValueAtTime(this.scaleGain(0.14), bt);
-      kickGain.gain.exponentialRampToValueAtTime(0.0005, bt + 0.14);
-      kickOsc.connect(kickGain);
-      kickGain.connect(masterBus);
-      kickOsc.start(bt);
-      kickOsc.stop(bt + 0.15);
-      stoppableNodes.push(kickOsc);
-
-      // Clap / snare on odd beats (2 & 4 feel) + extra pop on finale beat 15
-      if (beat % 2 === 1 || beat === 15) {
-        if (noiseBuffer) {
-          const clapSrc = ctx.createBufferSource();
-          clapSrc.buffer = noiseBuffer;
-          const clapFilter = ctx.createBiquadFilter();
-          clapFilter.type = 'bandpass';
-          clapFilter.frequency.setValueAtTime(1350, bt);
-          clapFilter.Q.setValueAtTime(1.2, bt);
-          const clapGain = ctx.createGain();
-          clapGain.gain.setValueAtTime(this.scaleGain(0.085), bt);
-          clapGain.gain.exponentialRampToValueAtTime(0.0005, bt + 0.1);
-          clapSrc.connect(clapFilter);
-          clapFilter.connect(clapGain);
-          clapGain.connect(masterBus);
-          clapSrc.start(bt);
-          clapSrc.stop(bt + 0.11);
-          stoppableNodes.push(clapSrc);
-        }
-      }
-
-      // Crisp offbeat hi-hat on "&"
-      if (noiseBuffer) {
-        const hatAt = bt + halfStep;
-        const hatSrc = ctx.createBufferSource();
-        hatSrc.buffer = noiseBuffer;
-        const hatFilter = ctx.createBiquadFilter();
-        hatFilter.type = 'highpass';
-        hatFilter.frequency.setValueAtTime(6200, hatAt);
-        const hatGain = ctx.createGain();
-        hatGain.gain.setValueAtTime(this.scaleGain(0.032), hatAt);
-        hatGain.gain.exponentialRampToValueAtTime(0.0005, hatAt + 0.04);
-        hatSrc.connect(hatFilter);
-        hatFilter.connect(hatGain);
-        hatGain.connect(masterBus);
-        hatSrc.start(hatAt);
-        hatSrc.stop(hatAt + 0.045);
-        stoppableNodes.push(hatSrc);
-      }
-    }
-
-    // 2. Syncopated Latin bassline (A2 - G2 - F2 - E2 cadence)
-    const bassFreqs = [
-      110.0, 164.81, 110.0, 164.81,
-      98.0, 146.83, 98.0, 146.83,
-      87.31, 130.81, 87.31, 130.81,
-      82.41, 123.47, 110.0, 164.81,
-    ];
-    for (let beat = 0; beat < 16; beat++) {
-      const bt = now + beat * stepDur;
-      const bassOsc = ctx.createOscillator();
-      const bassFilter = ctx.createBiquadFilter();
-      const bassGain = ctx.createGain();
-      bassOsc.type = 'triangle';
-      bassOsc.frequency.setValueAtTime(bassFreqs[beat], bt);
-      bassFilter.type = 'lowpass';
-      bassFilter.frequency.setValueAtTime(480, bt);
-      bassGain.gain.setValueAtTime(this.scaleGain(0.11), bt);
-      bassGain.gain.exponentialRampToValueAtTime(0.0005, bt + stepDur * 0.85);
-      bassOsc.connect(bassFilter);
-      bassFilter.connect(bassGain);
-      bassGain.connect(masterBus);
-      bassOsc.start(bt);
-      bassOsc.stop(bt + stepDur * 0.88);
-      stoppableNodes.push(bassOsc);
-    }
-
-    // 3. Upbeat brassy/marimba Macarena-style lead riff across all 16 beats
-    // Rhythmic subdivisions [offsetInSteps, durationInSteps, freqHz]
-    const melodyPattern: Array<[number, number, number]> = [
-      // Phrase 1 (Arms out & flip palms): energetic repeating bounce
-      [0.0, 0.45, 440.0],
-      [0.5, 0.45, 440.0],
-      [1.0, 0.45, 440.0],
-      [1.5, 0.45, 440.0],
-      [2.0, 0.45, 440.0],
-      [2.5, 0.45, 493.88],
-      [3.0, 0.75, 523.25],
-      // Phrase 2 (Cross shoulders & behind head): cheerful call-and-response
-      [4.0, 0.45, 523.25],
-      [4.5, 0.45, 493.88],
-      [5.0, 0.45, 440.0],
-      [5.5, 0.45, 392.0],
-      [6.0, 0.45, 440.0],
-      [6.5, 0.45, 493.88],
-      [7.0, 0.75, 587.33],
-      // Phrase 3 (Cross hips & hands on hips)
-      [8.0, 0.45, 659.25],
-      [8.5, 0.45, 587.33],
-      [9.0, 0.45, 523.25],
-      [9.5, 0.45, 493.88],
-      [10.0, 0.45, 440.0],
-      [10.5, 0.45, 392.0],
-      [11.0, 0.75, 440.0],
-      // Phrase 4 ("Hey, Macarena!" shimmy + festive hop-turn chord)
-      [12.0, 0.45, 659.25],
-      [12.5, 0.45, 587.33],
-      [13.0, 0.45, 523.25],
-      [13.5, 0.45, 493.88],
-      [14.0, 0.85, 440.0],
-      [15.0, 0.9, 554.37],
-      [15.0, 0.9, 659.25],
-      [15.0, 0.9, 880.0],
-    ];
-
-    for (const [offsetSteps, durSteps, freq] of melodyPattern) {
-      const start = now + offsetSteps * stepDur;
-      const dur = durSteps * stepDur;
-      const leadOsc = ctx.createOscillator();
-      const leadFilter = ctx.createBiquadFilter();
-      const leadGain = ctx.createGain();
-      leadOsc.type = 'sawtooth';
-      leadOsc.frequency.setValueAtTime(freq, start);
-      leadFilter.type = 'lowpass';
-      leadFilter.frequency.setValueAtTime(2400, start);
-      leadFilter.frequency.exponentialRampToValueAtTime(1100, start + dur);
-      leadGain.gain.setValueAtTime(0.0005, start);
-      leadGain.gain.linearRampToValueAtTime(this.scaleGain(0.068), start + 0.018);
-      leadGain.gain.exponentialRampToValueAtTime(0.0005, start + dur);
-      leadOsc.connect(leadFilter);
-      leadFilter.connect(leadGain);
-      leadGain.connect(masterBus);
-      leadOsc.start(start);
-      leadOsc.stop(start + dur + 0.02);
-      stoppableNodes.push(leadOsc);
-    }
-
-    const endTimeout = window.setTimeout(() => {
-      if (this.activeEmoteCleanup === cleanup) {
-        this.activeEmoteCleanup = null;
-      }
-      try {
-        masterBus.disconnect();
-      } catch {
-        // Ignore cleanup errors if context closed
-      }
-    }, Math.ceil(durationSeconds * 1000) + 120);
 
     const cleanup = () => {
-      window.clearTimeout(endTimeout);
-      const stopAt = ctx.currentTime + 0.025;
+      this.macarenaPlaybackActive = false;
+      audio.onended = null;
       try {
-        masterBus.gain.cancelScheduledValues(ctx.currentTime);
-        masterBus.gain.setValueAtTime(masterBus.gain.value, ctx.currentTime);
-        masterBus.gain.linearRampToValueAtTime(0.0001, stopAt);
+        audio.pause();
+        audio.currentTime = 0;
       } catch {
-        // Ignore gain automation errors
-      }
-      for (const node of stoppableNodes) {
-        try {
-          node.stop(stopAt + 0.01);
-        } catch {
-          // Ignore nodes already stopped
-        }
+        // Ignore media teardown errors.
       }
     };
     this.activeEmoteCleanup = cleanup;
+    this.macarenaPlaybackActive = true;
+    audio.onended = () => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+      this.macarenaPlaybackActive = false;
+    });
   }
-
   playSixSeven(): void {
     this.stopEmoteMusic();
     // Espaço vago reservado para o usuário adicionar o áudio do emote Six Seven.

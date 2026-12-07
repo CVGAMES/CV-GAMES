@@ -7,6 +7,8 @@ export const BOARD_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH - 0.55; // 
 export const ARENA_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH + 14.4; // 32.0
 export const BOARD_SURFACE_Y = 0;
 export const EMOTE_DURATION_SECONDS = 6.4;
+// 720 MPEG-1 Layer III frames × 1152 samples at 44.1 kHz in the supplied Macarena cut.
+export const MACARENA_EMOTE_DURATION_SECONDS = (720 * 1152) / 44_100;
 export const SKELETON_SHIELD_EMOTE_DURATION_SECONDS = 5.95;
 
 export const SNAP_RADIUS = SQUARE_SIZE * 0.62; // 2.48 units forgiving square snap radius

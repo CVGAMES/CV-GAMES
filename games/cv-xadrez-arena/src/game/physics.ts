@@ -67,7 +67,7 @@ import {
 } from './constants';
 import type { ChessMatchEngine, MoveOutcome } from './chessRules';
 import { normalizeAngle } from './cameraMath';
-import type { EmoteVariant } from './emoteMotion';
+import { shouldCancelEmoteOnMovement, type EmoteVariant } from './emoteMotion';
 
 export interface HandState {
   reaching: boolean;
@@ -1160,6 +1160,9 @@ function stepCharacter(
   dt: number,
   events: PhysicsEvent[],
 ): void {
+  if (shouldCancelEmoteOnMovement(char.emoteVariant, input.moveForward, input.moveRight)) {
+    char.emoteTimer = 0;
+  }
   // A dance should yield immediately when the player starts a combat action.
   if (input.leftPunchPressed || input.rightPunchPressed || input.superPunchPressed) {
     char.emoteTimer = 0;

@@ -432,13 +432,16 @@ export function ChessArena({
   const [emoteWheelSelected, setEmoteWheelSelected] = useState<EmoteVariant | null>(null);
   const emoteWheelOpenRef = useRef(false);
   const emoteWheelSelectedRef = useRef<EmoteVariant | null>(null);
+  const emoteWheelWasAimLockedRef = useRef(false);
   const performEmoteRef = useRef<(variant: EmoteVariant) => void>(() => {});
+  const finishEmoteWheelRef = useRef<(variant: EmoteVariant | null) => void>(() => {});
 
   useEffect(() => {
     phaseRef.current = phase;
     if (phase !== 'playing') {
       emoteWheelOpenRef.current = false;
       emoteWheelSelectedRef.current = null;
+      emoteWheelWasAimLockedRef.current = false;
       setEmoteWheelOpen(false);
       setEmoteWheelSelected(null);
       soundFX.stopEmoteMusic();
@@ -1409,6 +1412,7 @@ export function ChessArena({
     };
 
     soundFX.preloadSkeletonShield();
+    soundFX.preloadMacarena();
 
     const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
@@ -1429,12 +1433,28 @@ export function ChessArena({
     };
     performEmoteRef.current = triggerDanceEmote;
 
+    const finishEmoteWheel = (selectedVariant: EmoteVariant | null) => {
+      const shouldRestoreAim = emoteWheelWasAimLockedRef.current || selectedVariant !== null;
+      emoteWheelWasAimLockedRef.current = false;
+      emoteWheelOpenRef.current = false;
+      emoteWheelSelectedRef.current = null;
+      setEmoteWheelOpen(false);
+      setEmoteWheelSelected(null);
+      if (selectedVariant !== null) performEmoteRef.current(selectedVariant);
+      if (shouldRestoreAim) {
+        acquireMouseLock({ silentToast: true, requestNative: true });
+      }
+    };
+    finishEmoteWheelRef.current = finishEmoteWheel;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (!canAcceptGameplayInput()) return;
 
       if (e.code === 'KeyR') {
         e.preventDefault();
         if (e.repeat || emoteWheelOpenRef.current) return;
+        emoteWheelWasAimLockedRef.current =
+          mouseLocked || nativePointerLocked || document.pointerLockElement === canvas;
         emoteWheelOpenRef.current = true;
         emoteWheelSelectedRef.current = null;
         setEmoteWheelOpen(true);
@@ -1501,16 +1521,13 @@ export function ChessArena({
       keysDown.delete(e.code);
       if (e.code !== 'KeyR' || !emoteWheelOpenRef.current) return;
       const selectedVariant = emoteWheelSelectedRef.current;
-      emoteWheelOpenRef.current = false;
-      emoteWheelSelectedRef.current = null;
-      setEmoteWheelOpen(false);
-      setEmoteWheelSelected(null);
-      if (selectedVariant !== null) performEmoteRef.current(selectedVariant);
+      finishEmoteWheelRef.current(selectedVariant);
     };
 
     const onBlurOrHide = () => {
       emoteWheelOpenRef.current = false;
       emoteWheelSelectedRef.current = null;
+      emoteWheelWasAimLockedRef.current = false;
       setEmoteWheelOpen(false);
       setEmoteWheelSelected(null);
       keysDown.clear();
@@ -2236,10 +2253,17 @@ export function ChessArena({
 
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
       const skeletonSyncTime = soundFX.getSkeletonShieldTime();
+      const macarenaSyncTime = soundFX.getMacarenaTime();
       const animationStateFor = (character: CharacterPhysicsState) => ({
         ...character,
         emoteSyncTime:
-          character.emoteTimer > 0 && character.emoteVariant === 7 ? skeletonSyncTime : null,
+          character.emoteTimer > 0
+            ? character.emoteVariant === 1
+              ? macarenaSyncTime
+              : character.emoteVariant === 7
+                ? skeletonSyncTime
+                : null
+            : null,
         grappleTargetKnockedDown: character.grappleTargetColor
           ? world.characters[character.grappleTargetColor].isKnockedDown
           : false,
@@ -2501,7 +2525,9 @@ export function ChessArena({
       soundFX.stopEmoteMusic();
       emoteWheelOpenRef.current = false;
       emoteWheelSelectedRef.current = null;
+      emoteWheelWasAimLockedRef.current = false;
       performEmoteRef.current = () => {};
+      finishEmoteWheelRef.current = () => {};
       clearScheduledTick();
       cleanupListeners?.();
       aiController?.dispose();
@@ -2579,11 +2605,7 @@ export function ChessArena({
                   }}
                   onClick={(event) => {
                     event.stopPropagation();
-                    emoteWheelOpenRef.current = false;
-                    emoteWheelSelectedRef.current = null;
-                    setEmoteWheelOpen(false);
-                    setEmoteWheelSelected(null);
-                    performEmoteRef.current(option.variant);
+                    finishEmoteWheelRef.current(option.variant);
                   }}
                 >
                   <span className="text-lg sm:text-xl leading-none" aria-hidden="true">{option.icon}</span>
