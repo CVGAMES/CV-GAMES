@@ -24,6 +24,7 @@ import {
   HAND_GRAB_RADIUS,
   JUMP_SPEED,
   KNOCKDOWN_POST_PROTECTION,
+  MACARENA_PLAYBACK_RATE,
   MAX_COMBAT_ENERGY,
   MAX_PUNCHES_PER_SEQUENCE,
   PUNCH_CHARGE_RECHARGE_COOLDOWN,
@@ -1167,7 +1168,8 @@ function stepCharacter(
   if (input.leftPunchPressed || input.rightPunchPressed || input.superPunchPressed) {
     char.emoteTimer = 0;
   }
-  char.emoteTimer = Math.max(0, char.emoteTimer - dt);
+  const emoteTimeScale = char.emoteVariant === 1 ? MACARENA_PLAYBACK_RATE : 1;
+  char.emoteTimer = Math.max(0, char.emoteTimer - dt * emoteTimeScale);
   const isObserver = world.cameraMode === 'observer';
   char.superPunchCooldown = Math.max(0, char.superPunchCooldown - dt);
 

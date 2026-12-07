@@ -1,6 +1,7 @@
 import {
   EMOTE_DURATION_SECONDS,
   MACARENA_EMOTE_DURATION_SECONDS,
+  MACARENA_PLAYBACK_RATE,
   SKELETON_SHIELD_EMOTE_DURATION_SECONDS,
 } from './constants';
 import type { EmoteVariant } from './emoteMotion';
@@ -109,6 +110,7 @@ class SoundFX {
     if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.macarenaAudioElement) return;
     const audio = new Audio(MACARENA_AUDIO_URL);
     audio.preload = 'auto';
+    audio.playbackRate = MACARENA_PLAYBACK_RATE;
     audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
     this.macarenaAudioElement = audio;
     audio.load();
@@ -254,6 +256,7 @@ class SoundFX {
     if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
 
     this.macarenaDurationSeconds = durationSeconds;
+    audio.playbackRate = MACARENA_PLAYBACK_RATE;
     audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
     try {
       audio.currentTime = 0;
