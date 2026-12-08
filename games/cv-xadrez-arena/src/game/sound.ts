@@ -8,6 +8,7 @@ import type { EmoteVariant } from './emoteMotion';
 
 const SKELETON_SHIELD_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
 const MACARENA_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/macarena-emote.mp3`;
+const LAUGH_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/laugh-taunt.mp3`;
 
 export function computeEffectiveGain(
   baseGain: number,
@@ -29,6 +30,7 @@ class SoundFX {
   private lastStepTime = 0;
   private activeEmoteCleanup: (() => void) | null = null;
   private macarenaAudioElement: HTMLAudioElement | null = null;
+  private laughTauntAudioElement: HTMLAudioElement | null = null;
   private macarenaDurationSeconds = MACARENA_EMOTE_DURATION_SECONDS;
   private macarenaPlaybackActive = false;
   private skeletonAudioBytes: ArrayBuffer | null = null;
@@ -97,6 +99,14 @@ class SoundFX {
         this.sfxVolume,
       );
     }
+    if (this.laughTauntAudioElement) {
+      this.laughTauntAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
   }
 
   stopEmoteMusic(): void {
@@ -113,6 +123,15 @@ class SoundFX {
     audio.playbackRate = MACARENA_PLAYBACK_RATE;
     audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
     this.macarenaAudioElement = audio;
+    audio.load();
+  }
+
+  preloadLaughTaunt(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.laughTauntAudioElement) return;
+    const audio = new Audio(LAUGH_TAUNT_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.laughTauntAudioElement = audio;
     audio.load();
   }
 
@@ -412,7 +431,7 @@ class SoundFX {
       return;
     }
     if (variant === 9) {
-      this.playLaughTaunt(durationSeconds);
+      this.playLaughTaunt();
       return;
     }
     if (variant === 10) {
@@ -510,46 +529,35 @@ class SoundFX {
     this.registerScheduledEmoteBus(ctx, masterBus, stoppableNodes, durationSeconds);
   }
 
-  playLaughTaunt(durationSeconds = EMOTE_DURATION_SECONDS): void {
+  playLaughTaunt(): void {
     this.stopEmoteMusic();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.preloadLaughTaunt();
+    const audio = this.laughTauntAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
 
-    const now = ctx.currentTime;
-    const masterBus = ctx.createGain();
-    masterBus.gain.setValueAtTime(1.0, now);
-    masterBus.connect(ctx.destination);
-    const stoppableNodes: Array<{ stop: (when?: number) => void }> = [];
-
-    // Descending "HA-HA-HA-HA-HA!" belly-laugh bursts across 6.4s
-    const burstStarts = [0.05, 1.55, 3.15, 4.75];
-    for (const burstStart of burstStarts) {
-      const laughs = [520, 465, 415, 370, 325];
-      laughs.forEach((freq, i) => {
-        const start = now + burstStart + i * 0.19;
-        if (start - now >= durationSeconds - 0.1) return;
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, start);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.84, start + 0.13);
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(980, start);
-        filter.Q.setValueAtTime(2.2, start);
-        gain.gain.setValueAtTime(0.0005, start);
-        gain.gain.linearRampToValueAtTime(this.scaleGain(0.095), start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.14);
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(masterBus);
-        osc.start(start);
-        osc.stop(start + 0.15);
-        stoppableNodes.push(osc);
-      });
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // The browser may not expose currentTime until MP3 metadata is ready.
     }
 
-    this.registerScheduledEmoteBus(ctx, masterBus, stoppableNodes, durationSeconds);
+    const cleanup = () => {
+      audio.onended = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Ignore media teardown errors.
+      }
+    };
+    this.activeEmoteCleanup = cleanup;
+    audio.onended = () => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    });
   }
 
   playCrybabyTaunt(durationSeconds = EMOTE_DURATION_SECONDS): void {

@@ -1413,6 +1413,7 @@ export function ChessArena({
 
     soundFX.preloadSkeletonShield();
     soundFX.preloadMacarena();
+    soundFX.preloadLaughTaunt();
 
     const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
