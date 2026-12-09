@@ -1762,7 +1762,10 @@ export function updateCharacterRigAnimation(
 
   // Apply articulated multi-joint emote pose strictly when dancing (all non-emote states untouched).
   if (emotePose && leftPunch.windup <= 0 && leftPunch.thrust <= 0 && rightPunch.windup <= 0 && rightPunch.thrust <= 0) {
-    rig.bodyPivot.rotation.y = state.yaw + emotePose.bodyYawOffset;
+    const moonwalkFacingBlend = emoteVariant === 4
+      ? Math.max(0, Math.min(1, state.speedRatio / 0.18))
+      : 0;
+    rig.bodyPivot.rotation.y = state.yaw + emotePose.bodyYawOffset + Math.PI * moonwalkFacingBlend;
     rig.pelvis.position.x = emotePose.pelvisX;
     rig.pelvis.position.y = emotePose.pelvisY;
     rig.pelvis.rotation.set(emotePose.pelvisRotX, emotePose.pelvisRotY, emotePose.pelvisRotZ);

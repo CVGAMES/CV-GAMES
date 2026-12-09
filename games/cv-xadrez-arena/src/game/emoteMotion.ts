@@ -1,6 +1,11 @@
 import {
+  COSSACK_DANCE_EMOTE_DURATION_SECONDS,
+  CRYBABY_TAUNT_EMOTE_DURATION_SECONDS,
+  DIZZY_SPIN_EMOTE_DURATION_SECONDS,
   EMOTE_DURATION_SECONDS,
+  LAUGH_TAUNT_EMOTE_DURATION_SECONDS,
   MACARENA_EMOTE_DURATION_SECONDS,
+  MOONWALK_EMOTE_DURATION_SECONDS,
   SKELETON_SHIELD_EMOTE_DURATION_SECONDS,
 } from './constants';
 
@@ -8,6 +13,11 @@ export type EmoteVariant = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 export function getEmoteDurationSeconds(variant: EmoteVariant | number): number {
   if (variant === 1) return MACARENA_EMOTE_DURATION_SECONDS;
+  if (variant === 4) return MOONWALK_EMOTE_DURATION_SECONDS;
+  if (variant === 9) return LAUGH_TAUNT_EMOTE_DURATION_SECONDS;
+  if (variant === 10) return CRYBABY_TAUNT_EMOTE_DURATION_SECONDS;
+  if (variant === 11) return COSSACK_DANCE_EMOTE_DURATION_SECONDS;
+  if (variant === 12) return DIZZY_SPIN_EMOTE_DURATION_SECONDS;
   return variant === 7 ? SKELETON_SHIELD_EMOTE_DURATION_SECONDS : EMOTE_DURATION_SECONDS;
 }
 
@@ -16,7 +26,7 @@ export function shouldCancelEmoteOnMovement(
   moveForward: number,
   moveRight: number,
 ): boolean {
-  return variant === 1 && Math.hypot(moveForward, moveRight) > 0.08;
+  return (variant === 1 || variant === 7 || variant === 9 || variant === 10) && Math.hypot(moveForward, moveRight) > 0.08;
 }
 
 /**
@@ -1194,41 +1204,66 @@ function evaluateCossackDance(danceTime: number): CharacterEmotePose {
 }
 
 function evaluateDizzySpin(danceTime: number): CharacterEmotePose {
-  // 12: Pião Maluco — crazy helicopter spin with outstretched arms followed by dizzy wobble
-  const spinEnd = 4.35;
-  const isSpinning = danceTime <= spinEnd;
+  // 12: Pião Maluco — starts slowly, spins up, then stutters and loses balance
+  // as the fan sound falters around its midpoint.
+  const duration = DIZZY_SPIN_EMOTE_DURATION_SECONDS;
+  const spinEnd = duration * 0.46;
+  const stallEnd = duration * 0.68;
+  const stallDuration = stallEnd - spinEnd;
+  const isAccelerating = danceTime < spinEnd;
   const spinProgress = clamp01(danceTime / spinEnd);
-  const spinEase = smoothstep(spinProgress);
-  const dizzyT = isSpinning ? 0 : clamp01((danceTime - spinEnd) / (EMOTE_DURATION_SECONDS - spinEnd));
-  const dizzyAmp = isSpinning ? 0 : Math.sin(dizzyT * Math.PI);
-  const dizzyWave = Math.sin((danceTime - spinEnd) * 7.2);
-  const dizzyWaveCos = Math.cos((danceTime - spinEnd) * 7.2);
+  const failureProgress = clamp01((danceTime - spinEnd) / stallDuration);
+  const recoveryProgress = clamp01((danceTime - stallEnd) / (duration - stallEnd));
+  const dizzyTime = Math.max(0, danceTime - spinEnd);
+  const dizzyWave = Math.sin(dizzyTime * 5.4);
+  const dizzyWaveCos = Math.cos(dizzyTime * 5.4);
+  const fallProgress = clamp01((failureProgress - 0.08) / 0.84);
+  const fallWeight = Math.sin(fallProgress * Math.PI);
+  const fallSide = Math.cos(failureProgress * Math.PI * 0.85);
 
-  const spinYaw = spinEase * Math.PI * 10; // 5 full revolutions back to forward!
-  const bodyYawOffset = isSpinning ? spinYaw : dizzyWave * 0.26 * dizzyAmp;
+  const fullSpinYaw = Math.PI * 2 * 6.5;
+  const peakSpinSpeed = (2 * fullSpinYaw) / spinEnd;
+  const spinYawAtEnd = fullSpinYaw * spinProgress * spinProgress;
+  const deceleratedYaw = fullSpinYaw + peakSpinSpeed * stallDuration * (failureProgress - failureProgress ** 2 / 2);
+  const stutter = isAccelerating
+    ? 0
+    : Math.sin(danceTime * 10.5) * Math.sin(failureProgress * Math.PI) * 0.15;
+  const coastingYaw = fullSpinYaw + peakSpinSpeed * stallDuration * 0.5;
+  const spinningYaw = isAccelerating
+    ? spinYawAtEnd
+    : danceTime < stallEnd
+      ? deceleratedYaw + stutter
+      : coastingYaw;
+  const bodyYawOffset = danceTime < stallEnd
+    ? spinningYaw + (danceTime < spinEnd ? 0 : dizzyWave * 0.11 * Math.sin(failureProgress * Math.PI))
+    : coastingYaw + dizzyWave * 0.3 * (1 - recoveryProgress * 0.2);
 
-  const spinPulse = isSpinning ? Math.sin(danceTime * 16.0) * 0.5 + 0.5 : 0;
-  const hopY = isSpinning ? Math.sin(spinProgress * Math.PI) * spinPulse * 0.2 : 0;
-  const kneeBend = isSpinning
-    ? 0.28 + spinPulse * 0.22
-    : 0.34 + Math.abs(dizzyWave) * 0.38 * dizzyAmp;
+  const spinPulse = isAccelerating ? Math.sin(danceTime * 13.5) * 0.5 + 0.5 : 0;
+  const hopY = isAccelerating ? Math.sin(spinProgress * Math.PI) * spinPulse * 0.16 : fallWeight * 0.035;
+  const kneeBend = isAccelerating
+    ? 0.2 + spinPulse * 0.18
+    : danceTime < stallEnd
+      ? 0.28 + Math.abs(dizzyWave) * 0.22 + fallWeight * 0.38
+      : 0.52 + Math.abs(dizzyWave) * 0.2 * (1 - recoveryProgress * 0.25);
 
   const leftHip: LegEmotePose = {
     hipX: -kneeBend * 0.55,
-    hipZ: -0.18 - dizzyWave * 0.08 * dizzyAmp,
+    hipZ: -0.18 - dizzyWave * 0.12,
     kneeX: kneeBend,
     ankleX: -(kneeBend * 0.45),
-    ankleZ: 0.06 * dizzyWave * dizzyAmp,
+    ankleZ: 0.1 * dizzyWave,
   };
   const rightHip: LegEmotePose = {
     hipX: -kneeBend * 0.55,
-    hipZ: 0.18 - dizzyWave * 0.08 * dizzyAmp,
+    hipZ: 0.18 - dizzyWave * 0.12,
     kneeX: kneeBend,
     ankleX: -(kneeBend * 0.45),
-    ankleZ: 0.06 * dizzyWave * dizzyAmp,
+    ankleZ: 0.1 * dizzyWave,
   };
 
-  const armDrop = isSpinning ? 0 : smoothstep(Math.min(1, dizzyT * 2.4));
+  const armDrop = isAccelerating
+    ? 0
+    : Math.max(smoothstep(failureProgress * 0.9) * 0.88, smoothstep(recoveryProgress * 0.65));
   const leftSpinArm: ArmEmotePose = {
     shoulderX: -0.12,
     shoulderZ: 1.48,
@@ -1250,20 +1285,20 @@ function evaluateDizzySpin(danceTime: number): CharacterEmotePose {
     handScale: 1.12,
   };
   const leftDizzyArm: ArmEmotePose = {
-    shoulderX: -0.58 + dizzyWave * 0.32 * dizzyAmp,
-    shoulderZ: 0.62 + dizzyWaveCos * 0.26 * dizzyAmp,
+    shoulderX: -0.58 + dizzyWave * 0.32 - fallWeight * 0.24,
+    shoulderZ: 0.62 + dizzyWaveCos * 0.26 - fallWeight * 0.42,
     upperArmY: -0.25,
-    elbowX: -0.82,
+    elbowX: -0.82 - fallWeight * 0.36,
     wristX: 0.22,
     wristY: -0.4,
     wristZ: 0.2,
     handScale: 1.04,
   };
   const rightDizzyArm: ArmEmotePose = {
-    shoulderX: -0.58 - dizzyWave * 0.32 * dizzyAmp,
-    shoulderZ: -0.62 + dizzyWaveCos * 0.26 * dizzyAmp,
+    shoulderX: -0.58 - dizzyWave * 0.32 - fallWeight * 0.24,
+    shoulderZ: -0.62 + dizzyWaveCos * 0.26 + fallWeight * 0.42,
     upperArmY: 0.25,
-    elbowX: -0.82,
+    elbowX: -0.82 - fallWeight * 0.36,
     wristX: 0.22,
     wristY: 0.4,
     wristZ: -0.2,
@@ -1273,20 +1308,20 @@ function evaluateDizzySpin(danceTime: number): CharacterEmotePose {
   return {
     bodyYawOffset,
     hopY,
-    pelvisX: dizzyWave * 0.12 * dizzyAmp,
+    pelvisX: dizzyWave * 0.12 + fallWeight * 0.12,
     pelvisY: computePlantedPelvisY(leftHip, rightHip, hopY),
-    pelvisRotX: -0.08 + dizzyWaveCos * 0.1 * dizzyAmp,
-    pelvisRotY: dizzyWave * 0.22 * dizzyAmp,
-    pelvisRotZ: dizzyWave * 0.16 * dizzyAmp,
-    torsoRotX: isSpinning ? 0.12 : dizzyWaveCos * 0.16 * dizzyAmp,
-    torsoRotY: dizzyWave * 0.18 * dizzyAmp,
-    torsoRotZ: dizzyWave * 0.22 * dizzyAmp,
-    chestRotX: isSpinning ? 0.1 : dizzyWaveCos * 0.14 * dizzyAmp,
-    chestRotY: isSpinning ? 0.15 : -dizzyWave * 0.14 * dizzyAmp,
-    chestRotZ: dizzyWave * 0.18 * dizzyAmp,
-    headRotX: isSpinning ? -0.14 : dizzyWaveCos * 0.28 * dizzyAmp,
-    headRotY: dizzyWave * 0.34 * dizzyAmp,
-    headRotZ: dizzyWave * 0.32 * dizzyAmp,
+    pelvisRotX: -0.08 + dizzyWaveCos * 0.1 + fallWeight * 0.12,
+    pelvisRotY: dizzyWave * 0.22,
+    pelvisRotZ: dizzyWave * 0.16 + fallWeight * 0.2,
+    torsoRotX: isAccelerating ? 0.12 : dizzyWaveCos * 0.2 + fallWeight * 0.58,
+    torsoRotY: dizzyWave * 0.18,
+    torsoRotZ: dizzyWave * 0.24 + fallWeight * fallSide * 0.82,
+    chestRotX: isAccelerating ? 0.1 : dizzyWaveCos * 0.18 + fallWeight * 0.42,
+    chestRotY: isAccelerating ? 0.15 : -dizzyWave * 0.18,
+    chestRotZ: dizzyWave * 0.2 + fallWeight * fallSide * 0.52,
+    headRotX: isAccelerating ? -0.14 : dizzyWaveCos * 0.3 - fallWeight * 0.3,
+    headRotY: dizzyWave * 0.34,
+    headRotZ: dizzyWave * 0.32 - fallWeight * fallSide * 0.58,
     leftArm: lerpArm(leftSpinArm, leftDizzyArm, armDrop),
     rightArm: lerpArm(rightSpinArm, rightDizzyArm, armDrop),
     leftHip,

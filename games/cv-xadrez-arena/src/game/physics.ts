@@ -1164,6 +1164,14 @@ function stepCharacter(
   if (shouldCancelEmoteOnMovement(char.emoteVariant, input.moveForward, input.moveRight)) {
     char.emoteTimer = 0;
   }
+  if (
+    input.grappleHeld ||
+    char.grappleTargetColor ||
+    char.grabbedByColor ||
+    char.grappleAttemptTimer > 0
+  ) {
+    char.emoteTimer = 0;
+  }
   // A dance should yield immediately when the player starts a combat action.
   if (input.leftPunchPressed || input.rightPunchPressed || input.superPunchPressed) {
     char.emoteTimer = 0;
@@ -2632,6 +2640,8 @@ function resolveGrappleInitiation(
       (downedTarget || opp.grappleEscapeCooldown <= 0)
     ) {
       // Establish physical grapple and consume exactly ONE full punch charge
+      char.emoteTimer = 0;
+      opp.emoteTimer = 0;
       char.grappleTargetColor = oppColor;
       char.grappleDuration = 0;
       char.grappleAttemptTimer = 0;
@@ -2663,6 +2673,7 @@ function resolveGrappleInitiation(
       });
     } else if (dist <= grappleRange + 1.0 && char.grappleAttemptTimer <= 0) {
       // Out-of-range grab attempt must NOT consume any charge
+      char.emoteTimer = 0;
       char.grappleAttemptTimer = 0.22;
       events.push({
         type: 'grapple_attempt',

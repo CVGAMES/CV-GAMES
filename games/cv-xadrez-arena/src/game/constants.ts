@@ -10,6 +10,16 @@ export const EMOTE_DURATION_SECONDS = 6.4;
 // 720 MPEG-1 Layer III frames × 1152 samples at 44.1 kHz in the supplied Macarena cut.
 export const MACARENA_EMOTE_DURATION_SECONDS = (720 * 1152) / 44_100;
 export const MACARENA_PLAYBACK_RATE = 1.25;
+// 313 MPEG-2 Layer III frames × 576 samples at 22.05 kHz in the supplied Moonwalk clip.
+export const MOONWALK_EMOTE_DURATION_SECONDS = (313 * 576) / 22_050;
+// 138 MPEG-1 Layer III frames × 1152 samples at 44.1 kHz in the supplied laugh clip.
+export const LAUGH_TAUNT_EMOTE_DURATION_SECONDS = (138 * 1152) / 44_100;
+// 118 MPEG-1 Layer III frames × 1152 samples at 48 kHz in the supplied cry clip.
+export const CRYBABY_TAUNT_EMOTE_DURATION_SECONDS = (118 * 1152) / 48_000;
+// 486 MPEG-1 Layer III frames × 1152 samples at 44.1 kHz in the supplied Cossack clip.
+export const COSSACK_DANCE_EMOTE_DURATION_SECONDS = (486 * 1152) / 44_100;
+// 716 MPEG-1 Layer III frames × 1152 samples at 48 kHz in the supplied fan clip.
+export const DIZZY_SPIN_EMOTE_DURATION_SECONDS = (716 * 1152) / 48_000;
 export const SKELETON_SHIELD_EMOTE_DURATION_SECONDS = 5.95;
 
 export const SNAP_RADIUS = SQUARE_SIZE * 0.62; // 2.48 units forgiving square snap radius

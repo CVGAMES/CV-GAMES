@@ -1413,7 +1413,11 @@ export function ChessArena({
 
     soundFX.preloadSkeletonShield();
     soundFX.preloadMacarena();
+    soundFX.preloadMoonwalk();
     soundFX.preloadLaughTaunt();
+    soundFX.preloadCrybabyTaunt();
+    soundFX.preloadCossackDance();
+    soundFX.preloadDizzySpin();
 
     const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
@@ -2255,6 +2259,7 @@ export function ChessArena({
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
       const skeletonSyncTime = soundFX.getSkeletonShieldTime();
       const macarenaSyncTime = soundFX.getMacarenaTime();
+      const dizzySpinSyncTime = soundFX.getDizzySpinTime();
       const animationStateFor = (character: CharacterPhysicsState) => ({
         ...character,
         emoteSyncTime:
@@ -2263,7 +2268,9 @@ export function ChessArena({
               ? macarenaSyncTime
               : character.emoteVariant === 7
                 ? skeletonSyncTime
-                : null
+                : character.emoteVariant === 12
+                  ? dizzySpinSyncTime
+                  : null
             : null,
         grappleTargetKnockedDown: character.grappleTargetColor
           ? world.characters[character.grappleTargetColor].isKnockedDown

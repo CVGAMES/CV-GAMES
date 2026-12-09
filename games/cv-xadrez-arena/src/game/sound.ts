@@ -1,5 +1,6 @@
 import {
   EMOTE_DURATION_SECONDS,
+  DIZZY_SPIN_EMOTE_DURATION_SECONDS,
   MACARENA_EMOTE_DURATION_SECONDS,
   MACARENA_PLAYBACK_RATE,
   SKELETON_SHIELD_EMOTE_DURATION_SECONDS,
@@ -8,7 +9,11 @@ import type { EmoteVariant } from './emoteMotion';
 
 const SKELETON_SHIELD_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
 const MACARENA_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/macarena-emote.mp3`;
+const MOONWALK_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/moonwalk.mp3`;
 const LAUGH_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/laugh-taunt.mp3`;
+const CRYBABY_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/crybaby-taunt.mp3`;
+const COSSACK_DANCE_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/kazotsky-kick.mp3`;
+const DIZZY_SPIN_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/ventilador-concertado.mp3`;
 
 export function computeEffectiveGain(
   baseGain: number,
@@ -30,9 +35,14 @@ class SoundFX {
   private lastStepTime = 0;
   private activeEmoteCleanup: (() => void) | null = null;
   private macarenaAudioElement: HTMLAudioElement | null = null;
+  private moonwalkAudioElement: HTMLAudioElement | null = null;
   private laughTauntAudioElement: HTMLAudioElement | null = null;
+  private crybabyTauntAudioElement: HTMLAudioElement | null = null;
+  private cossackDanceAudioElement: HTMLAudioElement | null = null;
+  private dizzySpinAudioElement: HTMLAudioElement | null = null;
   private macarenaDurationSeconds = MACARENA_EMOTE_DURATION_SECONDS;
   private macarenaPlaybackActive = false;
+  private dizzySpinPlaybackActive = false;
   private skeletonAudioBytes: ArrayBuffer | null = null;
   private skeletonAudioBuffer: AudioBuffer | null = null;
   private skeletonFetchPromise: Promise<ArrayBuffer | null> | null = null;
@@ -99,8 +109,40 @@ class SoundFX {
         this.sfxVolume,
       );
     }
+    if (this.moonwalkAudioElement) {
+      this.moonwalkAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
     if (this.laughTauntAudioElement) {
       this.laughTauntAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
+    if (this.crybabyTauntAudioElement) {
+      this.crybabyTauntAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
+    if (this.cossackDanceAudioElement) {
+      this.cossackDanceAudioElement.volume = computeEffectiveGain(
+        0.95,
+        this.muted,
+        this.masterVolume,
+        this.sfxVolume,
+      );
+    }
+    if (this.dizzySpinAudioElement) {
+      this.dizzySpinAudioElement.volume = computeEffectiveGain(
         0.95,
         this.muted,
         this.masterVolume,
@@ -113,6 +155,7 @@ class SoundFX {
     const cleanup = this.activeEmoteCleanup;
     this.activeEmoteCleanup = null;
     this.macarenaPlaybackActive = false;
+    this.dizzySpinPlaybackActive = false;
     if (cleanup) cleanup();
   }
 
@@ -126,12 +169,48 @@ class SoundFX {
     audio.load();
   }
 
+  preloadMoonwalk(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.moonwalkAudioElement) return;
+    const audio = new Audio(MOONWALK_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.moonwalkAudioElement = audio;
+    audio.load();
+  }
+
   preloadLaughTaunt(): void {
     if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.laughTauntAudioElement) return;
     const audio = new Audio(LAUGH_TAUNT_AUDIO_URL);
     audio.preload = 'auto';
     audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
     this.laughTauntAudioElement = audio;
+    audio.load();
+  }
+
+  preloadCrybabyTaunt(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.crybabyTauntAudioElement) return;
+    const audio = new Audio(CRYBABY_TAUNT_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.crybabyTauntAudioElement = audio;
+    audio.load();
+  }
+
+  preloadCossackDance(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.cossackDanceAudioElement) return;
+    const audio = new Audio(COSSACK_DANCE_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.cossackDanceAudioElement = audio;
+    audio.load();
+  }
+
+  preloadDizzySpin(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.dizzySpinAudioElement) return;
+    const audio = new Audio(DIZZY_SPIN_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    this.dizzySpinAudioElement = audio;
     audio.load();
   }
 
@@ -195,6 +274,14 @@ class SoundFX {
     if (audio.ended) return this.macarenaDurationSeconds;
     if (audio.paused) return null;
     return Math.max(0, Math.min(this.macarenaDurationSeconds, audio.currentTime));
+  }
+
+  getDizzySpinTime(): number | null {
+    const audio = this.dizzySpinAudioElement;
+    if (!this.dizzySpinPlaybackActive || !audio) return null;
+    if (audio.ended) return DIZZY_SPIN_EMOTE_DURATION_SECONDS;
+    if (audio.paused) return null;
+    return Math.max(0, Math.min(DIZZY_SPIN_EMOTE_DURATION_SECONDS, audio.currentTime));
   }
 
   playStep(): void {
@@ -418,6 +505,10 @@ class SoundFX {
       this.playMacarena(durationSeconds);
       return;
     }
+    if (variant === 4) {
+      this.playMoonwalk();
+      return;
+    }
     if (variant === 6) {
       this.playSixSeven();
       return;
@@ -435,15 +526,15 @@ class SoundFX {
       return;
     }
     if (variant === 10) {
-      this.playCrybabyTaunt(durationSeconds);
+      this.playCrybabyTaunt();
       return;
     }
     if (variant === 11) {
-      this.playCossackDance(durationSeconds);
+      this.playCossackDance();
       return;
     }
     if (variant === 12) {
-      this.playDizzySpin(durationSeconds);
+      this.playDizzySpin();
       return;
     }
     this.playEmote();
@@ -560,172 +651,134 @@ class SoundFX {
     });
   }
 
-  playCrybabyTaunt(durationSeconds = EMOTE_DURATION_SECONDS): void {
+  playMoonwalk(): void {
     this.stopEmoteMusic();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.preloadMoonwalk();
+    const audio = this.moonwalkAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
 
-    const now = ctx.currentTime;
-    const masterBus = ctx.createGain();
-    masterBus.gain.setValueAtTime(1.0, now);
-    masterBus.connect(ctx.destination);
-    const stoppableNodes: Array<{ stop: (when?: number) => void }> = [];
-
-    // Mock crying "wah-wah-waaah" glides + cheeky finale chord on shrug
-    const wails: Array<[number, number, number]> = [
-      [0.05, 540, 390],
-      [0.65, 520, 370],
-      [1.25, 560, 340],
-      [2.1, 540, 390],
-      [2.7, 520, 370],
-      [3.3, 580, 320],
-      [4.2, 510, 340],
-    ];
-    for (const [offset, startFreq, endFreq] of wails) {
-      const start = now + offset;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(startFreq, start);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, start + 0.42);
-      gain.gain.setValueAtTime(0.0005, start);
-      gain.gain.linearRampToValueAtTime(this.scaleGain(0.095), start + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.45);
-      osc.connect(gain);
-      gain.connect(masterBus);
-      osc.start(start);
-      osc.stop(start + 0.47);
-      stoppableNodes.push(osc);
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // The browser may not expose currentTime until MP3 metadata is ready.
     }
 
-    // Cheeky "boing!" shrug finish at 5.3s
-    const shrugAt = now + Math.max(0.5, durationSeconds - 1.1);
-    const shrugOsc = ctx.createOscillator();
-    const shrugGain = ctx.createGain();
-    shrugOsc.type = 'sine';
-    shrugOsc.frequency.setValueAtTime(340, shrugAt);
-    shrugOsc.frequency.exponentialRampToValueAtTime(740, shrugAt + 0.24);
-    shrugGain.gain.setValueAtTime(this.scaleGain(0.1), shrugAt);
-    shrugGain.gain.exponentialRampToValueAtTime(0.0005, shrugAt + 0.28);
-    shrugOsc.connect(shrugGain);
-    shrugGain.connect(masterBus);
-    shrugOsc.start(shrugAt);
-    shrugOsc.stop(shrugAt + 0.3);
-    stoppableNodes.push(shrugOsc);
-
-    this.registerScheduledEmoteBus(ctx, masterBus, stoppableNodes, durationSeconds);
+    const cleanup = () => {
+      audio.onended = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Ignore media teardown errors.
+      }
+    };
+    this.activeEmoteCleanup = cleanup;
+    audio.onended = () => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    });
   }
 
-  playCossackDance(durationSeconds = EMOTE_DURATION_SECONDS): void {
+  playCrybabyTaunt(): void {
     this.stopEmoteMusic();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    this.preloadCrybabyTaunt();
+    const audio = this.crybabyTauntAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
 
-    const now = ctx.currentTime;
-    const masterBus = ctx.createGain();
-    masterBus.gain.setValueAtTime(1.0, now);
-    masterBus.connect(ctx.destination);
-    const stoppableNodes: Array<{ stop: (when?: number) => void }> = [];
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // The browser may not expose currentTime until MP3 metadata is ready.
+    }
 
-    // Energetic minor-key Kazachok dance riff (16 steps)
-    const stepDur = Math.max(0.2, durationSeconds / 24);
-    const riff = [
-      329.63, 440.0, 523.25, 493.88, 440.0, 392.0, 440.0, 329.63,
-      329.63, 440.0, 523.25, 587.33, 659.25, 587.33, 523.25, 493.88,
-      440.0, 523.25, 659.25, 587.33, 523.25, 493.88, 440.0, 659.25,
-    ];
-    riff.forEach((freq, idx) => {
-      const start = now + idx * stepDur;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0005, start);
-      gain.gain.linearRampToValueAtTime(this.scaleGain(0.055), start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0005, start + stepDur * 0.82);
-      osc.connect(gain);
-      gain.connect(masterBus);
-      osc.start(start);
-      osc.stop(start + stepDur * 0.85);
-      stoppableNodes.push(osc);
+    const cleanup = () => {
+      audio.onended = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Ignore media teardown errors.
+      }
+    };
+    this.activeEmoteCleanup = cleanup;
+    audio.onended = () => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    });
+  }
 
-      if (idx % 2 === 0) {
-        const bass = ctx.createOscillator();
-        const bassGain = ctx.createGain();
-        bass.type = 'triangle';
-        bass.frequency.setValueAtTime(idx % 4 === 0 ? 110 : 164.81, start);
-        bassGain.gain.setValueAtTime(this.scaleGain(0.1), start);
-        bassGain.gain.exponentialRampToValueAtTime(0.0005, start + stepDur * 0.9);
-        bass.connect(bassGain);
-        bassGain.connect(masterBus);
-        bass.start(start);
-        bass.stop(start + stepDur * 0.95);
-        stoppableNodes.push(bass);
+  playCossackDance(): void {
+    this.stopEmoteMusic();
+    this.preloadCossackDance();
+    const audio = this.cossackDanceAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
+
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // The browser may not expose currentTime until MP3 metadata is ready.
+    }
+
+    const cleanup = () => {
+      audio.onended = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Ignore media teardown errors.
+      }
+    };
+    this.activeEmoteCleanup = cleanup;
+    audio.onended = () => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    });
+  }
+
+  playDizzySpin(): void {
+    this.stopEmoteMusic();
+    this.preloadDizzySpin();
+    const audio = this.dizzySpinAudioElement;
+    if (!audio || this.muted || this.masterVolume <= 0.001 || this.sfxVolume <= 0.001) return;
+
+    audio.volume = computeEffectiveGain(0.95, this.muted, this.masterVolume, this.sfxVolume);
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // The browser may not expose currentTime until MP3 metadata is ready.
+    }
+
+    const cleanup = () => {
+      this.dizzySpinPlaybackActive = false;
+      audio.onended = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {
+        // Ignore media teardown errors.
+      }
+    };
+    this.activeEmoteCleanup = cleanup;
+    this.dizzySpinPlaybackActive = true;
+    audio.onended = () => {
+      this.dizzySpinPlaybackActive = false;
+      if (this.activeEmoteCleanup === cleanup) this.activeEmoteCleanup = null;
+    };
+    void audio.play().catch(() => {
+      if (this.activeEmoteCleanup === cleanup) {
+        this.activeEmoteCleanup = null;
+        this.dizzySpinPlaybackActive = false;
       }
     });
-
-    this.registerScheduledEmoteBus(ctx, masterBus, stoppableNodes, durationSeconds);
-  }
-
-  playDizzySpin(durationSeconds = EMOTE_DURATION_SECONDS): void {
-    this.stopEmoteMusic();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const masterBus = ctx.createGain();
-    masterBus.gain.setValueAtTime(1.0, now);
-    masterBus.connect(ctx.destination);
-    const stoppableNodes: Array<{ stop: (when?: number) => void }> = [];
-
-    // Helicopter spin rising whooshes during 0..4.35s, then cartoon dizzy wobble whistle 4.35..6.3s
-    const whooshCount = 12;
-    for (let i = 0; i < whooshCount; i++) {
-      const tNorm = i / whooshCount;
-      const start = now + tNorm * 4.05;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      const pitch = 210 + Math.sin(tNorm * Math.PI) * 320;
-      osc.frequency.setValueAtTime(pitch * 0.8, start);
-      osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, start + 0.16);
-      osc.frequency.exponentialRampToValueAtTime(pitch * 0.78, start + 0.3);
-      gain.gain.setValueAtTime(0.0005, start);
-      gain.gain.linearRampToValueAtTime(this.scaleGain(0.075), start + 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.31);
-      osc.connect(gain);
-      gain.connect(masterBus);
-      osc.start(start);
-      osc.stop(start + 0.32);
-      stoppableNodes.push(osc);
-    }
-
-    // Dizzy cartoon wobble whistle after spin ends
-    const dizzyStart = now + 4.35;
-    const wobbleOsc = ctx.createOscillator();
-    const wobbleLfo = ctx.createOscillator();
-    const wobbleLfoGain = ctx.createGain();
-    const wobbleGain = ctx.createGain();
-    wobbleOsc.type = 'triangle';
-    wobbleOsc.frequency.setValueAtTime(480, dizzyStart);
-    wobbleOsc.frequency.exponentialRampToValueAtTime(270, now + Math.max(4.6, durationSeconds - 0.15));
-    wobbleLfo.type = 'sine';
-    wobbleLfo.frequency.setValueAtTime(6.5, dizzyStart);
-    wobbleLfoGain.gain.setValueAtTime(65, dizzyStart);
-    wobbleLfo.connect(wobbleLfoGain);
-    wobbleLfoGain.connect(wobbleOsc.frequency);
-    wobbleGain.gain.setValueAtTime(0.0005, dizzyStart);
-    wobbleGain.gain.linearRampToValueAtTime(this.scaleGain(0.08), dizzyStart + 0.08);
-    wobbleGain.gain.exponentialRampToValueAtTime(0.0005, now + Math.max(4.7, durationSeconds - 0.1));
-    wobbleOsc.connect(wobbleGain);
-    wobbleGain.connect(masterBus);
-    wobbleLfo.start(dizzyStart);
-    wobbleOsc.start(dizzyStart);
-    wobbleLfo.stop(now + durationSeconds);
-    wobbleOsc.stop(now + durationSeconds);
-    stoppableNodes.push(wobbleLfo, wobbleOsc);
-
-    this.registerScheduledEmoteBus(ctx, masterBus, stoppableNodes, durationSeconds);
   }
 
   playLand(): void {
