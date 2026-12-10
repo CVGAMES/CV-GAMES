@@ -168,6 +168,30 @@ const EMOTE_OPTIONS: Array<{
   { variant: 12, icon: '🌀', label: 'Pião Maluco' },
 ];
 
+function getEmoteWheelSectorPath(index: number, count: number): string {
+  const center = 220;
+  const outerRadius = 214;
+  const innerRadius = 76;
+  const step = (Math.PI * 2) / count;
+  const start = -Math.PI / 2 - step / 2 + index * step;
+  const end = start + step;
+  const point = (radius: number, angle: number) => ({
+    x: center + Math.cos(angle) * radius,
+    y: center + Math.sin(angle) * radius,
+  });
+  const outerStart = point(outerRadius, start);
+  const outerEnd = point(outerRadius, end);
+  const innerEnd = point(innerRadius, end);
+  const innerStart = point(innerRadius, start);
+  return [
+    `M ${outerStart.x} ${outerStart.y}`,
+    `A ${outerRadius} ${outerRadius} 0 0 1 ${outerEnd.x} ${outerEnd.y}`,
+    `L ${innerEnd.x} ${innerEnd.y}`,
+    `A ${innerRadius} ${innerRadius} 0 0 0 ${innerStart.x} ${innerStart.y}`,
+    'Z',
+  ].join(' ');
+}
+
 const _vec3A = new THREE.Vector3();
 const _vec3B = new THREE.Vector3();
 const _dummy = new THREE.Object3D();
@@ -1032,15 +1056,36 @@ export function ChessArena({
       }
     };
 
-    const maybeAiTaunt = (aiColor: PlayerColor) => {
-      if (onlineModeRef.current || aiTauntCount >= 2 || elapsed - aiLastTauntAt < 40) return;
+    const maybeAiTaunt = (aiColor: PlayerColor, capturedPiece = false) => {
+      if (onlineModeRef.current) return;
       const status = engine.getStatus(humanColorRef.current);
-      if (!status.inCheck || status.isGameOver || status.moveNumber < 3) return;
+      if (status.isGameOver || status.moveNumber < 3) return;
       const level = difficultyRef.current;
-      const chanceByLevel: Record<AiDifficulty, number> = { 1: 0.08, 2: 0.18, 3: 0.34, 4: 0.5 };
-      if (Math.random() > chanceByLevel[level]) return;
+      const maxTauntsByLevel: Record<AiDifficulty, number> = { 1: 2, 2: 3, 3: 4, 4: 5 };
+      const cooldownByLevel: Record<AiDifficulty, number> = { 1: 48, 2: 36, 3: 27, 4: 21 };
+      if (aiTauntCount >= maxTauntsByLevel[level] || elapsed - aiLastTauntAt < cooldownByLevel[level]) return;
 
-      const variant: EmoteVariant = level >= 3 && Math.random() < 0.35 ? 6 : 9;
+      const chanceBySituation: Record<AiDifficulty, { check: number; capture: number; regular: number }> = {
+        1: { check: 0.3, capture: 0.38, regular: 0.08 },
+        2: { check: 0.48, capture: 0.55, regular: 0.14 },
+        3: { check: 0.66, capture: 0.72, regular: 0.2 },
+        4: { check: 0.82, capture: 0.86, regular: 0.25 },
+      };
+      const situationChance = status.inCheck
+        ? chanceBySituation[level].check
+        : capturedPiece
+          ? chanceBySituation[level].capture
+          : chanceBySituation[level].regular;
+      if (Math.random() > situationChance) return;
+
+      const emotesByLevel: Record<AiDifficulty, EmoteVariant[]> = {
+        1: [8, 9],
+        2: [1, 5, 8, 9, 10, 11],
+        3: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11],
+        4: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      };
+      const emotes = emotesByLevel[level];
+      const variant = emotes[Math.floor(Math.random() * emotes.length)];
       const character = world.characters[aiColor];
       if (
         character.isKnockedDown || character.stunTimer > 0 || character.grappleTargetColor ||
@@ -1088,7 +1133,9 @@ export function ChessArena({
           }
           hudDirty = true;
           const st = engine.getStatus(hColor);
-          if (!st.isGameOver && ev.color && ev.color !== hColor) maybeAiTaunt(ev.color);
+          if (!st.isGameOver && ev.color && ev.color !== hColor) {
+            maybeAiTaunt(ev.color, Boolean(ev.outcome?.capturedPieceId));
+          }
           if (st.isGameOver) {
             if (st.winner === hColor) {
               soundFX.playVictory();
@@ -2673,56 +2720,104 @@ export function ChessArena({
           onContextMenu={(event) => event.preventDefault()}
         >
           <section
-            className="relative flex h-[min(94vw,470px)] w-[min(94vw,470px)] items-center justify-center rounded-full border border-cyan-300/70 bg-[radial-gradient(circle_at_50%_44%,rgba(14,116,144,0.38),rgba(2,6,23,0.96)_70%)] shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
+            className="relative flex h-[min(94vw,470px)] w-[min(94vw,470px)] items-center justify-center overflow-hidden rounded-full border border-cyan-300/70 bg-slate-950 shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
             role="dialog"
             aria-modal="true"
             aria-label="Seleção de emotes"
           >
-            <div className="absolute inset-[14px] rounded-full border border-dashed border-cyan-200/25" />
-            <div className="pointer-events-none flex max-w-[170px] flex-col items-center justify-center px-2 text-center">
+            <svg
+              className="absolute inset-0 h-full w-full"
+              viewBox="0 0 440 440"
+              aria-label="Setores dos emotes"
+              onPointerMove={(event) => {
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const dx = event.clientX - (bounds.left + bounds.width / 2);
+                const dy = event.clientY - (bounds.top + bounds.height / 2);
+                if (Math.hypot(dx, dy) < bounds.width * 0.18) return;
+                const step = (Math.PI * 2) / EMOTE_OPTIONS.length;
+                const angle = Math.atan2(dy, dx);
+                const rawIndex = Math.round((angle + Math.PI / 2) / step);
+                const index = (rawIndex % EMOTE_OPTIONS.length + EMOTE_OPTIONS.length) % EMOTE_OPTIONS.length;
+                const variant = EMOTE_OPTIONS[index].variant;
+                if (emoteWheelSelectedRef.current === variant) return;
+                emoteWheelSelectedRef.current = variant;
+                setEmoteWheelSelected(variant);
+              }}
+            >
+              <circle cx="220" cy="220" r="219" fill="#0b1220" stroke="#22d3ee" strokeOpacity="0.42" strokeWidth="2" />
+              {EMOTE_OPTIONS.map((option, index) => (
+                <path
+                  key={option.variant}
+                  d={getEmoteWheelSectorPath(index, EMOTE_OPTIONS.length)}
+                  fill={emoteWheelSelected === option.variant ? '#0e7490' : index % 2 === 0 ? '#1b2433' : '#151e2c'}
+                  fillOpacity={emoteWheelSelected === option.variant ? 0.88 : 0.94}
+                  stroke="#a5b4c7"
+                  strokeOpacity={emoteWheelSelected === option.variant ? 0.8 : 0.34}
+                  strokeWidth="1.4"
+                  className="cursor-pointer transition-all duration-150"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Usar ${option.label}`}
+                  onPointerEnter={() => {
+                    emoteWheelSelectedRef.current = option.variant;
+                    setEmoteWheelSelected(option.variant);
+                  }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    finishEmoteWheelRef.current(option.variant);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    finishEmoteWheelRef.current(option.variant);
+                  }}
+                />
+              ))}
+              <circle cx="220" cy="220" r="76" fill="#080d18" stroke="#94a3b8" strokeOpacity="0.48" strokeWidth="1.5" />
+              <circle cx="220" cy="220" r="69" fill="none" stroke="#22d3ee" strokeOpacity="0.16" strokeWidth="1" />
+            </svg>
+            <div className="pointer-events-none relative z-10 flex h-[31%] w-[31%] flex-col items-center justify-center rounded-full border border-slate-500/50 bg-[#080d18]/95 px-2 text-center shadow-[0_0_20px_rgba(2,6,23,0.75)]">
               <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.26em] text-cyan-200/80">
                 Emote rápido
               </div>
-              <div className="mt-1.5 text-xs sm:text-sm font-bold text-white">
-                {emoteWheelSelected !== null ? 'Solte R para usar!' : 'Escolha um emote'}
-              </div>
-              <div className="mt-1 text-[11px] sm:text-xs text-slate-300">
+              <div className="mt-1 text-xs sm:text-sm font-bold leading-tight text-white">
                 {emoteWheelSelected === null
-                  ? 'Segure R · Solte para usar'
-                  : `${EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label} selecionado`}
+                  ? 'Escolha um emote'
+                  : EMOTE_OPTIONS.find((option) => option.variant === emoteWheelSelected)?.label}
+              </div>
+              <div className="mt-1 text-[9px] sm:text-[10px] text-slate-300">
+                {emoteWheelSelected === null
+                  ? 'Mova o mouse · Solte R'
+                  : 'Solte R ou clique para usar'}
               </div>
             </div>
             {EMOTE_OPTIONS.map((option, index) => {
               const angle = -Math.PI / 2 + (index / EMOTE_OPTIONS.length) * Math.PI * 2;
-              const leftPct = 50 + 39 * Math.cos(angle);
-              const topPct = 50 + 39 * Math.sin(angle);
+              const leftPct = 50 + 35 * Math.cos(angle);
+              const topPct = 50 + 35 * Math.sin(angle);
               return (
                 <button
                   key={option.variant}
                   type="button"
                   aria-label={`Usar ${option.label}`}
                   style={{ left: `${leftPct.toFixed(2)}%`, top: `${topPct.toFixed(2)}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-[50px] w-[66px] sm:h-[60px] sm:w-[78px] flex-col items-center justify-center gap-0.5 sm:gap-1 rounded-2xl border px-1 py-1 text-center transition duration-150 cursor-pointer ${
+                  className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 flex h-[50px] w-[54px] sm:h-[58px] sm:w-[68px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-center transition duration-150 cursor-pointer ${
                     emoteWheelSelected === option.variant
-                      ? 'scale-105 border-cyan-200 bg-cyan-400/20 text-white shadow-[0_0_24px_rgba(34,211,238,0.45)]'
-                      : 'border-slate-500/70 bg-slate-900/90 text-slate-200 hover:border-cyan-300/80 hover:text-white'
+                      ? 'scale-110 text-white drop-shadow-[0_0_8px_rgba(34,211,238,0.85)]'
+                      : 'text-slate-200 hover:text-white'
                   }`}
                   onPointerEnter={() => {
                     emoteWheelSelectedRef.current = option.variant;
                     setEmoteWheelSelected(option.variant);
-                  }}
-                  onPointerLeave={() => {
-                    if (emoteWheelSelectedRef.current !== option.variant) return;
-                    emoteWheelSelectedRef.current = null;
-                    setEmoteWheelSelected(null);
                   }}
                   onClick={(event) => {
                     event.stopPropagation();
                     finishEmoteWheelRef.current(option.variant);
                   }}
                 >
-                  <span className="text-lg sm:text-xl leading-none" aria-hidden="true">{option.icon}</span>
-                  <span className="max-w-full text-[8px] sm:text-[9px] font-extrabold leading-tight">{option.label}</span>
+                  <span className="text-[16px] sm:text-[19px] leading-none" aria-hidden="true">{option.icon}</span>
+                  <span className="text-[8px] sm:text-[9px] font-black leading-none text-cyan-100/75">{index + 1}</span>
+                  <span className="max-w-full text-[6px] sm:text-[7px] font-bold leading-[8px]">{option.label}</span>
                 </button>
               );
             })}
