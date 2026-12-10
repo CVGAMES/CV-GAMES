@@ -74,13 +74,6 @@
                 hard:'Avalia linhas seguras e considera as cadeias de quadrados que podem surgir depois.',
                 expert:'Calcula mais respostas, prioriza capturas e tenta reduzir as oportunidades do adversário.'
               }[option.id])
-          : key === 'cv-batalha-naval'
-            ? ({
-                easy:'Escolhe casas de forma aleatória e pode deixar navios inteiros fora da busca por bastante tempo.',
-                medium:'Depois de um acerto, tenta procurar casas vizinhas para seguir o contato.',
-                hard:'Estima onde os navios restantes cabem e concentra disparos nas casas mais prováveis.',
-                expert:'Cruza os acertos e as águas já verificadas para perseguir os navios com mais precisão.'
-              }[option.id])
           : option.behavior],
       ['[data-ai-difficulty-level]', `NÍVEL ${index + 1} / ${options.length}`],
       ['[data-ai-difficulty-value]', `${option.name.toLocaleUpperCase('pt-BR')} · ${index + 1}/${options.length}`],

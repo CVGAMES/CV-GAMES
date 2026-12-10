@@ -37,6 +37,10 @@
     const link = document.createElement('a');
     link.className = 'exclusive-game-card';
     link.href = game.href;
+    if (game.externalPortal === true) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
 
     const image = document.createElement('img');
     image.className = 'exclusive-game-cover';
@@ -49,7 +53,9 @@
     const title = document.createElement('strong');
     title.textContent = game.title;
     const description = document.createElement('span');
-    description.textContent = game.description || 'Jogo exclusivo do CV GAMES.';
+    description.textContent = game.externalPortal === true
+      ? `${game.description || 'Experiência externa.'} Abre em uma nova guia no site de origem.`
+      : (game.description || 'Jogo exclusivo do CV GAMES.');
     copy.append(title, description);
     link.append(image, copy);
 
@@ -67,23 +73,11 @@
 
   function renderExclusiveGames() {
     const container = document.querySelector('[data-exclusive-games]');
-    const catalog = Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : [];
+    const catalog = typeof window.CV_GAMES_GET_VISIBLE_CATALOG === 'function'
+      ? window.CV_GAMES_GET_VISIBLE_CATALOG()
+      : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : []);
     if (!container || !catalog.length) return;
-
-    let nickname = '';
-    try {
-      nickname = String(JSON.parse(localStorage.getItem('cv-games-profile') || 'null')?.nickname || '')
-        .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-    } catch {
-      // Sem perfil local válido, mantém o jogo de teste fora das páginas públicas.
-    }
-    const turboProfileAllowed = ['educvv dev1', 'educvv dev', 'lista'].includes(nickname);
-    const exclusives = catalog.filter((game) => game.exclusivo === true
-      && game.id !== 'cv-dodge'
-      && (game.id !== 'cv-turbo-circuit' || turboProfileAllowed)
-      && (game.id !== 'cv-labirinto' || turboProfileAllowed)
-      && (game.id !== 'cv-tubos' || turboProfileAllowed)
-      && (game.id !== 'cv-batalha-naval' || turboProfileAllowed));
+    const exclusives = catalog.filter((game) => game.exclusivo === true);
     if (!exclusives.length) return;
     const fragment = document.createDocumentFragment();
     exclusives.forEach((game) => fragment.appendChild(createExclusiveCard(game)));

@@ -9,13 +9,13 @@ window.CV_GAMES_CATALOG = [
   {
     id: 'tuxocide', title: 'Tuxocide', category: 'Ação', categoryKey: 'acao',
     description: 'Jogo de ação online com Tux.', tags: ['acao', 'online'],
-    type: 'Jogo online', platform: 'Navegador', href: 'tuxocide.html', image: 'CV GAMES/tuxocide/favicon_xm7QEs1.png', fallback: '🎮',
+    type: 'Jogo externo', platform: 'Navegador', href: 'https://mrbid.github.io/tuxocide/', image: 'CV GAMES/tuxocide/favicon_xm7QEs1.png', fallback: '🎮',
     rating: 5, addedAt: '2026-01-15', featured: true, recent: false, popular: false, pcFraco: false, multiplayer: false
   },
   {
     id: 'super-mario', title: 'Super Mario', category: 'Aventura', categoryKey: 'aventura',
     description: 'Aventura clássica de plataforma com Mario.', tags: ['aventura', 'plataforma', 'classico', 'online', 'leve'],
-    type: 'Jogo online', platform: 'Navegador', href: 'mario.html', image: 'https://upload.wikimedia.org/wikipedia/en/0/03/Super_Mario_Bros._box.png', fallback: '🍄',
+    type: 'Jogo externo', platform: 'Navegador', href: 'https://jcw87.github.io/c2-smb1/', image: 'https://upload.wikimedia.org/wikipedia/en/0/03/Super_Mario_Bros._box.png', fallback: '🍄',
     rating: 5, addedAt: '2026-01-15', featured: true, recent: false, popular: true, pcFraco: true, multiplayer: false
   },
   {
@@ -33,7 +33,7 @@ window.CV_GAMES_CATALOG = [
   {
     id: 'flappy-bird', title: 'Flappy Bird', category: 'Arcade', categoryKey: 'arcade',
     description: 'Desvie dos canos em um desafio arcade rápido.', tags: ['arcade', 'online', 'leve'],
-    type: 'Jogo online', platform: 'Navegador', href: 'flappy.html', image: 'CV GAMES/Flappy Bird/Flappy_Bird_icon.png', fallback: '🐦',
+    type: 'Jogo externo', platform: 'Navegador', href: 'https://nebez.github.io/floppybird/', image: 'CV GAMES/Flappy Bird/Flappy_Bird_icon.png', fallback: '🐦',
     rating: 4, addedAt: '2026-01-15', featured: true, recent: false, popular: true, pcFraco: true, multiplayer: false
   },
   {
@@ -51,7 +51,7 @@ window.CV_GAMES_CATALOG = [
   {
     id: 'slow-roads', title: 'Slow Roads', category: 'Corrida', categoryKey: 'corrida',
     description: 'Dirija por estradas abertas em uma experiência de corrida.', tags: ['corrida', 'carro', 'online'],
-    type: 'Jogo online', platform: 'Navegador', href: 'slowroads.html', image: 'CV GAMES/slosrids/slowroads_hero_1.jpg', fallback: '🏎️',
+    type: 'Jogo externo', platform: 'Navegador', href: 'https://slowroads.io/#A2-377196ed@2.00', image: 'CV GAMES/slosrids/slowroads_hero_1.jpg', fallback: '🏎️',
     rating: 4, addedAt: '2026-01-15', featured: false, recent: false, popular: true, pcFraco: false, multiplayer: false
   },
   {
@@ -163,22 +163,10 @@ window.CV_GAMES_CATALOG = [
     rating: 4, addedAt: '2026-01-15', featured: false, recent: false, popular: false, pcFraco: true, multiplayer: false
   },
   {
-    id: 'cv-dodge', title: 'CV DEFESA ORBITAL', category: 'Estratégia', categoryKey: 'estrategia',
-    description: 'Construa torres, evolua sua defesa e proteja o núcleo de ondas de inimigos neste jogo de estratégia original do CV GAMES.', tags: ['estrategia', 'defesa de torres', 'tower defense', 'ondas', 'chefes', 'cv defesa orbital', 'cv games'],
-    type: 'Jogo online', platform: 'Navegador', href: 'games/cv-dodge/index.html', image: 'games/cv-dodge/cover.svg', fallback: '✦',
-    rating: 5, addedAt: '2026-08-20', featured: true, recent: false, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
-  },
-  {
     id: 'cv-neon-breaker', title: 'CV NEON BREAKER', category: 'Arcade', categoryKey: 'arcade',
     description: 'Destrua blocos, mantenha a esfera em jogo e avance pelas fases neste arcade original do CV GAMES.', tags: ['arcade', 'blocos', 'neon', 'cv neon breaker', 'cv games', 'leve'],
     type: 'Jogo online', platform: 'Navegador', href: 'games/cv-neon-breaker/index.html', image: 'games/cv-neon-breaker/cover.svg', fallback: '🧱',
     rating: 5, addedAt: '2026-08-21', featured: true, recent: false, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
-  },
-  {
-    id: 'cv-turbo-circuit', title: 'CV TURBO CIRCUIT', category: 'Corrida', categoryKey: 'corrida',
-    description: 'Corra em circuitos vistos de cima, dispute o pódio contra quatro pilotos robôs e avance por cinco etapas cada vez mais difíceis.', tags: ['corrida', 'carros', 'campeonato', 'robôs', 'analógico', 'teclado', 'cv turbo circuit', 'cv games'],
-    type: 'Jogo online', platform: 'Navegador', href: 'games/cv-turbo-circuit/index.html', image: 'games/cv-turbo-circuit/cover.svg', fallback: '🏎️',
-    rating: 5, addedAt: '2026-10-06', featured: true, recent: true, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
   },
   {
     id: 'wasm-arcade', title: 'WASM Arcade', category: 'Arcade', categoryKey: 'arcade',
@@ -205,12 +193,6 @@ window.CV_GAMES_CATALOG = [
     rating: 5, addedAt: '2026-10-19', featured: true, recent: true, popular: false, pcFraco: false, multiplayer: false, externalPortal: true
   },
   {
-    id: 'cv-labirinto', title: 'CV LABIRINTO: ESTAÇÃO PERDIDA', category: 'Aventura', categoryKey: 'aventura',
-    description: 'Explore setores de uma estação abandonada, encontre cartões de acesso e escape dos robôs antes que o tempo acabe.', tags: ['aventura', 'labirinto', 'exploração', 'robôs', 'sobrevivência', 'cv labirinto', 'cv games'],
-    type: 'Jogo online', platform: 'Navegador', href: 'games/cv-labirinto-estacao-perdida/index.html', image: 'games/cv-labirinto-estacao-perdida/cover.svg', fallback: '🧭',
-    rating: 5, addedAt: '2026-10-18', featured: true, recent: true, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
-  },
-  {
     id: 'cv-xadrez', title: 'CV XADREZ', category: 'Puzzle', categoryKey: 'puzzle',
     description: 'Jogue xadrez com outra pessoa no mesmo dispositivo, com regras completas, histórico e tabuleiro giratório.', tags: ['xadrez', 'chess', 'estrategia', 'tabuleiro', '2 jogadores', 'multiplayer local', 'cv xadrez'],
     type: 'Jogo online', platform: 'Navegador', href: 'games/cv-xadrez/index.html', image: 'games/cv-xadrez/cover.svg', fallback: '♟️',
@@ -229,22 +211,16 @@ window.CV_GAMES_CATALOG = [
     rating: 5, addedAt: '2026-09-24', featured: true, recent: true, popular: false, pcFraco: true, multiplayer: true, exclusivo: true
   },
   {
-    id: 'cv-tubos', title: 'CV TUBOS: CORES EM ORDEM', category: 'Puzzle', categoryKey: 'puzzle',
-    description: 'Organize as cores nos tubos, avance por fases, use dicas e tente o desafio diário.', tags: ['cv tubos', 'cores em ordem', 'water sort', 'puzzle', 'logica', 'desafio diario', 'cv games'],
-    type: 'Jogo online', platform: 'Navegador', href: 'games/cv-tubos/index.html', image: 'games/cv-tubos/cover.svg', fallback: '🧪',
-    rating: 5, addedAt: '2026-10-30', featured: false, recent: true, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
-  },
-  {
-    id: 'cv-batalha-naval', title: 'CV BATALHA NAVAL', category: 'Estratégia', categoryKey: 'estrategia',
-    description: 'Posicione sua frota, leia os sinais no oceano e encontre os navios adversários em uma batalha tática.', tags: ['batalha naval', 'navios', 'estrategia', 'tabuleiro', 'contra o computador', 'cv games'],
-    type: 'Jogo online', platform: 'Navegador', href: 'games/cv-batalha-naval/index.html', image: 'games/cv-batalha-naval/cover.svg', fallback: '⚓',
-    rating: 5, addedAt: '2026-10-30', featured: false, recent: true, popular: false, pcFraco: true, multiplayer: false, exclusivo: true
-  },
-  {
     id: 'cv-quadrados', title: 'CV QUADRADOS', category: 'Puzzle', categoryKey: 'puzzle',
     description: 'Conecte pontos, complete quadrados e dispute o maior território em um tabuleiro 5×5 para dois jogadores.', tags: ['quadrados', 'dots and boxes', 'pontos e caixas', '2 jogadores', 'multiplayer local', 'estrategia', 'cv quadrados'],
     type: 'Jogo online', platform: 'Navegador', href: 'games/cv-quadrados/index.html', image: 'games/cv-quadrados/cover.svg', fallback: '▦',
     rating: 5, addedAt: '2026-09-24', featured: true, recent: true, popular: false, pcFraco: true, multiplayer: true, exclusivo: true
+  },
+  {
+    id: 'cv-xadrez-3d', title: 'CV XADREZ ARENA 3D', category: 'Estratégia', categoryKey: 'estrategia',
+    description: 'Uma experiência de xadrez em terceira dimensão na qual você controla um personagem dentro do tabuleiro, movimenta fisicamente as peças e enfrenta uma inteligência artificial em quatro níveis de dificuldade. A arena também possui combate físico entre personagens, com socos e agarrões.', tags: ['xadrez', '3d', 'arena', 'estratégia', 'cv xadrez arena 3d'],
+    type: 'Jogo em desenvolvimento', platform: 'Navegador', href: 'games/cv-xadrez-arena/portal.html', image: 'games/cv-xadrez-arena/cover.jpg', fallback: '♞',
+    rating: 5, addedAt: '2026-11-16', featured: true, recent: true, popular: false, pcFraco: false, multiplayer: false, development: true
   },
   {
     id: 'hexgl', title: 'HexGL', category: 'Corrida', categoryKey: 'corrida',
@@ -306,34 +282,18 @@ window.CV_GAMES_CATALOG = [
     type: 'Jogo externo', platform: 'Navegador', href: 'https://shar-wasm.cjoseph.workers.dev/?skipmovie', image: 'img/simpsons-hit-and-run-cover.jpg', fallback: '🚗',
     rating: 5, addedAt: '2026-11-14', featured: true, recent: false, popular: false, pcFraco: false, multiplayer: false, externalPortal: true
   },
-  {
-    id: 'cv-xadrez-3d', title: 'CV XADREZ ARENA 3D', category: 'Estratégia', categoryKey: 'estrategia',
-    description: 'Uma experiência de xadrez em terceira dimensão na qual você controla um personagem dentro do tabuleiro, movimenta fisicamente as peças e enfrenta uma inteligência artificial em quatro níveis de dificuldade. A arena também possui combate físico entre personagens, com socos e agarrões.', tags: ['xadrez', '3d', 'arena', 'estratégia', 'cv xadrez arena 3d'],
-    type: 'Jogo em desenvolvimento', platform: 'Navegador', href: 'games/cv-xadrez-arena/portal.html', image: 'games/cv-xadrez-arena/cover.jpg', fallback: '♞',
-    rating: 5, addedAt: '2026-11-16', featured: true, recent: true, popular: false, pcFraco: false, multiplayer: false, private: true, development: true
-  }
 ];
+
+window.CV_GAMES_CATALOG.forEach((game) => {
+  if (/^https?:\/\//i.test(game.href || '')) {
+    game.externalPortal = true;
+    if (game.type !== 'Portal externo') game.type = 'Jogo externo';
+  }
+});
 
 /* O catálogo visível também define quais favoritos entram nos contadores. */
 window.CV_GAMES_GET_VISIBLE_CATALOG = function () {
-  let nickname = '';
-  try {
-    nickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname
-      || JSON.parse(localStorage.getItem('cv-games-profile') || 'null')?.nickname || '')
-      .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-  } catch { /* Sem perfil válido, os jogos de teste ficam ocultos. */ }
-
-  const devProfiles = ['educvv dev1', 'educvv dev', 'lista'];
-  const canUseDevGames = devProfiles.includes(nickname);
-  const canUseOrbital = nickname === 'educvv dev1' || nickname === 'lista';
-  const canUsePrivateChess = ['educvv dev', 'educvv dev1', 'lista'].includes(nickname);
-  return window.CV_GAMES_CATALOG.filter((game) =>
-    (game.id !== 'cv-dodge' || canUseOrbital)
-    && (game.id !== 'cv-turbo-circuit' || canUseDevGames)
-    && (game.id !== 'cv-labirinto' || canUseDevGames)
-    && (game.id !== 'cv-tubos' || canUseDevGames)
-    && (game.id !== 'cv-batalha-naval' || canUseDevGames)
-    && (game.id !== 'cv-xadrez-3d' || canUsePrivateChess));
+  return window.CV_GAMES_CATALOG;
 };
 
 window.CV_GAMES_GET_VISIBLE_FAVORITE_IDS = function () {

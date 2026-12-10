@@ -1,32 +1,13 @@
 (function () {
   'use strict';
 
-  const profileNickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || '')
-    .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-  window.addEventListener('pageshow', () => {
-    const currentNickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || '')
-      .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-    if (currentNickname !== profileNickname) window.location.reload();
-  });
-  const orbitalProfileAllowed = profileNickname === 'educvv dev1' || profileNickname === 'lista';
-  const turboProfileAllowed = ['educvv dev1', 'educvv dev', 'lista'].includes(profileNickname);
-  const privateChessAllowed = ['educvv dev', 'educvv dev1', 'lista'].includes(profileNickname);
-  const labyrinthProfileAllowed = turboProfileAllowed;
-  const tubesProfileAllowed = turboProfileAllowed;
-  const navalProfileAllowed = turboProfileAllowed;
   const catalog = typeof window.CV_GAMES_GET_VISIBLE_CATALOG === 'function'
     ? window.CV_GAMES_GET_VISIBLE_CATALOG()
-    : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : [])
-      .filter((game) => (game.id !== 'cv-dodge' || orbitalProfileAllowed)
-        && (game.id !== 'cv-turbo-circuit' || turboProfileAllowed)
-        && (game.id !== 'cv-labirinto' || labyrinthProfileAllowed)
-        && (game.id !== 'cv-tubos' || tubesProfileAllowed)
-        && (game.id !== 'cv-batalha-naval' || navalProfileAllowed)
-        && (game.id !== 'cv-xadrez-3d' || privateChessAllowed));
+    : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : []);
   const stats = window.CV_GAMES_STATS;
   const favoriteStorageKey = 'cv-games-favorites';
   const themeStorageKey = 'cv-games-theme';
-  const ownGamesPriority = ['cv-starfall', ...(labyrinthProfileAllowed ? ['cv-labirinto'] : []), 'cv-xadrez', 'cv-damas', 'cv-jogo-da-velha', 'cv-quadrados', 'nexus-rota-zero', 'cv-neon-breaker', 'cv-turbo-circuit', ...(orbitalProfileAllowed ? ['cv-dodge'] : []), ...(navalProfileAllowed ? ['cv-batalha-naval'] : []), 'cv-xadrez-3d'];
+  const ownGamesPriority = ['cv-starfall', 'cv-xadrez-3d', 'cv-xadrez', 'cv-damas', 'cv-jogo-da-velha', 'cv-quadrados', 'nexus-rota-zero', 'cv-neon-breaker'];
   const filters = { category: 'todos', favoritesOnly: false };
 
   const getFavorites = () => {
@@ -76,17 +57,19 @@
     card.innerHTML = `
       <div class="card-cover">
         <img src="${game.image}" alt="Capa de ${game.title}" loading="lazy">
-        <span class="type-badge">${game.type}</span>
+        <span class="type-badge">${game.externalPortal === true ? '↗ JOGO EXTERNO' : game.type}</span>
         ${game.exclusivo === true ? '<span class="exclusive-badge">⭐ Exclusivo CV GAMES</span>' : ''}
         <button class="card-favorite" type="button" data-favorite-id="${game.id}" aria-label="${isFavorite ? 'Remover' : 'Adicionar'} ${game.title} ${isFavorite ? 'dos' : 'aos'} favoritos" aria-pressed="${isFavorite}">${isFavorite ? '♥' : '♡'}</button>
       </div>
       <div class="card-body">
         <h3>${game.title}</h3>
-        ${game.updateStatus ? `<p class="game-development-status game-update-status"><span>${game.updateStatus}</span><small>Novas funções e placar em fase de ajustes.</small></p>` : game.development === true ? '<p class="game-development-status"><span>EM DESENVOLVIMENTO</span><span>ACESSO PRIVADO</span></p>' : ''}
+        ${game.updateStatus ? `<p class="game-development-status game-update-status"><span>${game.updateStatus}</span><small>Novas funções e placar em fase de ajustes.</small></p>` : game.development === true ? '<p class="game-development-status"><span>EM DESENVOLVIMENTO</span></p>' : ''}
         <p class="card-meta">${game.category}</p>
         <div class="stars" aria-label="Avaliação visual: ${game.rating} de 5 estrelas">${ratingStars(game.rating)}</div>
         ${localVisits > 0 ? `<p class="card-local-stats">🎮 ${localVisits} ${localStatsLabel}</p>` : ''}
-        <a class="button button-primary" href="${game.href}"${game.externalPortal === true ? ' target="_blank" rel="noopener noreferrer"' : ''}${game.externalWarning === true ? ' data-external-warning="true"' : ''} data-play-game-id="${game.id}">Jogar</a>
+        ${game.development === true
+          ? `<button class="button button-primary" type="button" data-development-game-id="${game.id}">Jogar</button>`
+          : `<a class="button button-primary" href="${game.href}"${game.externalPortal === true ? ' target="_blank" rel="noopener noreferrer"' : ''}${game.externalWarning === true ? ' data-external-warning="true"' : ''} data-play-game-id="${game.id}">Jogar</a>`}
       </div>
     `;
 
@@ -136,12 +119,11 @@
   const fallbackPopularGames = catalog.filter((game) => game.popular);
   const featuredPriority = [
     'cv-starfall', 'gx-launcher', 'cv-quadrados', 'cv-xadrez', 'cv-damas', 'cv-jogo-da-velha',
-    'hexgl', 'gta-5', 'bad-ice-cream', 'level-devil', 'fireboy-watergirl',
+    'cv-xadrez-3d', 'hexgl', 'gta-5', 'bad-ice-cream', 'level-devil', 'fireboy-watergirl',
     'need-for-speed-underground-2', 'drive-mad', 'rocket-goal', 'moto-x3m',
     'bad-time-simulator', 'geometry-jump', 'super-mario-64', 'among-us',
     'skate-3', 'fnf', 'pes-6-web', 'angry-birds', 'simpsons-hit-and-run',
-    'stickman-hook', 'subway-surfers', 'cv-neon-breaker', 'cv-turbo-circuit',
-    'cv-dodge', 'cv-labirinto', 'cv-xadrez-3d'
+    'stickman-hook', 'subway-surfers', 'cv-neon-breaker'
   ];
 
   const setupNewsInvitation = () => {
@@ -352,8 +334,9 @@
     const createSearchResult = (game) => {
       const result = document.createElement('a');
       result.className = 'search-result';
-      result.href = game.href;
-      result.dataset.playGameId = game.id;
+      result.href = game.development === true ? '#jogos' : game.href;
+      if (game.development === true) result.dataset.developmentGameId = game.id;
+      else result.dataset.playGameId = game.id;
       result.setAttribute('role', 'option');
       result.setAttribute('aria-label', `${game.title}, ${game.category}${game.externalPortal === true ? ', abre em outra aba' : ''}${game.externalWarning === true ? ', mostra aviso de site externo antes de abrir' : ''}`);
       if (game.externalWarning === true) result.dataset.externalWarning = 'true';
@@ -379,7 +362,7 @@
       const title = document.createElement('strong');
       title.textContent = game.title;
       const category = document.createElement('span');
-      category.textContent = game.category;
+      category.textContent = game.externalPortal === true ? `${game.category} · ↗ Jogo externo` : game.category;
       copy.append(title, category);
       result.append(cover, copy);
 
@@ -540,6 +523,14 @@
         return;
       }
 
+      const developmentButton = event.target.closest('[data-development-game-id]');
+      if (developmentButton) {
+        const developmentGame = catalog.find((game) => game.id === developmentButton.dataset.developmentGameId);
+        event.preventDefault();
+        window.alert(`${developmentGame?.title || 'Este jogo'} ainda está em desenvolvimento. A opção de jogar será liberada quando estiver pronto.`);
+        return;
+      }
+
       const guardedExternalLink = event.target.closest('[data-external-warning="true"]');
       if (guardedExternalLink) {
         event.preventDefault();
@@ -547,6 +538,8 @@
         const continueLink = warningDialog?.querySelector('[data-warning-continue]');
         if (!warningDialog || !continueLink) return;
         continueLink.href = guardedExternalLink.href;
+        continueLink.target = '_blank';
+        continueLink.rel = 'noopener noreferrer';
         continueLink.dataset.playGameId = guardedExternalLink.dataset.playGameId;
         if (typeof warningDialog.showModal === 'function') warningDialog.showModal();
         else warningDialog.setAttribute('open', '');

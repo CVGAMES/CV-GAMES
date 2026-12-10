@@ -12,7 +12,7 @@
   const neonGameId = 'cv-neon-breaker';
   const neonPhaseCount = 5;
   const neonComboTarget = 5;
-  const fanExclusiveGameIds = Object.freeze(['cv-dodge', neonGameId]);
+  const fanExclusiveGameIds = Object.freeze(['cv-starfall', neonGameId]);
 
   const definitions = Object.freeze([
     {
@@ -52,7 +52,7 @@
     },
     {
       id: 'fa-cv-games', icon: '⭐', title: 'Fã do CV GAMES',
-      description: 'Jogue CV DEFESA ORBITAL e CV NEON BREAKER.',
+      description: 'Jogue CV STARFALL e CV NEON BREAKER.',
       progress: (metrics) => ({ current: metrics.progress.exclusiveGames, target: fanExclusiveGameIds.length, label: 'jogos exclusivos' })
     },
     {
@@ -161,17 +161,7 @@
     if (typeof window.CV_GAMES_GET_VISIBLE_CATALOG === 'function') {
       return window.CV_GAMES_GET_VISIBLE_CATALOG();
     }
-    const catalog = Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : [];
-    let nickname = '';
-    try {
-      nickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname
-        || JSON.parse(localStorage.getItem('cv-games-profile') || 'null')?.nickname || '')
-        .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-    } catch { /* Sem perfil válido, jogos de teste ficam ocultos. */ }
-    const tubesAllowed = ['educvv dev1', 'educvv dev', 'lista'].includes(nickname);
-    return catalog.filter((game) => (game.id !== 'cv-tubos' || tubesAllowed)
-      && (game.id !== 'cv-batalha-naval' || tubesAllowed)
-      && (game.id !== 'cv-xadrez-3d' || ['educvv dev', 'educvv dev1', 'lista'].includes(nickname)));
+    return Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : [];
   };
 
   const getFavoriteIds = (availableIds) => {

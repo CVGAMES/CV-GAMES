@@ -132,8 +132,6 @@
 
 :root[data-theme="christmas"] .button-secondary,
 :root[data-theme="christmas"] .catalog-reset,
-:root[data-theme="christmas"] .download-clear,
-:root[data-theme="christmas"] .download-category-chip,
 :root[data-theme="christmas"] .category-chip {
   border-color: var(--line);
   background: color-mix(in srgb, var(--surface-solid) 86%, var(--christmas-red-soft));
@@ -142,8 +140,6 @@
 
 :root[data-theme="christmas"] .button-secondary:hover,
 :root[data-theme="christmas"] .catalog-reset:hover,
-:root[data-theme="christmas"] .download-clear:hover,
-:root[data-theme="christmas"] .download-category-chip:hover,
 :root[data-theme="christmas"] .category-chip:hover,
 :root[data-theme="christmas"] .category-chip:focus-visible,
 :root[data-theme="christmas"] .category-chip.is-selected,
@@ -154,9 +150,7 @@
 
 :root[data-theme="christmas"] .search-box,
 :root[data-theme="christmas"] .search-results,
-:root[data-theme="christmas"] .download-search,
 :root[data-theme="christmas"] .search-result,
-:root[data-theme="christmas"] .download-card,
 :root[data-theme="christmas"] .game-card,
 :root[data-theme="christmas"] .central-home-card,
 :root[data-theme="christmas"] .institutional-section,
@@ -164,8 +158,6 @@
 :root[data-theme="christmas"] .central-hero,
 :root[data-theme="christmas"] .central-section,
 :root[data-theme="christmas"] .central-notice,
-:root[data-theme="christmas"] .downloads-hero,
-:root[data-theme="christmas"] .download-notice,
 :root[data-theme="christmas"] .game-hero,
 :root[data-theme="christmas"] .game-details,
 :root[data-theme="christmas"] .profile-hero,
@@ -181,7 +173,6 @@
 }
 
 :root[data-theme="christmas"] .game-card:hover,
-:root[data-theme="christmas"] .download-card:hover,
 :root[data-theme="christmas"] .central-home-card:hover,
 :root[data-theme="christmas"] .central-home-card:focus-visible {
   border-color: var(--primary);
@@ -189,7 +180,6 @@
 }
 
 :root[data-theme="christmas"] .type-badge,
-:root[data-theme="christmas"] .download-new,
 :root[data-theme="christmas"] .game-development-status span {
   border-color: rgba(240, 198, 111, .42);
   background: rgba(105, 45, 48, .8);
@@ -230,7 +220,6 @@
 }
 
 :root[data-theme="christmas"] .central-hero,
-:root[data-theme="christmas"] .downloads-hero,
 :root[data-theme="christmas"] .institutional-hero,
 :root[data-theme="christmas"] .game-hero,
 :root[data-theme="christmas"] .profile-hero,
@@ -459,7 +448,6 @@
 }
 
 :root[data-theme="christmas"] .type-badge,
-:root[data-theme="christmas"] .download-new,
 :root[data-theme="christmas"] .game-development-status span {
   border-color: rgba(230, 207, 155, .3);
   background: rgba(53, 45, 38, .78);
@@ -468,16 +456,12 @@
 
 :root[data-theme="christmas"] .button-secondary,
 :root[data-theme="christmas"] .catalog-reset,
-:root[data-theme="christmas"] .download-clear,
-:root[data-theme="christmas"] .download-category-chip,
 :root[data-theme="christmas"] .category-chip {
   background: color-mix(in srgb, var(--surface-solid) 92%, #272c24);
 }
 
 :root[data-theme="christmas"] .button-secondary:hover,
 :root[data-theme="christmas"] .catalog-reset:hover,
-:root[data-theme="christmas"] .download-clear:hover,
-:root[data-theme="christmas"] .download-category-chip:hover,
 :root[data-theme="christmas"] .category-chip:hover,
 :root[data-theme="christmas"] .category-chip:focus-visible,
 :root[data-theme="christmas"] .category-chip.is-selected,
@@ -599,8 +583,6 @@
 
 :root[data-theme="christmas"] .button-secondary,
 :root[data-theme="christmas"] .catalog-reset,
-:root[data-theme="christmas"] .download-clear,
-:root[data-theme="christmas"] .download-category-chip,
 :root[data-theme="christmas"] .category-chip {
   border-color: rgba(112, 176, 232, .25);
   background: color-mix(in srgb, var(--surface-solid) 92%, #0b192a);
@@ -608,8 +590,6 @@
 
 :root[data-theme="christmas"] .button-secondary:hover,
 :root[data-theme="christmas"] .catalog-reset:hover,
-:root[data-theme="christmas"] .download-clear:hover,
-:root[data-theme="christmas"] .download-category-chip:hover,
 :root[data-theme="christmas"] .category-chip:hover,
 :root[data-theme="christmas"] .category-chip:focus-visible,
 :root[data-theme="christmas"] .category-chip.is-selected,
@@ -619,7 +599,6 @@
 }
 
 :root[data-theme="christmas"] .game-card:hover,
-:root[data-theme="christmas"] .download-card:hover,
 :root[data-theme="christmas"] .central-home-card:hover,
 :root[data-theme="christmas"] .central-home-card:focus-visible {
   border-color: color-mix(in srgb, var(--primary) 72%, var(--christmas-gold));
@@ -638,7 +617,6 @@
 }
 
 :root[data-theme="christmas"] .central-hero,
-:root[data-theme="christmas"] .downloads-hero,
 :root[data-theme="christmas"] .institutional-hero,
 :root[data-theme="christmas"] .game-hero,
 :root[data-theme="christmas"] .profile-hero,
@@ -727,8 +705,6 @@
   }
 }
 /* Repete o vermelho suave nos outros três botões mostrados. */
-:root[data-theme="christmas"] .download-card .button-primary,
-:root[data-theme="christmas"] .downloads-hero > a.button-primary,
 :root[data-theme="christmas"] .hero-actions > a.button-primary[href="#jogos"] {
   border: 1px solid rgba(241, 211, 143, .86);
   background: linear-gradient(115deg, #874052, #ad5d60 72%, #c87a64);
@@ -736,10 +712,6 @@
   box-shadow: 0 8px 22px rgba(112, 46, 62, .22), inset 0 1px rgba(255, 255, 255, .2);
 }
 
-:root[data-theme="christmas"] .download-card .button-primary:hover,
-:root[data-theme="christmas"] .download-card .button-primary:focus-visible,
-:root[data-theme="christmas"] .downloads-hero > a.button-primary:hover,
-:root[data-theme="christmas"] .downloads-hero > a.button-primary:focus-visible,
 :root[data-theme="christmas"] .hero-actions > a.button-primary[href="#jogos"]:hover,
 :root[data-theme="christmas"] .hero-actions > a.button-primary[href="#jogos"]:focus-visible {
   background: linear-gradient(115deg, #a34c5c, #c36d68 72%, #d68a6b);
@@ -780,8 +752,6 @@
 
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .button-secondary,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .catalog-reset,
-:root[data-theme="christmas"] body:not(.cv-starfall-page) .download-clear,
-:root[data-theme="christmas"] body:not(.cv-starfall-page) .download-category-chip,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .category-chip {
   border-color: rgba(205, 112, 124, .42);
   background: linear-gradient(145deg, rgba(82, 43, 57, .96), rgba(47, 31, 43, .98));
@@ -791,8 +761,6 @@
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .button-secondary:hover,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .button-secondary:focus-visible,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .catalog-reset:hover,
-:root[data-theme="christmas"] body:not(.cv-starfall-page) .download-clear:hover,
-:root[data-theme="christmas"] body:not(.cv-starfall-page) .download-category-chip:hover,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .category-chip:hover,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .category-chip:focus-visible,
 :root[data-theme="christmas"] body:not(.cv-starfall-page) .category-chip.is-selected,
