@@ -460,6 +460,7 @@ export function ChessArena({
   const [initAttempt, setInitAttempt] = useState(0);
   const [emoteWheelOpen, setEmoteWheelOpen] = useState(false);
   const [emoteWheelSelected, setEmoteWheelSelected] = useState<EmoteVariant | null>(null);
+  const emoteWheelElementRef = useRef<HTMLElement | null>(null);
   const emoteWheelOpenRef = useRef(false);
   const emoteWheelSelectedRef = useRef<EmoteVariant | null>(null);
   const emoteWheelWasAimLockedRef = useRef(false);
@@ -2718,8 +2719,24 @@ export function ChessArena({
           className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/65 px-4"
           role="presentation"
           onContextMenu={(event) => event.preventDefault()}
+          onPointerMove={(event) => {
+            const bounds = emoteWheelElementRef.current?.getBoundingClientRect();
+            if (!bounds) return;
+            const dx = event.clientX - (bounds.left + bounds.width / 2);
+            const dy = event.clientY - (bounds.top + bounds.height / 2);
+            if (Math.hypot(dx, dy) < bounds.width * 0.18) return;
+            const step = (Math.PI * 2) / EMOTE_OPTIONS.length;
+            const angle = Math.atan2(dy, dx);
+            const rawIndex = Math.round((angle + Math.PI / 2) / step);
+            const index = (rawIndex % EMOTE_OPTIONS.length + EMOTE_OPTIONS.length) % EMOTE_OPTIONS.length;
+            const variant = EMOTE_OPTIONS[index].variant;
+            if (emoteWheelSelectedRef.current === variant) return;
+            emoteWheelSelectedRef.current = variant;
+            setEmoteWheelSelected(variant);
+          }}
         >
           <section
+            ref={emoteWheelElementRef}
             className="relative flex h-[min(94vw,470px)] w-[min(94vw,470px)] items-center justify-center overflow-hidden rounded-full border border-cyan-300/70 bg-slate-950 shadow-[0_0_35px_rgba(34,211,238,0.24),inset_0_0_28px_rgba(34,211,238,0.12)]"
             role="dialog"
             aria-modal="true"
@@ -2729,20 +2746,6 @@ export function ChessArena({
               className="absolute inset-0 h-full w-full"
               viewBox="0 0 440 440"
               aria-label="Setores dos emotes"
-              onPointerMove={(event) => {
-                const bounds = event.currentTarget.getBoundingClientRect();
-                const dx = event.clientX - (bounds.left + bounds.width / 2);
-                const dy = event.clientY - (bounds.top + bounds.height / 2);
-                if (Math.hypot(dx, dy) < bounds.width * 0.18) return;
-                const step = (Math.PI * 2) / EMOTE_OPTIONS.length;
-                const angle = Math.atan2(dy, dx);
-                const rawIndex = Math.round((angle + Math.PI / 2) / step);
-                const index = (rawIndex % EMOTE_OPTIONS.length + EMOTE_OPTIONS.length) % EMOTE_OPTIONS.length;
-                const variant = EMOTE_OPTIONS[index].variant;
-                if (emoteWheelSelectedRef.current === variant) return;
-                emoteWheelSelectedRef.current = variant;
-                setEmoteWheelSelected(variant);
-              }}
             >
               <circle cx="220" cy="220" r="219" fill="#0b1220" stroke="#22d3ee" strokeOpacity="0.42" strokeWidth="2" />
               {EMOTE_OPTIONS.map((option, index) => (
