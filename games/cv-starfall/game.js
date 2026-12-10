@@ -133,8 +133,8 @@
   ].map(([id, path]) => { const image = new Image(); image.src = new URL(path, document.baseURI).href; return [id, image]; }));
   const eclipseShrineSprite = new Image();
   eclipseShrineSprite.src = new URL('eclipse-shrine.png', document.baseURI).href;
-  const eclipseDomainVideoUrl = new URL('../../CV GAMES/sprite nave sprites/video começo esnpnação de dominio.mp4', document.baseURI).href;
-  const eclipseDomainMusicUrl = new URL('../../CV GAMES/sprite nave sprites/audio music apara fundo depois que video acabar.m4a', document.baseURI).href;
+  const eclipseDomainVideoUrl = new URL('media/video começo esnpnação de dominio.mp4', document.baseURI).href;
+  const eclipseDomainMusicUrl = new URL('audio/audio music apara fundo depois que video acabar.m4a', document.baseURI).href;
   const canvas = document.querySelector('[data-game-canvas]');
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return;
@@ -1241,7 +1241,7 @@
       const reward = document.createElement('div'); reward.className = 'daily-mission-reward';
       const rewardDetails = document.createElement('div'); rewardDetails.className = 'daily-mission-reward-copy';
       const rewardLabel = document.createElement('span'); rewardLabel.className = 'daily-mission-reward-label';
-      const coin = document.createElement('img'); coin.src = '../../img/cv-coin.png'; coin.alt = '';
+      const coin = document.createElement('img'); coin.src = '../../img/cv-coin/cv-coin.png'; coin.alt = '';
       const rewardText = document.createElement('span'); rewardText.textContent = 'RECOMPENSA'; rewardLabel.append(coin, rewardText);
       const amount = document.createElement('strong'); amount.textContent = '+' + mission.reward + ' ';
       const currency = document.createElement('small'); currency.textContent = 'CV Coins'; amount.append(currency);

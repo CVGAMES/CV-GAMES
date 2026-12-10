@@ -1,6 +1,6 @@
 # CV GAMES
 
-![Logo do CV GAMES](img/cv-games-logo-natal.png)
+![Logo do CV GAMES](img/favicon/cv-games-logo-natal.png)
 
 **CV GAMES** é um portal independente de jogos para navegador, criado por **Eduardo Valentin Carneiro**, no Brasil. O projeto apresenta jogos originais e uma seleção identificada de títulos de terceiros. Os jogos externos abrem diretamente nos sites de origem.
 
@@ -64,8 +64,11 @@ O site é uma aplicação estática feita com **HTML, CSS e JavaScript**, sem et
 | `js/supabase-config.js` | URL e chave pública do Supabase; nenhum segredo de conta |
 | `js/account-auth.js` | Sessão de autenticação restrita do perfil `educvv` |
 | `games/cv-starfall/AUTH-SETUP.md` | Etapas para criar a conta e ativar as regras seguras do ranking |
-| `img/` | Logos, capas e imagens do portal |
-| `music/` | Músicas usadas em jogos compatíveis |
+| `img/logo jogos/` | Capas do catálogo, com nomes baseados nos jogos |
+| `img/favicon/` | Ícones e marcas do site |
+| `img/cv-coin/` | Imagens da CV Coin |
+| `img/perfil/` | Imagens usadas no perfil |
+| `audios/` | Músicas separadas por jogo |
 | `central.html` | Central gamer e links de utilidade |
 | `emuladores.html` | Seletor e informações dos emuladores |
 | `novidades.html` | Registro público das atualizações |
