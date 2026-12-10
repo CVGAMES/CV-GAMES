@@ -119,9 +119,10 @@ export interface ArenaController {
   setObserverMode: (mode: CameraMode) => void;
   cycleFocusTarget: () => void;
   choosePromotion: (pieceType: Exclude<PieceType, 'p' | 'k'>) => void;
+  openEmoteWheel: () => void;
   setTouchMovement: (forward: number, right: number) => void;
   setTouchAction: (
-    action: 'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch',
+    action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch',
     pressed: boolean,
   ) => void;
   reinitialize: () => void;
@@ -464,6 +465,7 @@ export function ChessArena({
   const emoteWheelOpenRef = useRef(false);
   const emoteWheelSelectedRef = useRef<EmoteVariant | null>(null);
   const emoteWheelWasAimLockedRef = useRef(false);
+  const openEmoteWheelRef = useRef<() => void>(() => {});
   const performEmoteRef = useRef<(variant: EmoteVariant) => void>(() => {});
   const finishEmoteWheelRef = useRef<(variant: EmoteVariant | null) => void>(() => {});
 
@@ -890,9 +892,10 @@ export function ChessArena({
     const keysDown = new Set<string>();
     const justPressed = new Set<string>();
     const combatInput = new CombatInputProcessor();
-    const touchActions = new Set<'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch'>();
+    const touchActions = new Set<'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch'>();
     let touchMoveForward = 0;
     let touchMoveRight = 0;
+    let nextTouchPunchSide: 'left' | 'right' = 'left';
     let touchSprintHeld = false;
     let touchJumpHeld = false;
     let lmbHeld = false;
@@ -1325,6 +1328,7 @@ export function ChessArena({
         currentAiController.reset(aColor);
         combatInput.reset();
         touchActions.clear();
+        nextTouchPunchSide = 'left';
         touchMoveForward = 0;
         touchMoveRight = 0;
         touchSprintHeld = false;
@@ -1408,6 +1412,7 @@ export function ChessArena({
           emitHud(true);
         }
       },
+      openEmoteWheel: () => openEmoteWheelRef.current(),
       setTouchMovement: (forward: number, right: number) => {
         touchMoveForward = clampValue(forward, -1, 1);
         touchMoveRight = clampValue(right, -1, 1);
@@ -1598,21 +1603,26 @@ export function ChessArena({
     };
     finishEmoteWheelRef.current = finishEmoteWheel;
 
+    const openEmoteWheel = () => {
+      if (!canAcceptGameplayInput() || emoteWheelOpenRef.current) return;
+      emoteWheelWasAimLockedRef.current =
+        mouseLocked || nativePointerLocked || document.pointerLockElement === canvas;
+      emoteWheelOpenRef.current = true;
+      emoteWheelSelectedRef.current = null;
+      setEmoteWheelOpen(true);
+      setEmoteWheelSelected(null);
+      if (mouseLocked || nativePointerLocked || document.pointerLockElement === canvas) {
+        releaseMouseLock(false);
+      }
+    };
+    openEmoteWheelRef.current = openEmoteWheel;
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (!canAcceptGameplayInput()) return;
 
       if (e.code === 'KeyR') {
         e.preventDefault();
-        if (e.repeat || emoteWheelOpenRef.current) return;
-        emoteWheelWasAimLockedRef.current =
-          mouseLocked || nativePointerLocked || document.pointerLockElement === canvas;
-        emoteWheelOpenRef.current = true;
-        emoteWheelSelectedRef.current = null;
-        setEmoteWheelOpen(true);
-        setEmoteWheelSelected(null);
-        if (mouseLocked || nativePointerLocked || document.pointerLockElement === canvas) {
-          releaseMouseLock(false);
-        }
+        if (!e.repeat) openEmoteWheelRef.current();
         return;
       }
 
@@ -1779,7 +1789,7 @@ export function ChessArena({
     };
 
     const setTouchAction = (
-      action: 'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch',
+      action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch',
       pressed: boolean,
     ) => {
       if (touchActions.has(action) === pressed) return;
@@ -1793,6 +1803,12 @@ export function ChessArena({
       } else if (action === 'grapple') {
         setTouchHand('left', pressed);
         setTouchHand('right', pressed);
+      } else if (action === 'punch' && pressed) {
+        const side = nextTouchPunchSide;
+        nextTouchPunchSide = side === 'left' ? 'right' : 'left';
+        const nowMs = performance.now();
+        combatInput.recordMouseDown(side, nowMs);
+        combatInput.recordMouseUp(side, nowMs);
       } else if (action === 'jump') {
         touchJumpHeld = pressed;
         if (pressed) {
@@ -2669,6 +2685,7 @@ export function ChessArena({
           setObserverMode: () => {},
           cycleFocusTarget: () => {},
           choosePromotion: () => {},
+          openEmoteWheel: () => {},
           setTouchMovement: () => {},
           setTouchAction: () => {},
           applyOnlineMove: () => false,
@@ -2689,6 +2706,7 @@ export function ChessArena({
       emoteWheelWasAimLockedRef.current = false;
       performEmoteRef.current = () => {};
       finishEmoteWheelRef.current = () => {};
+      openEmoteWheelRef.current = () => {};
       clearScheduledTick();
       cleanupListeners?.();
       aiController?.dispose();

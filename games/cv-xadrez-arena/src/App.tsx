@@ -343,6 +343,7 @@ export default function App() {
       controllerRef.current?.setTouchAction('leftHand', false);
       controllerRef.current?.setTouchAction('rightHand', false);
       controllerRef.current?.setTouchAction('grapple', false);
+      controllerRef.current?.setTouchAction('punch', false);
       controllerRef.current?.setTouchAction('jump', false);
       controllerRef.current?.setTouchAction('sprint', false);
       controllerRef.current?.setTouchAction('superPunch', false);
@@ -1332,6 +1333,7 @@ export default function App() {
       {(phase === 'playing' || onlineMatchInteractionEnabled) && isTouchDevice && (
         <MobileGameHud
           hud={hud}
+          isPlaying={phase === 'playing'}
           onlineMode={onlineMode}
           onlineOpponentNickname={onlineOpponentNickname}
           difficultyLabel={activeDifficultyInfo.name}
