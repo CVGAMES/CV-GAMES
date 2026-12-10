@@ -15,6 +15,7 @@ export interface OnlineMove {
   to: string;
   color: PlayerColor;
   promotion?: Exclude<PieceType, 'p' | 'k'>;
+  clock?: { wMs: number; bMs: number };
 }
 
 export interface OnlineArenaFrame {
@@ -38,6 +39,7 @@ export type QuickMatchStatus = 'connecting' | 'searching' | 'matched' | 'error';
 export interface QuickMatchState {
   status: QuickMatchStatus;
   message: string;
+  waitingCount: number;
 }
 
 export interface QuickMatchPair {
@@ -61,13 +63,14 @@ interface PresenceMessage {
 
 interface RealtimeChannel {
   on(type: 'presence', filter: { event: 'sync' }, callback: () => void): this;
-  on(type: 'broadcast', filter: { event: 'move' | 'frame' | 'quick-match-offer' | 'quick-match-accept' | 'quick-match-commit' }, callback: (message: PresenceMessage) => void): this;
+  on(type: 'broadcast', filter: { event: 'move' | 'frame' | 'timeout' | 'quick-match-offer' | 'quick-match-accept' | 'quick-match-commit' }, callback: (message: PresenceMessage) => void): this;
   subscribe(callback: (status: string) => void): this;
   track(state: PresenceMember): Promise<unknown>;
   send(
     message:
       | { type: 'broadcast'; event: 'move'; payload: OnlineMove }
       | { type: 'broadcast'; event: 'frame'; payload: OnlineArenaFrame }
+      | { type: 'broadcast'; event: 'timeout'; payload: { color: PlayerColor } }
       | { type: 'broadcast'; event: 'quick-match-offer' | 'quick-match-accept' | 'quick-match-commit'; payload: Record<string, unknown> },
   ): Promise<unknown>;
   presenceState(): Record<string, PresenceMember[]>;
@@ -182,6 +185,12 @@ function parseOnlineMove(value: unknown): OnlineMove | null {
     to: move.to,
     color: move.color,
     promotion: move.promotion,
+    ...(move.clock && typeof move.clock === 'object' &&
+      Number.isFinite(move.clock.wMs) && Number.isFinite(move.clock.bMs) &&
+      move.clock.wMs >= 0 && move.clock.bMs >= 0 &&
+      move.clock.wMs <= 60 * 60 * 1000 && move.clock.bMs <= 60 * 60 * 1000
+      ? { clock: { wMs: move.clock.wMs, bMs: move.clock.bMs } }
+      : {}),
   };
 }
 
@@ -361,6 +370,7 @@ export class OnlineRoomSession {
   private readonly onState: (state: OnlineRoomState) => void;
   private readonly onMove: (move: OnlineMove) => void;
   private readonly onFrame: (frame: OnlineArenaFrame) => void;
+  private readonly onTimeout: (color: PlayerColor, clock?: { wMs: number; bMs: number }) => void;
   private state: OnlineRoomState;
   private lastPublishedState = '';
   private tracked = false;
@@ -377,6 +387,7 @@ export class OnlineRoomSession {
     onState: (state: OnlineRoomState) => void,
     onMove: (move: OnlineMove) => void,
     onFrame: (frame: OnlineArenaFrame) => void,
+    onTimeout: (color: PlayerColor, clock?: { wMs: number; bMs: number }) => void,
   ) {
     const config = window.parent.CV_GAMES_SUPABASE;
     const sdk = window.parent.supabase;
@@ -391,6 +402,7 @@ export class OnlineRoomSession {
     this.onState = onState;
     this.onMove = onMove;
     this.onFrame = onFrame;
+    this.onTimeout = onTimeout;
     this.state = {
       code: this.code,
       role,
@@ -416,6 +428,17 @@ export class OnlineRoomSession {
     this.channel.on('broadcast', { event: 'frame' }, ({ payload }) => {
       const frame = parseOnlineArenaFrame(payload, this.localColor === 'w' ? 'b' : 'w', this.localColor);
       if (frame && !this.disposed) this.onFrame(frame);
+    });
+    this.channel.on('broadcast', { event: 'timeout' }, ({ payload }) => {
+      if (!payload || typeof payload !== 'object' || this.disposed) return;
+      const message = payload as { color?: unknown; wMs?: unknown; bMs?: unknown };
+      const color = message.color;
+      const clock = typeof message.wMs === 'number' && typeof message.bMs === 'number' &&
+        Number.isFinite(message.wMs) && Number.isFinite(message.bMs) &&
+        message.wMs >= 0 && message.bMs >= 0 && message.wMs <= 60 * 60 * 1000 && message.bMs <= 60 * 60 * 1000
+        ? { wMs: message.wMs, bMs: message.bMs }
+        : undefined;
+      if ((color === 'w' || color === 'b') && color !== this.localColor) this.onTimeout(color, clock);
     });
     this.channel.subscribe((status) => {
       if (this.disposed) return;
@@ -541,6 +564,15 @@ export class OnlineRoomSession {
     }
   }
 
+  async sendTimeout(color: PlayerColor, clock: { wMs: number; bMs: number }): Promise<void> {
+    if (this.disposed || this.state.status !== 'ready' || color !== this.localColor) return;
+    try {
+      await this.channel.send({ type: 'broadcast', event: 'timeout', payload: { color, ...clock } });
+    } catch {
+      // The local clock still ends the match if the peer has already disconnected.
+    }
+  }
+
   async sendFrame(frame: OnlineArenaFrame): Promise<void> {
     const now = performance.now();
     if (this.disposed || this.state.status !== 'ready' || frame.actor.color !== this.localColor || now - this.lastFrameSentAt < 50) return;
@@ -569,7 +601,7 @@ export class QuickMatchSession {
   private readonly nickname: string;
   private readonly onState: (state: QuickMatchState) => void;
   private readonly onMatch: (pair: QuickMatchPair) => void;
-  private state: QuickMatchState = { status: 'connecting', message: 'Conectando à fila de partidas…' };
+  private state: QuickMatchState = { status: 'connecting', message: 'Conectando à fila de partidas…', waitingCount: 1 };
   private localQueueState: QuickQueueState | 'connecting' = 'connecting';
   private activeOffer: { guestSessionId: string; code: string } | null = null;
   private pendingOffer: { leaderSessionId: string; code: string } | null = null;
@@ -621,10 +653,20 @@ export class QuickMatchSession {
     return this.state;
   }
 
-  private publish(state: QuickMatchState): void {
+  private publish(state: Omit<QuickMatchState, 'waitingCount'> & { waitingCount?: number }): void {
     if (this.disposed) return;
-    this.state = state;
-    this.onState(state);
+    const waitingCount = state.status === 'matched' || state.status === 'error'
+      ? 0
+      : state.waitingCount ?? this.countWaitingPlayers();
+    this.state = { ...state, waitingCount };
+    this.onState(this.state);
+  }
+
+  private countWaitingPlayers(): number {
+    const count = this.currentMembers().filter((member) =>
+      member.quickMatchState === 'searching' || member.quickMatchState === 'offering',
+    ).length;
+    return Math.max(count, this.localQueueState === 'searching' || this.localQueueState === 'offering' ? 1 : 0);
   }
 
   private fail(message: string): void {
@@ -691,6 +733,13 @@ export class QuickMatchSession {
   private syncQueue(): void {
     if (!this.tracked || this.disposed || this.completionStarted) return;
     const members = this.currentMembers();
+    const waitingCount = Math.max(
+      members.filter((member) => member.quickMatchState === 'searching' || member.quickMatchState === 'offering').length,
+      this.localQueueState === 'searching' || this.localQueueState === 'offering' ? 1 : 0,
+    );
+    if (this.state.status !== 'matched' && this.state.status !== 'error' && this.state.waitingCount !== waitingCount) {
+      this.publish({ ...this.state, waitingCount });
+    }
 
     const pairedHost = members.find((member) =>
       member.quickMatchState === 'paired' &&

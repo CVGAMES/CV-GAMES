@@ -32,6 +32,8 @@ import {
 import {
   AI_DIFFICULTIES,
   AI_DIFFICULTY_STORAGE_KEY,
+  CHESS_CLOCK_START_MS,
+  formatChessClock,
   MAX_PUNCHES_PER_SEQUENCE,
   PUNCH_CHARGE_RECHARGE_COOLDOWN,
   PUNCH_SEQUENCE_COOLDOWN,
@@ -115,6 +117,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
       lastMoveSan: null,
       checkedKing: null,
     },
+    chessClock: { wMs: CHESS_CLOCK_START_MS, bMs: CHESS_CLOCK_START_MS, activeColor: 'w' },
     humanColor,
     cameraMode: 'character',
     carryingInfo: null,
@@ -470,6 +473,10 @@ export default function App() {
     controllerRef.current?.applyOnlineFrame(frame);
   }, []);
 
+  const applyRemoteTimeout = useCallback((color: PlayerColor, clock?: { wMs: number; bMs: number }) => {
+    controllerRef.current?.applyOnlineTimeout(color, clock);
+  }, []);
+
   const handleOnlineRoomState = useCallback((next: OnlineRoomState) => {
     setOnlineRoom(next);
     if (
@@ -510,6 +517,7 @@ export default function App() {
         handleOnlineRoomState,
         applyRemoteMove,
         applyRemoteFrame,
+        applyRemoteTimeout,
       );
       onlineSessionRef.current = session;
       setOnlineRoom(session.getState());
@@ -525,7 +533,7 @@ export default function App() {
         message,
       });
     }
-  }, [applyRemoteFrame, applyRemoteMove, handleOnlineRoomState]);
+  }, [applyRemoteFrame, applyRemoteMove, applyRemoteTimeout, handleOnlineRoomState]);
 
   const startQuickMatch = useCallback(() => {
     if (quickMatchSessionRef.current) {
@@ -539,7 +547,7 @@ export default function App() {
     onlineStartRoomRef.current = '';
     setOnlineRoom(null);
     setOnlineMode(false);
-    setQuickMatchState({ status: 'connecting', message: 'Conectando à fila de partidas…' });
+    setQuickMatchState({ status: 'connecting', message: 'Conectando à fila de partidas…', waitingCount: 0 });
     setPhase('quickMatch');
 
     try {
@@ -548,7 +556,7 @@ export default function App() {
         setQuickMatchState,
         (pair: QuickMatchPair) => {
           quickMatchSessionRef.current = null;
-          setQuickMatchState({ status: 'matched', message: `Adversário encontrado: ${pair.opponentNickname}. Conectando à partida…` });
+          setQuickMatchState({ status: 'matched', message: `Adversário encontrado: ${pair.opponentNickname}. Conectando à partida…`, waitingCount: 0 });
           startOnlineRoom(pair.role, pair.code);
         },
       );
@@ -556,7 +564,7 @@ export default function App() {
       setQuickMatchState(session.getState());
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Não foi possível procurar partida.';
-      setQuickMatchState({ status: 'error', message });
+      setQuickMatchState({ status: 'error', message, waitingCount: 0 });
     }
   }, [startOnlineRoom]);
 
@@ -590,7 +598,7 @@ export default function App() {
 
   useEffect(() => {
     if (phase === 'quickMatch' && onlineRoom?.status === 'error') {
-      setQuickMatchState({ status: 'error', message: onlineRoom.message });
+      setQuickMatchState({ status: 'error', message: onlineRoom.message, waitingCount: 0 });
     }
   }, [onlineRoom, phase]);
 
@@ -686,6 +694,10 @@ export default function App() {
         { id: 'p1', label: 'Você', swatch: '#06b6d4', data: hud.combat.human },
         { id: 'p2', label: 'Computador', swatch: '#e05d44', data: hud.combat.ai },
       ];
+  const clockHudPlayers = [
+    { color: hud.humanColor, label: 'Você' },
+    { color: aiColor, label: onlineMode ? (onlineOpponentNickname || 'Adversário') : 'Computador' },
+  ];
 
   return (
     <div
@@ -710,6 +722,7 @@ export default function App() {
             onGameOver={handleGameOver}
             onPauseRequest={handlePauseRequest}
             onOnlineMove={(move) => { void onlineSessionRef.current?.sendMove(move); }}
+            onOnlineTimeout={(color, clock) => { void onlineSessionRef.current?.sendTimeout(color, clock); }}
             onOnlineFrame={(frame) => { void onlineSessionRef.current?.sendFrame(frame); }}
             controllerRef={controllerRef}
           />
@@ -834,7 +847,7 @@ export default function App() {
       )}
 
       {/* TELA 5: HUD DE PARTIDA */}
-      {phase === 'playing' && !isTouchDevice && (
+      {(phase === 'playing' || onlineMatchInteractionEnabled) && !isTouchDevice && (
         <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-4 md:p-5">
           {/* Bloco Superior: Status + Botões + Avisos Centrais em fluxo (sem sobreposição) */}
           <div className="flex flex-col gap-2">
@@ -911,6 +924,23 @@ export default function App() {
               </div>
 
               <div className="pointer-events-none flex flex-wrap items-center gap-2">
+                <div data-testid="desktop-chess-clock" className="flex flex-wrap items-center gap-1.5">
+                  {clockHudPlayers.map(({ color, label }) => {
+                    const active = hud.chessClock.activeColor === color;
+                    return (
+                      <div
+                        key={color}
+                        aria-label={`${label}: ${formatChessClock(hud.chessClock[`${color}Ms`])}${active ? ', relógio ativo' : ''}`}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 ${active ? 'border-[#22d3ee]/55 bg-[rgba(5,35,52,0.94)]' : 'border-white/10 bg-[rgba(10,16,34,0.88)]'}`}
+                      >
+                        <span className="max-w-28 truncate text-[10px] font-semibold text-[#aebbd0]">{label}</span>
+                        <span className={`font-mono text-sm font-black tabular-nums ${active ? 'text-[#67e8f9]' : 'text-white'}`}>
+                          {formatChessClock(hud.chessClock[`${color}Ms`])}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
                 {onlineMode && (
                   <div className="rounded-lg border border-[#a78bfa]/30 bg-[rgba(10,16,34,0.88)] px-2.5 py-1 text-[11px] font-semibold text-[#ddd6fe]">
                     XADREZ ONLINE · AÇÕES SINCRONIZADAS
@@ -1465,11 +1495,15 @@ export default function App() {
                   : hud.status.winner
                     ? `${onlineOpponentNickname} venceu esta partida.`
                     : 'A partida terminou empatada.'
-                : hud.status.isCheckmate
-                ? hud.status.winner === hud.humanColor
-                  ? `Vitória com as peças ${humanColorLabel}! Você derrotou o computador no Nível ${difficulty} (${activeDifficultyInfo.name}).`
-                  : `Derrota no Nível ${difficulty} (${activeDifficultyInfo.name}). O computador deu xeque-mate.`
-                : 'A partida terminou empatada.'}
+                : hud.status.winner
+                  ? hud.status.winner === hud.humanColor
+                    ? hud.status.isCheckmate
+                      ? `Vitória com as peças ${humanColorLabel}! Você derrotou o computador no Nível ${difficulty} (${activeDifficultyInfo.name}).`
+                      : `Você venceu no tempo com as peças ${humanColorLabel}!`
+                    : hud.status.isCheckmate
+                      ? `Derrota no Nível ${difficulty} (${activeDifficultyInfo.name}). O computador deu xeque-mate.`
+                      : `Seu tempo acabou. O computador venceu no Nível ${difficulty} (${activeDifficultyInfo.name}).`
+                  : 'A partida terminou empatada.'}
             </p>
 
             <div className="grid grid-cols-3 gap-3 mb-6">

@@ -70,6 +70,16 @@ export function QuickMatchScreen({ nickname, state, onRetry, onCancel }: QuickMa
               {isSearching && <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[#67e8f9]" />}
               <span>Jogando como <strong className="text-white">{nickname}</strong></span>
             </div>
+            {isSearching && (
+              <div
+                data-testid="quick-match-queue-count"
+                aria-live="polite"
+                className="mx-auto mt-3 flex w-fit items-center gap-2 rounded-xl border border-[#22d3ee]/25 bg-[#0c1c31] px-3.5 py-2 text-sm text-[#cbd5e1]"
+              >
+                <UsersRound className="h-4 w-4 text-[#67e8f9]" />
+                <span><strong className="text-white">{state?.waitingCount ?? 1}</strong> {state?.waitingCount === 1 ? 'jogador' : 'jogadores'} na fila, incluindo você</span>
+              </div>
+            )}
           </div>
 
           {isError && (

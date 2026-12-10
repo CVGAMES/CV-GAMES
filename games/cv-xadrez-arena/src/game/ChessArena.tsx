@@ -5,6 +5,7 @@ import { CombatInputProcessor } from './combatInput';
 import {
   BOARD_PLAYABLE_HALF,
   BOARD_SURFACE_Y,
+  CHESS_CLOCK_START_MS,
   EMOTE_DURATION_SECONDS,
   FILES,
   MAX_PUNCHES_PER_SEQUENCE,
@@ -79,6 +80,7 @@ export interface PlayerCombatHud {
 
 export interface HudSnapshot {
   status: ChessStatus;
+  chessClock: { wMs: number; bMs: number; activeColor: PlayerColor | null };
   humanColor: PlayerColor;
   cameraMode: CameraMode;
   carryingInfo: {
@@ -124,6 +126,7 @@ export interface ArenaController {
   ) => void;
   reinitialize: () => void;
   applyOnlineMove: (move: OnlineMove) => boolean;
+  applyOnlineTimeout: (color: PlayerColor, clock?: { wMs: number; bMs: number }) => boolean;
   applyOnlineFrame: (frame: OnlineArenaFrame) => boolean;
 }
 
@@ -141,6 +144,7 @@ interface ChessArenaProps {
   onGameOver: (snapshot: HudSnapshot) => void;
   onPauseRequest: () => void;
   onOnlineMove: (move: OnlineMove) => void;
+  onOnlineTimeout: (color: PlayerColor, clock: { wMs: number; bMs: number }) => void;
   onOnlineFrame: (frame: OnlineArenaFrame) => void;
   controllerRef: React.MutableRefObject<ArenaController | null>;
 }
@@ -406,6 +410,7 @@ export function ChessArena({
   onGameOver,
   onPauseRequest,
   onOnlineMove,
+  onOnlineTimeout,
   onOnlineFrame,
   controllerRef,
 }: ChessArenaProps) {
@@ -425,6 +430,7 @@ export function ChessArena({
     onGameOver,
     onPauseRequest,
     onOnlineMove,
+    onOnlineTimeout,
     onOnlineFrame,
   });
   const [initAttempt, setInitAttempt] = useState(0);
@@ -489,9 +495,10 @@ export function ChessArena({
       onGameOver,
       onPauseRequest,
       onOnlineMove,
+      onOnlineTimeout,
       onOnlineFrame,
     };
-  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest, onOnlineMove, onOnlineFrame]);
+  }, [onLoadingProgress, onSceneReady, onHudUpdate, onGameOver, onPauseRequest, onOnlineMove, onOnlineTimeout, onOnlineFrame]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -896,6 +903,14 @@ export function ChessArena({
     let cachedLegalTargets = new Set<string>();
     let hudDirty = true;
     let lastCombatHudKey = '';
+    const clockRemainingMs: Record<PlayerColor, number> = {
+      w: CHESS_CLOCK_START_MS,
+      b: CHESS_CLOCK_START_MS,
+    };
+    let timeoutLoser: PlayerColor | null = null;
+    let aiTauntCount = 0;
+    let aiLastTauntAt = -Infinity;
+    let aiEmoteLockUntil = 0;
 
     const toPlayerCombatHud = (c: PlayerColor): PlayerCombatHud => {
       const ch = world.characters[c];
@@ -925,6 +940,15 @@ export function ChessArena({
               : 'Partida encerrada'
           : `${status.inCheck ? 'Xeque — ' : ''}${status.turn === hColor ? 'Sua vez' : 'Vez do adversário'}`;
       }
+      if (timeoutLoser) {
+        status.isGameOver = true;
+        status.winner = timeoutLoser === 'w' ? 'b' : 'w';
+        status.outcomeText = timeoutLoser === hColor
+          ? 'Tempo esgotado — Você perdeu'
+          : onlineModeRef.current
+            ? 'Tempo esgotado — Seu adversário perdeu'
+            : 'Tempo esgotado — Computador perdeu';
+      }
 
       const wHud = toPlayerCombatHud('w');
       const bHud = toPlayerCombatHud('b');
@@ -934,6 +958,11 @@ export function ChessArena({
 
       return {
         status,
+        chessClock: {
+          wMs: clockRemainingMs.w,
+          bMs: clockRemainingMs.b,
+          activeColor: status.isGameOver ? null : status.turn,
+        },
         humanColor: hColor,
         cameraMode: world.cameraMode,
         carryingInfo: null,
@@ -980,6 +1009,53 @@ export function ChessArena({
       callbacksRef.current.onHudUpdate(buildHudSnapshot());
     };
 
+    const endByTimeout = (loser: PlayerColor, notifyOnlineOpponent = true) => {
+      if (timeoutLoser || engine.getStatus(humanColorRef.current).isGameOver) return false;
+      timeoutLoser = loser;
+      hudDirty = true;
+      const snapshot = buildHudSnapshot();
+      callbacksRef.current.onGameOver(snapshot);
+      if (onlineModeRef.current && notifyOnlineOpponent && loser === humanColorRef.current) {
+        callbacksRef.current.onOnlineTimeout(loser, { wMs: clockRemainingMs.w, bMs: clockRemainingMs.b });
+      }
+      return true;
+    };
+
+    const advanceChessClock = (deltaSeconds: number) => {
+      if (timeoutLoser || engine.getStatus(humanColorRef.current).isGameOver) return;
+      const activeColor = engine.getTurn();
+      const previousSecond = Math.ceil(clockRemainingMs[activeColor] / 1000);
+      clockRemainingMs[activeColor] = Math.max(0, clockRemainingMs[activeColor] - deltaSeconds * 1000);
+      if (Math.ceil(clockRemainingMs[activeColor] / 1000) !== previousSecond) hudDirty = true;
+      if (clockRemainingMs[activeColor] === 0 && (!onlineModeRef.current || activeColor === humanColorRef.current)) {
+        endByTimeout(activeColor);
+      }
+    };
+
+    const maybeAiTaunt = (aiColor: PlayerColor) => {
+      if (onlineModeRef.current || aiTauntCount >= 2 || elapsed - aiLastTauntAt < 40) return;
+      const status = engine.getStatus(humanColorRef.current);
+      if (!status.inCheck || status.isGameOver || status.moveNumber < 3) return;
+      const level = difficultyRef.current;
+      const chanceByLevel: Record<AiDifficulty, number> = { 1: 0.08, 2: 0.18, 3: 0.34, 4: 0.5 };
+      if (Math.random() > chanceByLevel[level]) return;
+
+      const variant: EmoteVariant = level >= 3 && Math.random() < 0.35 ? 6 : 9;
+      const character = world.characters[aiColor];
+      if (
+        character.isKnockedDown || character.stunTimer > 0 || character.grappleTargetColor ||
+        character.grabbedByColor || character.leftHand.grabbedPieceId || character.rightHand.grabbedPieceId
+      ) return;
+      const duration = getEmoteDurationSeconds(variant);
+      character.emoteTimer = duration;
+      character.emoteVariant = variant;
+      aiEmoteLockUntil = elapsed + duration;
+      aiLastTauntAt = elapsed;
+      aiTauntCount += 1;
+      soundFX.playEmoteByVariant(variant, duration);
+      hudDirty = true;
+    };
+
     const handlePhysicsEvents = (events: PhysicsEvent[]) => {
       const hColor = humanColorRef.current;
       for (const ev of events) {
@@ -1007,10 +1083,12 @@ export function ChessArena({
               to: ev.to,
               color: ev.color,
               promotion: ev.outcome.promotedTo as OnlineMove['promotion'],
+              clock: { wMs: clockRemainingMs.w, bMs: clockRemainingMs.b },
             });
           }
           hudDirty = true;
           const st = engine.getStatus(hColor);
+          if (!st.isGameOver && ev.color && ev.color !== hColor) maybeAiTaunt(ev.color);
           if (st.isGameOver) {
             if (st.winner === hColor) {
               soundFX.playVictory();
@@ -1189,6 +1267,12 @@ export function ChessArena({
         const lockMouse = options?.lockMouse ?? true;
 
         engine.reset();
+        clockRemainingMs.w = CHESS_CLOCK_START_MS;
+        clockRemainingMs.b = CHESS_CLOCK_START_MS;
+        timeoutLoser = null;
+        aiTauntCount = 0;
+        aiLastTauntAt = -Infinity;
+        aiEmoteLockUntil = 0;
         world = createWorldPhysics(engine);
         currentAiController.reset(aColor);
         combatInput.reset();
@@ -1284,6 +1368,7 @@ export function ChessArena({
       applyOnlineMove: (move: OnlineMove) => {
         if (
           !onlineModeRef.current ||
+          timeoutLoser !== null ||
           move.color === humanColorRef.current ||
           engine.getTurn() !== move.color ||
           world.pendingPromotion
@@ -1296,6 +1381,11 @@ export function ChessArena({
         if (!physicsPiece) return false;
         const outcome = engine.tryMove(move.from, move.to, move.promotion);
         if (!outcome.accepted || !outcome.movedPieceId) return false;
+
+        if (move.clock) {
+          clockRemainingMs.w = move.clock.wMs;
+          clockRemainingMs.b = move.clock.bMs;
+        }
 
         if (outcome.promotedTo && move.promotion) physicsPiece.type = move.promotion;
         const events: PhysicsEvent[] = [];
@@ -1312,6 +1402,14 @@ export function ChessArena({
         hudDirty = true;
         emitHud(true);
         return true;
+      },
+      applyOnlineTimeout: (color: PlayerColor, clock?: { wMs: number; bMs: number }) => {
+        if (!onlineModeRef.current || color === humanColorRef.current || engine.getTurn() !== color) return false;
+        if (clock) {
+          clockRemainingMs.w = clock.wMs;
+          clockRemainingMs.b = clock.bMs;
+        }
+        return endByTimeout(color, false);
       },
       applyOnlineFrame: (frame: OnlineArenaFrame) => {
         if (!onlineModeRef.current || frame.actor.color === humanColorRef.current) return false;
@@ -2098,6 +2196,8 @@ export function ChessArena({
         bothHeldSinceLastTick = false;
 
         for (let stepIdx = 0; stepIdx < subSteps; stepIdx++) {
+          advanceChessClock(subDt);
+          if (timeoutLoser) break;
           const isFirstSubstep = stepIdx === 0;
           const hChar = world.characters[hColor];
           const grabVsGrapple = evaluateGrabVsGrapplePriority(hChar, world, engine);
@@ -2156,15 +2256,19 @@ export function ChessArena({
             grappleHeld: suppressGrappleUntilRelease ? false : resolvedCombat.grappleHeld,
           };
 
+          const aiCharacter = world.characters[aColor];
+          const aiIsTaunting = aiCharacter.emoteTimer > 0 && elapsed < aiEmoteLockUntil;
           const aiInput: CharacterInput = onlineModeRef.current
             ? remoteOnlineInput
-            : currentAiController.step(
-                world,
-                engine,
-                difficultyRef.current,
-                activeRefYaw,
-                subDt,
-              );
+            : aiIsTaunting
+              ? ONLINE_IDLE_INPUT
+              : currentAiController.step(
+                  world,
+                  engine,
+                  difficultyRef.current,
+                  activeRefYaw,
+                  subDt,
+                );
 
           const events = stepWorldPhysics(
             world,
@@ -2180,7 +2284,7 @@ export function ChessArena({
         }
 
         // If AI's pawn reached the final rank, resolve promotion automatically
-        if (world.pendingPromotion && world.pendingPromotion.color === aColor) {
+        if (!timeoutLoser && world.pendingPromotion && world.pendingPromotion.color === aColor) {
           const pending = world.pendingPromotion;
           const promoType = currentAiController.getPendingPromotionChoice();
           const promoEvs: PhysicsEvent[] = [];
@@ -2520,6 +2624,7 @@ export function ChessArena({
           setTouchMovement: () => {},
           setTouchAction: () => {},
           applyOnlineMove: () => false,
+          applyOnlineTimeout: () => false,
           applyOnlineFrame: () => false,
           reinitialize: () => setInitAttempt((n) => n + 1),
         };

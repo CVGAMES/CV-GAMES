@@ -14,7 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { ArenaController, HudSnapshot } from '../game/ChessArena';
-import { MAX_PUNCHES_PER_SEQUENCE, PUNCH_CHARGE_RECHARGE_COOLDOWN } from '../game/constants';
+import { formatChessClock, MAX_PUNCHES_PER_SEQUENCE, PUNCH_CHARGE_RECHARGE_COOLDOWN } from '../game/constants';
 
 type TouchAction = 'leftHand' | 'rightHand' | 'grapple' | 'jump' | 'sprint' | 'superPunch';
 
@@ -236,6 +236,26 @@ export function MobileGameHud({
           <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-[#cbd5e1] sm:text-[10px]">
             <span>LANCE {hud.status.moveNumber}</span>
             <span>{hud.humanColor === 'w' ? 'PEÇAS BRANCAS' : 'PEÇAS PRETAS'}</span>
+          </div>
+          <div data-testid="mobile-chess-clock" className="mt-1.5 grid grid-cols-2 gap-1.5">
+            {[
+              { color: hud.humanColor, label: 'Você' },
+              { color: hud.humanColor === 'w' ? 'b' as const : 'w' as const, label: onlineMode ? (onlineOpponentNickname || 'Adversário') : 'Computador' },
+            ].map(({ color, label }) => {
+              const active = hud.chessClock.activeColor === color;
+              return (
+                <div
+                  key={color}
+                  aria-label={`${label}: ${formatChessClock(hud.chessClock[`${color}Ms`])}${active ? ', relógio ativo' : ''}`}
+                  className={`min-w-0 rounded-lg border px-1.5 py-1 ${active ? 'border-[#22d3ee]/70 bg-[#063047]' : 'border-white/10 bg-black/20'}`}
+                >
+                  <div className="truncate text-[8px] font-semibold text-[#aebbd0]">{label}</div>
+                  <div className={`font-mono text-[13px] font-black leading-tight tabular-nums ${active ? 'text-[#67e8f9]' : 'text-white'}`}>
+                    {formatChessClock(hud.chessClock[`${color}Ms`])}
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div className="mt-1.5 flex items-center gap-1.5">
             <div className="flex items-center gap-0.5" aria-hidden="true">

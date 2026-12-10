@@ -6,6 +6,15 @@ export const BOARD_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH - 0.55; // 
 // Characters can be pushed or dragged well beyond the chessboard before reaching the arena edge.
 export const ARENA_WALK_HALF = BOARD_PLAYABLE_HALF + BOARD_RIM_WIDTH + 14.4; // 32.0
 export const BOARD_SURFACE_Y = 0;
+export const CHESS_CLOCK_START_MS = 10 * 60 * 1000;
+
+export function formatChessClock(milliseconds: number): string {
+  const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export const EMOTE_DURATION_SECONDS = 6.4;
 // 720 MPEG-1 Layer III frames × 1152 samples at 44.1 kHz in the supplied Macarena cut.
 export const MACARENA_EMOTE_DURATION_SECONDS = (720 * 1152) / 44_100;
