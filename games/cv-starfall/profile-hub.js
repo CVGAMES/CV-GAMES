@@ -208,7 +208,10 @@
 
   button.addEventListener('click', () => setPanel(panel.hidden));
   root.querySelector('[data-profile-close]')?.addEventListener('click', () => setPanel(false));
-  root.querySelector('[data-profile-open-switch]')?.addEventListener('click', () => openModal('switch'));
+  root.querySelector('[data-profile-open-switch]')?.addEventListener('click', () => {
+    setPanel(false);
+    window.CV_GAMES_ACCOUNT_UI?.open?.({ force:true });
+  });
   savedList.addEventListener('click', (event) => {
     const entry = event.target.closest('[data-saved-profile-nick]');
     if (entry) openSavedProfile(entry.dataset.savedProfileNick);
@@ -314,8 +317,8 @@
 
   window.CV_STARFALL_PROFILE_HUB = Object.freeze({
     openForIdentityChoice() {
-      if (readHistory().length) setPanel(true);
-      else openModal('switch');
+      setPanel(false);
+      window.CV_GAMES_ACCOUNT_UI?.open?.({ force:true });
     }
   });
   if (previousNick) remember(previousNick);

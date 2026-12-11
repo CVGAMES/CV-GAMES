@@ -1,12 +1,9 @@
 (function () {
   'use strict';
 
-  const profileNickname = String(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || '')
-    .trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   const catalog = typeof window.CV_GAMES_GET_VISIBLE_CATALOG === 'function'
     ? window.CV_GAMES_GET_VISIBLE_CATALOG()
-    : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : [])
-      .filter((game) => game.id !== 'cv-xadrez-3d' || ['educvv dev', 'educvv dev1', 'lista'].includes(profileNickname));
+    : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : []);
   const stats = window.CV_GAMES_STATS;
   const achievements = window.CV_GAMES_ACHIEVEMENTS;
   const profileStore = window.CV_GAMES_PROFILE;
@@ -20,7 +17,6 @@
 
   const normalizedNickname = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   const authenticatedProfile = () => normalizedNickname(ownerSession?.user?.app_metadata?.cv_profile || '');
-  const isOwnerSession = () => authenticatedProfile() === 'educvv';
   const isPowerSession = () => authenticatedProfile() === 'poder';
   const displayRankNickname = (nickname) => String(nickname || '').trim().replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
 
@@ -38,19 +34,25 @@
 
   const refreshOwnerAccount = async () => {
     try { ownerSession = await accountAuth?.getAuthorizedSession?.() || null; } catch { ownerSession = null; }
-    const currentProfile = profileStore?.getProfile?.() || { nickname: 'Jogador', avatar: '🎮' };
-    const role = authenticatedProfile();
-    const isProtectedAccount = Boolean(role);
+    const cloudProfile = ownerSession ? await accountAuth?.getProfile?.({ session:ownerSession }).catch(() => null) : null;
+    let currentProfile = profileStore?.getProfile?.() || { nickname: 'Jogador', avatar: '🎮' };
+    const isProtectedAccount = Boolean(ownerSession?.user?.id);
     const loginButton = document.querySelector('[data-open-owner-login]');
-    const logoutButton = document.querySelector('[data-owner-logout]');
+    const logoutButton = document.querySelector('[data-account-logout]');
     const editButton = document.querySelector('[data-edit-profile]');
+    const resetProfileButton = document.querySelector('[data-reset-profile]');
     if (loginButton) loginButton.hidden = true;
     if (logoutButton) { logoutButton.hidden = !isProtectedAccount; logoutButton.textContent = 'Sair da conta'; }
-    if (editButton) editButton.hidden = false;
-    if (role && normalizedNickname(currentProfile.nickname) !== role) {
-      profileStore?.saveProfile?.({ nickname:role, avatar:currentProfile.avatar });
-    } else if (!role && ['educvv', 'poder'].includes(normalizedNickname(currentProfile.nickname))) {
-      profileStore?.saveProfile?.({ nickname:'Jogador', avatar:currentProfile.avatar });
+    if (editButton) { editButton.hidden = !isProtectedAccount || !cloudProfile?.setup_complete; editButton.textContent = 'Editar avatar'; }
+    if (resetProfileButton) resetProfileButton.hidden = isProtectedAccount;
+    if (cloudProfile?.setup_complete && ownerSession) {
+      const nickname = cloudProfile.nickname_display || cloudProfile.nickname;
+      const avatarUrl = cloudProfile.avatar_url || ownerSession.user.user_metadata?.avatar_url || ownerSession.user.user_metadata?.picture || '';
+      if (currentProfile.nickname !== nickname || currentProfile.avatarUrl !== avatarUrl || currentProfile.accountId !== ownerSession.user.id) {
+        currentProfile = profileStore?.saveProfile?.({ ...currentProfile, nickname, avatarUrl, accountId:ownerSession.user.id }) || currentProfile;
+      }
+    } else if (!ownerSession && (currentProfile.nickname !== 'Jogador' || currentProfile.accountId)) {
+      currentProfile = profileStore?.saveProfile?.({ nickname:'Jogador', avatar:currentProfile.avatar, accountId:'' }) || currentProfile;
     }
     renderProfileIdentity();
     if (isProtectedAccount) document.querySelector('[data-owner-login-dialog]')?.close();
@@ -101,8 +103,23 @@
         .order('score', { ascending:false })
         .limit(100);
       if (error) throw error;
+      const { data:profiles, error:profilesError } = await accountAuth.client.from('cv_profiles')
+        .select('nickname,nickname_display').order('nickname_display', { ascending:true }).limit(1000);
+      if (profilesError) throw profilesError;
+      const select = document.querySelector('[data-power-reset-player]');
+      if (select) {
+        const priorSelection = select.value;
+        const placeholder = createElement('option', '', 'Selecione um jogador');
+        placeholder.value = '';
+        select.replaceChildren(placeholder, ...(Array.isArray(profiles) ? profiles : []).map((profile) => {
+          const option = createElement('option', '', displayRankNickname(profile.nickname_display || profile.nickname));
+          option.value = normalizedNickname(profile.nickname);
+          return option;
+        }));
+        if (priorSelection && [...select.options].some((option) => option.value === priorSelection)) select.value = priorSelection;
+      }
       renderPowerRankRows(Array.isArray(data) ? data : []);
-      if (status) status.textContent = `${Array.isArray(data) ? data.length : 0} piloto(s) com recorde.`;
+      if (status) status.textContent = `${Array.isArray(data) ? data.length : 0} piloto(s) com recorde · ${Array.isArray(profiles) ? profiles.length : 0} perfis Google.`;
     } catch (error) {
       clearPowerRankRows('Não foi possível carregar a lista agora.');
       if (status) status.textContent = error?.message || 'Confira se a migração administrativa do placar foi aplicada.';
@@ -303,7 +320,7 @@
     ? Number(stats.getGameStats(gameId).visits) || 0
     : 0);
 
-  const accessLabel = (visits) => `${visits} ${visits === 1 ? 'acesso local' : 'acessos locais'}`;
+  const accessLabel = (visits) => `${visits} ${visits === 1 ? 'acesso' : 'acessos'}`;
 
   const createEmptyState = (icon, title, description) => {
     const state = createElement('div', 'profile-empty');
@@ -371,9 +388,9 @@
       : { nickname: 'Jogador', avatar: '🎮' };
     const currentNickname = normalizedNickname(profile.nickname);
     setText('[data-profile-name]', profile.nickname);
-    setText('[data-profile-type]', isOwnerSession() ? 'Conta educvv' : isPowerSession() ? 'Conta Poder' : 'Perfil local');
+    setText('[data-profile-type]', isPowerSession() ? 'Conta protegida Poder' : ownerSession?.user?.id ? 'Conta Google' : 'Jogador offline');
     const authorizedNicksPanel = document.querySelector('[data-authorized-nicks]');
-    const hasRestrictedGameAccess = ['educvv dev', 'educvv dev1'].includes(currentNickname);
+    const hasRestrictedGameAccess = false;
     if (authorizedNicksPanel) {
       authorizedNicksPanel.hidden = !hasRestrictedGameAccess;
       authorizedNicksPanel.querySelectorAll('[data-authorized-nick]').forEach((nick) => {
@@ -385,9 +402,15 @@
     }
     const avatarEmoji = document.querySelector('[data-profile-avatar-emoji]');
     const ownerAvatar = document.querySelector('[data-profile-owner-avatar]');
-    if (avatarEmoji) { avatarEmoji.textContent = profile.avatar; avatarEmoji.hidden = isOwnerSession(); }
-    if (ownerAvatar) ownerAvatar.hidden = !isOwnerSession();
-    document.querySelector('[data-profile-avatar]')?.classList.toggle('is-account-avatar', isOwnerSession());
+    const hasPhoto = Boolean(profile.avatarUrl && ownerSession?.user?.id);
+    if (avatarEmoji) { avatarEmoji.textContent = profile.avatar; avatarEmoji.hidden = hasPhoto; }
+    if (ownerAvatar) {
+      ownerAvatar.hidden = !hasPhoto;
+      ownerAvatar.alt = `Foto de perfil de ${profile.nickname}`;
+      if (hasPhoto && ownerAvatar.src !== profile.avatarUrl) ownerAvatar.src = profile.avatarUrl;
+      ownerAvatar.onerror = () => { ownerAvatar.hidden = true; if (avatarEmoji) avatarEmoji.hidden = false; };
+    }
+    document.querySelector('[data-profile-avatar]')?.classList.toggle('is-account-avatar', hasPhoto);
     selectedAvatar = profile.avatar;
     return profile;
   };
@@ -397,11 +420,9 @@
       ? profileStore.getProfile()
       : { nickname: 'Jogador', avatar: '🎮' });
     const input = document.querySelector('[data-profile-nickname]');
-    if (input) { input.value = currentProfile.nickname; input.readOnly = Boolean(ownerSession); input.maxLength = 254; }
+    if (input) { input.value = currentProfile.nickname; input.readOnly = true; input.maxLength = 24; }
     const help = document.querySelector('#apelido-ajuda');
-    if (help) help.textContent = ownerSession
-      ? 'O nick da conta conectada é protegido. Você ainda pode escolher outro avatar.'
-      : 'Use um nick de até 24 caracteres. Para uma conta administrativa, informe o e-mail cadastrado.';
+    if (help) help.textContent = 'O nick é único e fica vinculado à sua conta Google. Você pode escolher outro avatar.';
     renderAvatarSelection();
   };
 
@@ -555,24 +576,23 @@
       });
     });
 
-    document.querySelector('[data-profile-form]')?.addEventListener('submit', (event) => {
+    document.querySelector('[data-profile-form]')?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const input = document.querySelector('[data-profile-nickname]');
       const requestedNickname = String(input?.value || '').trim();
-      if (!ownerSession && requestedNickname.includes('@')) {
-        openOwnerLogin(requestedNickname);
+      const current = profileStore?.getProfile?.() || { nickname:'Jogador', avatar:'🎮' };
+      if (!ownerSession?.user?.id) {
+        setText('[data-profile-status]', 'Entre com o Google para personalizar o avatar. No modo offline, o perfil permanece como Jogador.');
         return;
       }
-      if (!ownerSession && ['educvv', 'poder'].includes(normalizedNickname(requestedNickname))) {
-        setText('[data-profile-status]', 'Esse nick é protegido. Informe o e-mail da conta administrativa para entrar.');
+      if (normalizedNickname(requestedNickname) !== normalizedNickname(current.nickname)) {
+        setText('[data-profile-status]', 'O nick fica vinculado à conta Google e não pode ser alterado por aqui.');
         return;
       }
-      if (!ownerSession && Array.from(requestedNickname).length > 24) {
-        setText('[data-profile-status]', 'O nick pode ter no máximo 24 caracteres.');
-        return;
-      }
+      try { await accountAuth?.updateAvatar?.('', ownerSession); }
+      catch (error) { setText('[data-profile-status]', error?.message || 'Não foi possível salvar o avatar.'); return; }
       const profile = typeof profileStore?.saveProfile === 'function'
-        ? profileStore.saveProfile({ nickname: ownerSession ? authenticatedProfile() : requestedNickname, avatar: selectedAvatar })
+        ? profileStore.saveProfile({ ...current, nickname:current.nickname, avatar:selectedAvatar, avatarUrl:'', accountId:ownerSession.user.id })
         : { nickname: 'Jogador', avatar: '🎮' };
       renderProfileIdentity();
       setEditorOpen(false);
@@ -610,7 +630,7 @@
         await accountAuth?.signOut?.();
         ownerSession = null;
         const current = profileStore?.getProfile?.() || { avatar:'🎮' };
-        if (['educvv', 'poder'].includes(normalizedNickname(current.nickname))) profileStore?.saveProfile?.({ nickname:'Jogador', avatar:current.avatar });
+        profileStore?.saveProfile?.({ nickname:'Jogador', avatar:current.avatar, accountId:'' });
         await refreshOwnerAccount();
       } catch {
         const logout = document.querySelector('[data-owner-logout]');
@@ -637,6 +657,7 @@
     });
 
     document.querySelector('[data-reset-profile]')?.addEventListener('click', async () => {
+      if (ownerSession?.user?.id) return;
       const confirmed = await window.CV_GAMES_DIALOG.confirm({
         title:'Redefinir perfil e conquistas?',
         message:'O apelido, o avatar e as conquistas locais serão redefinidos. Estatísticas, favoritos e tema serão mantidos.',
@@ -667,6 +688,7 @@
     window.addEventListener('cv-games-stats-change', renderDashboard);
     window.addEventListener('cv-games-favorites-change', renderDashboard);
     window.addEventListener('cv-games-achievements-change', renderDashboard);
+    window.addEventListener('cv-games-account-progress-ready', renderDashboard);
     window.addEventListener('cv-games-profile-change', () => { renderProfileIdentity(); refreshOwnerAccount(); });
     accountAuth?.client?.auth.onAuthStateChange((event) => {
       if (['SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED'].includes(event)) window.setTimeout(refreshOwnerAccount, 0);

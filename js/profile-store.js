@@ -2,7 +2,7 @@
   'use strict';
 
   const storageKey = 'cv-games-profile';
-  const schemaVersion = 1;
+  const schemaVersion = 2;
   const avatarOptions = Object.freeze(['🎮', '👾', '🕹️', '🔥', '⚡', '🏆', '🐉', '🚀']);
   const defaultProfile = Object.freeze({ nickname: 'Jogador', avatar: '🎮' });
 
@@ -18,7 +18,9 @@
     const avatar = avatarOptions.includes(value?.avatar) ? value.avatar : defaultProfile.avatar;
     return {
       nickname: sanitizeNickname(value?.nickname),
-      avatar
+      avatar,
+      avatarUrl: /^https:\/\//i.test(String(value?.avatarUrl || '')) ? String(value.avatarUrl).slice(0, 1000) : '',
+      accountId: /^[0-9a-f-]{36}$/i.test(String(value?.accountId || '')) ? String(value.accountId) : ''
     };
   };
 

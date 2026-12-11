@@ -9,42 +9,77 @@
         storageKey: 'cv-games-auth',
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: false
+        detectSessionInUrl: true,
+        flowType: 'pkce'
       }
     })
     : null;
 
   const profileClaim = (user) => String(user?.app_metadata?.cv_profile || '').trim().toLocaleLowerCase('pt-BR');
-  const isOwner = (user) => profileClaim(user) === 'educvv';
   const isScoreAdmin = (user) => profileClaim(user) === 'poder';
-  const isAuthorizedAccount = (user) => isOwner(user) || isScoreAdmin(user);
+  const isOwner = () => false;
+  let profileCache = null;
+  let profileCacheUserId = '';
 
-  async function getAuthorizedSession(options = {}) {
+  async function getAuthorizedSession() {
     if (!client) return null;
     const { data, error } = await client.auth.getSession();
     if (error || !data.session) return null;
-    let session = data.session;
-    const { data: userData, error: userError } = await client.auth.getUser(session.access_token);
-    if (userError || !isAuthorizedAccount(userData.user)) {
-      await client.auth.signOut({ scope: 'local' });
-      return null;
-    }
-    if (options.refreshIfClaimsChanged && profileClaim(session.user) !== profileClaim(userData.user)) {
-      const { data: refreshed, error: refreshError } = await client.auth.refreshSession({ refresh_token:session.refresh_token });
-      if (refreshError || !refreshed.session) return null;
-      session = refreshed.session;
-    }
-    return { ...session, user: userData.user };
+    const { data: userData, error: userError } = await client.auth.getUser(data.session.access_token);
+    if (userError || !userData.user) return null;
+    return { ...data.session, user: userData.user };
   }
 
-  async function getOwnerSession() {
-    const session = await getAuthorizedSession();
-    return isOwner(session?.user) ? session : null;
+  async function getProfile(options = {}) {
+    const session = options.session || await getAuthorizedSession();
+    if (!session?.user?.id || !client) return null;
+    if (!options.force && profileCacheUserId === session.user.id && profileCache) return profileCache;
+    const { data, error } = await client.from('cv_profiles')
+      .select('user_id,nickname,nickname_display,avatar_url,setup_complete,updated_at')
+      .eq('user_id', session.user.id).maybeSingle();
+    if (error) throw error;
+    profileCacheUserId = session.user.id;
+    profileCache = data || null;
+    return profileCache;
   }
 
-  async function getPowerSession(options = {}) {
-    const session = await getAuthorizedSession(options);
-    return isScoreAdmin(session?.user) ? session : null;
+  async function claimNickname(nickname, session) {
+    if (!client) throw new Error('O serviço de conta não está disponível agora.');
+    const activeSession = session || await getAuthorizedSession();
+    if (!activeSession?.user?.id) throw new Error('Entre com o Google para salvar seu perfil.');
+    const avatarUrl = String(activeSession.user.user_metadata?.avatar_url || activeSession.user.user_metadata?.picture || '').slice(0, 1000);
+    const { data, error } = await client.rpc('cv_claim_nickname', {
+      p_nickname: String(nickname || '').trim(),
+      p_avatar_url: avatarUrl || null
+    });
+    if (error) throw error;
+    profileCacheUserId = activeSession.user.id;
+    profileCache = data;
+    return data;
+  }
+
+  async function updateAvatar(avatarUrl, session) {
+    const activeSession = session || await getAuthorizedSession();
+    if (!activeSession?.user?.id || !client) throw new Error('Entre na conta para alterar o avatar.');
+    const safeUrl = String(avatarUrl || '').slice(0, 1000);
+    const { data, error } = await client.from('cv_profiles')
+      .update({ avatar_url: safeUrl || null, updated_at: new Date().toISOString() })
+      .eq('user_id', activeSession.user.id)
+      .select('user_id,nickname,nickname_display,avatar_url,setup_complete,updated_at').single();
+    if (error) throw error;
+    profileCacheUserId = activeSession.user.id;
+    profileCache = data;
+    return data;
+  }
+
+  async function signInWithGoogle(options = {}) {
+    if (!client) throw new Error('O login não carregou. Atualize a página e tente novamente.');
+    const redirectTo = options.redirectTo || `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { prompt: 'select_account' } }
+    });
+    if (error) throw error;
   }
 
   async function signIn(email, password) {
@@ -53,10 +88,7 @@
     const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password: String(password || '') });
     if (error) throw error;
     const { data: userData, error: userError } = await client.auth.getUser(data.session.access_token);
-    if (userError || !isAuthorizedAccount(userData.user)) {
-      await client.auth.signOut({ scope: 'local' });
-      throw new Error('Esta conta não está autorizada para um perfil protegido do CV GAMES.');
-    }
+    if (userError || !userData.user) throw userError || new Error('Não foi possível validar esta conta.');
     return { ...data.session, user: userData.user };
   }
 
@@ -64,7 +96,33 @@
     if (!client) return;
     const { error } = await client.auth.signOut({ scope: 'local' });
     if (error) throw error;
+    profileCache = null;
+    profileCacheUserId = '';
   }
 
-  window.CV_GAMES_AUTH = Object.freeze({ client, isOwner, isScoreAdmin, getAuthorizedSession, getOwnerSession, getPowerSession, signIn, signOut });
+  async function getOwnerSession() { return null; }
+  async function getPowerSession(options = {}) {
+    let session = await getAuthorizedSession();
+    if (options.refreshIfClaimsChanged && session) {
+      const { data, error } = await client.auth.refreshSession({ refresh_token: session.refresh_token });
+      if (!error && data.session) session = { ...data.session, user: data.user };
+    }
+    return isScoreAdmin(session?.user) ? session : null;
+  }
+
+  client?.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
+      profileCache = null;
+      profileCacheUserId = '';
+    } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+      profileCache = null;
+    }
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('cv-games-auth-change', { detail: { event } })), 0);
+  });
+
+  window.CV_GAMES_AUTH = Object.freeze({
+    client, isOwner, isScoreAdmin, getAuthorizedSession, getSession: getAuthorizedSession,
+    getProfile, claimNickname, updateAvatar, signInWithGoogle, getOwnerSession,
+    getPowerSession, signIn, signOut
+  });
 }());

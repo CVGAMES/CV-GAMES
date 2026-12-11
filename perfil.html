@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Perfil do CV GAMES com dados locais e acesso autenticado ao perfil educvv.">
+  <meta name="description" content="Acompanhe seu perfil, suas conquistas e seus jogos no CV GAMES. Entre com o Google para sincronizar seu progresso.">
   <meta name="robots" content="noindex, follow">
   <title>Perfil | CV GAMES</title>
   <link rel="icon" href="img/favicon/cv-games-favicon-natal.png" type="image/png">
@@ -20,15 +20,18 @@
   <link rel="stylesheet" href="css/site-dialog.css">
   <link rel="stylesheet" href="css/profile.css?v=power-daily-mission-reset-20261129">
   <script src="data/jogos.js" defer></script>
+  <script src="js/progress-reset.js?v=google-account-clean-slate-v1" defer></script>
+  <script src="js/profile-store.js?v=google-account-profile-v1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/supabase-config.js" defer></script>
+  <script src="js/account-auth.js?v=google-nick-login-v1" defer></script>
   <script src="js/stats.js" defer></script>
   <script src="js/achievements.js" defer></script>
-  <script src="js/profile-store.js" defer></script>
-  <script src="js/supabase-config.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="js/account-auth.js" defer></script>
+  <script src="js/cv-wallet.js?v=google-account-wallet-v1" defer></script>
+  <script src="js/account-progress.js?v=google-account-progress-v1" defer></script>
+  <script src="js/account-flow.js?v=google-nickname-setup-v1" defer></script>
   <script src="js/site-dialog.js" defer></script>
-  <script src="js/profile.js?v=power-daily-mission-reset-20261130" defer></script>
-  <script src="js/cv-wallet.js?v=cv-wallet-bulk-reset-20261130" defer></script>
+  <script src="js/profile.js?v=google-account-profile-v1" defer></script>
   <link rel="stylesheet" href="css/christmas-theme.css?v=cv-site-static-20261128">
   <script src="js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
 </head>
@@ -85,55 +88,25 @@
         <div class="profile-identity">
           <div class="profile-avatar" data-profile-avatar>
             <span data-profile-avatar-emoji aria-hidden="true">🎮</span>
-            <img src="img/perfil/foto-perfil-educvv.jpg" alt="Foto de perfil do educvv" data-profile-owner-avatar hidden>
+            <img src="img/perfil/foto-perfil-educvv.jpg" alt="Foto do perfil" data-profile-owner-avatar hidden>
           </div>
           <div>
             <p class="eyebrow" data-profile-type>Perfil local</p>
             <h1 id="profile-title" data-profile-name>Jogador</h1>
-            <p class="profile-subtitle">Acompanhe seu progresso neste navegador.</p>
+            <p class="profile-subtitle">Entre com o Google para sincronizar seu progresso e usar um nick único.</p>
           </div>
         </div>
         <div class="profile-hero-actions">
           <div class="profile-account-control" data-owner-account>
-            <button class="button button-secondary" type="button" data-owner-logout hidden>Sair da conta</button>
+            <button class="button button-primary" type="button" data-account-trigger>Entrar com Google</button>
+            <button class="button button-secondary" type="button" data-account-logout hidden>Sair da conta</button>
           </div>
-          <button class="button button-secondary" type="button" data-edit-profile aria-haspopup="dialog" aria-expanded="false" aria-controls="editor-perfil">Editar perfil</button>
+          <button class="button button-secondary" type="button" data-edit-profile aria-haspopup="dialog" aria-expanded="false" aria-controls="editor-perfil" hidden>Editar avatar</button>
         </div>
       </section>
       <p class="profile-page-status" data-profile-page-status role="status" aria-live="polite" hidden></p>
 
-        <p class="profile-privacy">🔒 Favoritos, histórico, estatísticas e conquistas continuam locais neste aparelho.</p>
-
-        <aside class="profile-authorized-nicks" data-authorized-nicks hidden aria-label="Nicks autorizados para acesso a jogos restritos">
-          <div class="profile-authorized-nicks-copy">
-            <p class="eyebrow">CV STARFALL · PERFIS COM DADOS SALVOS</p>
-            <h2>Nicks reconhecidos</h2>
-            <p>Os nicks abaixo sincronizam dados. O selo “PLACAR” indica que também podem registrar recordes.</p>
-          </div>
-          <div class="profile-authorized-nick-list" role="list" aria-label="Lista de nicks autorizados">
-            <span class="has-rank" data-authorized-nick="educvv" role="listitem">EDUCVV <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="poder" role="listitem">PODER <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="cypher" role="listitem">CYPHER <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="nys" role="listitem">NYS <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="kauan b" role="listitem">KAUAN B <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="eduardo f" role="listitem">EDUARDO F <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="luiz g" role="listitem">LUIZ G <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="yago k" role="listitem">YAGO K <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="johnata h" role="listitem">JOHNATA H <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="felype j" role="listitem">FELYPE J <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="joao p" role="listitem">JOAO P <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="natan r" role="listitem">NATAN R <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="ismail s" role="listitem">ISMAIL S <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="brendo t" role="listitem">BRENDO T <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="adryan v" role="listitem">ADRYAN V <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="storm" role="listitem">STORM <small>PLACAR</small></span>
-            <span class="has-rank" data-authorized-nick="hiago a" role="listitem">HIAGO A <small>PLACAR</small></span>
-            <span data-authorized-nick="educvv dev" role="listitem">EDUCVV DEV</span>
-            <span data-authorized-nick="educvv dev1" role="listitem">EDUCVV DEV1</span>
-            <span data-authorized-nick="adm" role="listitem">ADM</span>
-          </div>
-          <p class="profile-authorized-nicks-note">O apelido antigo <strong>geovanagamer099</strong> usa o mesmo perfil salvo de <strong>STORM</strong>.</p>
-        </aside>
+        <p class="profile-privacy">🔒 Offline, o progresso fica neste aparelho. Com Google, ele também acompanha sua conta entre dispositivos.</p>
 
         <section class="profile-section profile-power-rank" data-power-rank-admin hidden aria-labelledby="power-rank-title">
           <div class="profile-section-heading">
@@ -151,31 +124,12 @@
               <div>
                 <p class="eyebrow">CV STARFALL · PROGRESSO DO JOGADOR</p>
                 <h2>Redefinir progresso individual</h2>
-                <p>Escolha um piloto e redefina apenas uma categoria por vez. A operação vale em todos os dispositivos após a sincronização.</p>
+                <p>Escolha um perfil vinculado a uma conta Google para redefinir uma categoria. A operação vale em todos os dispositivos após a sincronização.</p>
               </div>
             </div>
             <label for="power-reset-player">Jogador</label>
             <select id="power-reset-player" data-power-reset-player>
-              <option value="educvv">EDUCVV</option>
-              <option value="cypher">CYPHER</option>
-              <option value="nys">NYS</option>
-              <option value="kauan b">KAUAN B</option>
-              <option value="eduardo f">EDUARDO F</option>
-              <option value="luiz g">LUIZ G</option>
-              <option value="yago k">YAGO K</option>
-              <option value="johnata h">JOHNATA H</option>
-              <option value="felype j">FELYPE J</option>
-              <option value="joao p">JOAO P</option>
-              <option value="natan r">NATAN R</option>
-              <option value="ismail s">ISMAIL S</option>
-              <option value="brendo t">BRENDO T</option>
-              <option value="adryan v">ADRYAN V</option>
-              <option value="storm">STORM</option>
-              <option value="hiago a">HIAGO A</option>
-              <option value="educvv dev">EDUCVV DEV</option>
-              <option value="educvv dev1">EDUCVV DEV1</option>
-              <option value="adm">ADM</option>
-              <option value="poder">PODER</option>
+              <option value="">Selecione um jogador do placar</option>
             </select>
             <div class="profile-player-reset-actions">
               <button class="profile-power-rank-reset" type="button" data-reset-player-category="coins">Zerar CV Coins</button>
@@ -234,7 +188,7 @@
         <div class="profile-section-heading">
           <div>
             <h2 id="stats-title">📊 Suas estatísticas</h2>
-            <p>Dados locais deste navegador, nunca um ranking global.</p>
+            <p>Dados locais deste aparelho; quando sua conta Google está conectada, eles também são sincronizados no perfil.</p>
           </div>
         </div>
         <dl class="profile-stat-grid">
@@ -261,7 +215,7 @@
         <div class="profile-section-heading">
           <div>
             <h2 id="most-played-title">🏆 Seu jogo mais jogado</h2>
-            <p>Baseado nos acessos registrados neste dispositivo.</p>
+            <p>Baseado nos acessos registrados no perfil ativo.</p>
           </div>
         </div>
         <div class="profile-highlight" data-most-played></div>
@@ -271,7 +225,7 @@
         <div class="profile-section-heading">
           <div>
             <h2 id="recent-title">🕹️ Jogados recentemente</h2>
-            <p>Os últimos jogos acessados neste navegador.</p>
+            <p>Os últimos jogos acessados no perfil ativo.</p>
           </div>
         </div>
         <div class="profile-game-grid" data-recent-games></div>
@@ -291,7 +245,7 @@
       <section class="profile-reset-panel" aria-labelledby="reset-title">
         <div>
           <h2 id="reset-title">Redefinir perfil</h2>
-          <p>Apaga apelido, avatar e conquistas locais. Estatísticas, favoritos e tema são mantidos.</p>
+          <p>Apaga o perfil local e as conquistas deste aparelho. A conta Google permanece separada.</p>
         </div>
         <button class="catalog-reset profile-reset-button" type="button" data-reset-profile>Redefinir perfil</button>
       </section>

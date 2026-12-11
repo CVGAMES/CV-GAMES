@@ -5,21 +5,14 @@
   const syncBaselinePrefix = 'cv-games-cv-coin-sync-v1:';
   const resetMarkerPrefix = 'cv-games-cv-coin-reset-v1:';
   const maxBalance = 10000000;
-  const synchronizedProfiles = new Set([
-    'educvv', 'poder', 'cypher', 'nys', 'kauan b', 'eduardo f', 'luiz g', 'yago k',
-    'johnata h', 'felype j', 'joao p', 'natan r', 'ismail s', 'brendo t', 'adryan v',
-    'storm', 'geovanagamer099', 'hiago a', 'educvv dev', 'educvv dev1', 'adm'
-  ]);
-  const settingsNickname = (nickname) => normalizeNickname(nickname) === 'geovanagamer099'
-    ? 'storm'
-    : normalizeNickname(nickname);
+  const settingsNickname = (nickname) => normalizeNickname(nickname);
   const normalizeNickname = (value) => String(value || 'Jogador')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .toLocaleLowerCase('pt-BR') || 'jogador';
-  const isUnlimitedProfile = (nickname = currentNickname()) => normalizeNickname(nickname) === 'teste';
+  const isUnlimitedProfile = () => false;
   const currentNickname = () => {
     try {
       const profile = window.CV_GAMES_PROFILE?.getProfile?.()
@@ -95,6 +88,9 @@
     const nickname = settingsNickname(profileNickname);
     const auth = window.CV_GAMES_AUTH;
     if (!profileNickname || syncReadyNickname !== profileNickname || !auth?.client) return false;
+    const session = await auth.getAuthorizedSession?.().catch(() => null);
+    const profile = session ? await auth.getProfile?.({ session }).catch(() => null) : null;
+    if (!session?.user?.id || profile?.nickname !== nickname || !profile?.setup_complete) return false;
     const balance = getBalance(profileNickname);
     const revision = walletMutationRevision;
     syncWriteChain = syncWriteChain.catch(() => false).then(async () => {
@@ -138,19 +134,14 @@
     syncReadyPromise = (async () => {
       const auth = window.CV_GAMES_AUTH;
       if (!auth?.client) { syncAttemptedNickname = ''; return; }
-      if (!synchronizedProfiles.has(nickname)) return;
-      // Os dois perfis administrativos exigem sua sessão real. Os demais usam
-      // a lista de apelidos que já está autorizada nas preferências do Starfall.
-      if (nickname === 'educvv' || nickname === 'poder') {
-        let session = null;
-        try {
-          session = nickname === 'educvv'
-            ? await auth.getOwnerSession?.()
-            : await auth.getPowerSession?.();
-        } catch { session = null; }
-        const role = normalizeNickname(session?.user?.app_metadata?.cv_profile || '');
-        if (!session?.user?.id || role !== nickname) return;
-      }
+      let session = null;
+      let accountProfile = null;
+      try {
+        session = await auth.getAuthorizedSession?.();
+        accountProfile = session ? await auth.getProfile?.({ session }) : null;
+      } catch { session = null; accountProfile = null; }
+      if (!session?.user?.id || !accountProfile?.setup_complete || accountProfile.nickname !== nickname) return;
+      if (nickname === 'poder' && !auth.isScoreAdmin?.(session.user)) return;
       if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
 
       const localAtStart = getBalance(profileNickname);
@@ -227,7 +218,14 @@
     return safeValue;
   };
   function resetSynchronizedBalances() {
-    synchronizedProfiles.forEach((nickname) => writeLocalBalance(0, nickname));
+    try {
+      const keys = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(storagePrefix)) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.setItem(key, '0'));
+    } catch { /* A redefinição ainda vale para o perfil atual. */ }
     walletMutationRevision += 1;
     const nickname = currentNickname();
     refreshBadges();

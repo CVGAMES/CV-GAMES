@@ -190,15 +190,15 @@
     { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera fortemente inimigos e projéteis por mais tempo. Q cria Ecos do Futuro que repetem os disparos após curto atraso, com dano aumentado.' },
     { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
-    { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'cypher'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
-    { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'nys'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
-    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'adm'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
-    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 5, cooldownQ: 5, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['educvv dev1', 'educvv dev', 'yago k'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; cada habilidade recarrega em 5 segundos. É possível manter até dois aliados diferentes em campo, um por habilidade. Ao sair de campo, cada espécie inicia uma recarga compartilhada de 10 a 15 segundos.' },
+    { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
+    { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
+    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['poder'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
+    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 5, cooldownQ: 5, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; cada habilidade recarrega em 5 segundos. É possível manter até dois aliados diferentes em campo, um por habilidade. Ao sair de campo, cada espécie inicia uma recarga compartilhada de 10 a 15 segundos.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
-    { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['educvv dev', 'educvv dev1', 'felype j'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
-    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['storm', 'educvv dev', 'educvv dev1'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
-    { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['johnata h', 'educvv dev'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
+    { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['poder'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
+    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
+    { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['poder'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
   ];
   const secondaryAbilityNames = Object.freeze({ training:'Investida Ferrum', aurora:'Elo Estelar', aegis:'Órbitas Sentinelas', chronos:'Ecos do Futuro', tempest:'Maré Reversa', flashblade:'Rastro de Ruptura', redshift:'Perímetro de Cerco', eclipse:'Paradoxo Absoluto', saurion:'Investida do Tigre', 'saurion-primal':'Arsenal Jurássico', prisma:'Dobra de Horizonte', mahoraga:'Espada da Exterminação', megumi:'Ritual do Guardião', flamestorm:'Vórtice Carmesim', vulture:'Míssil gravitacional / Absorção' });
   const megumiTechniques = Object.freeze({
@@ -548,11 +548,6 @@
       const saved = localStorage.getItem(scopedKey);
       if (saved !== null) return Math.max(0, Number(saved) || 0);
       // Mantém o progresso antigo da conta principal; outros perfis começam separados.
-      if (profileNickname() === 'educvv') {
-        const legacy = Math.max(0, Number(localStorage.getItem(key)) || 0);
-        if (legacy) localStorage.setItem(scopedKey, String(legacy));
-        return legacy;
-      }
       return 0;
     } catch { return 0; }
   }
@@ -566,18 +561,17 @@
   let profileTransitionRevision = 0;
   function profileNickname() { return normalizeRankNickname(window.CV_GAMES_PROFILE?.getProfile?.()?.nickname || ''); }
   function rankNickname() { return normalizeRankNickname(profileNickname()); }
-  function isTestProfile(nickname = rankNickname()) { return normalizeRankNickname(nickname) === 'teste'; }
-  function isScoreAdminProfile() { return profileNickname() === 'poder'; }
+  function isTestProfile() { return false; }
+  function isScoreAdminProfile() { return profileNickname() === 'poder' && prismaAccountAuthorized; }
   function isGenericPlayerProfile() { return !profileNickname() || profileNickname() === 'jogador'; }
   function normalizeRankNickname(value) {
-    const nickname = String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
-    return nickname === 'geovanagamer099' ? 'storm' : nickname;
+    return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   }
   function isAuthorizedPilotNickname(nickname) {
-    const allowed = (window.CV_STARFALL_SUPABASE?.allowedNicknames || ['educvv']).map(normalizeRankNickname);
     const normalized = normalizeRankNickname(nickname);
-    if (normalized === 'educvv' && profileNickname() !== 'educvv') return false;
-    return Boolean(normalized && allowed.includes(normalized));
+    const profile = window.CV_GAMES_PROFILE?.getProfile?.();
+    return Boolean(normalized && normalized !== 'jogador' && profile?.accountId
+      && normalizeRankNickname(profile.nickname) === normalized);
   }
   function hasConfirmedPlayerMode() {
     if (!isGenericPlayerProfile()) return true;
@@ -610,6 +604,9 @@
   }
   function continueAsPlayer() {
     if (!isGenericPlayerProfile()) { closePlayerIdentityChoice(); return; }
+    const profile = window.CV_GAMES_PROFILE?.getProfile?.() || { avatar:'🎮' };
+    window.CV_GAMES_PROFILE?.saveProfile?.({ ...profile, nickname:'Jogador', accountId:'', avatarUrl:'' });
+    try { localStorage.setItem('cv-games-account-mode', 'offline'); } catch { /* O modo de convidado segue nesta sessão. */ }
     playerIdentityChoiceConfirmed = true;
     try { sessionStorage.setItem(playerModeChoiceKey, 'jogador'); } catch { /* A escolha permanece até fechar a página. */ }
     const action = pendingPlayerIdentityAction;
@@ -713,10 +710,10 @@
     } catch { return new Set(); }
   }
   function hasSecretShipAccess(skin) {
-    if (skin.id === 'saurion' && profileNickname() === 'yago k') return false;
-    if (skin.id === 'prisma') return true;
-    if (skin.profileRestricted) return Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(profileNickname());
-    return Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(profileNickname())
+    const isPoderAccount = profileNickname() === 'poder' && prismaAccountAuthorized;
+    if (skin.id === 'prisma') return isPoderAccount;
+    if (skin.profileRestricted) return isPoderAccount && Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes('poder');
+    return isPoderAccount && Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes('poder')
       || secretShipUnlocks.has(skin.id)
       || accountShipProgressLoaded && accountUnlockedShipIds.has(skin.id);
   }
@@ -867,7 +864,7 @@
   let storeRouletteSelectedId = 'aegis';
   function applyChampionshipProfileBonus(progress) {
     const nickname = normalizeRankNickname(progress.nickname || rankNickname());
-    const hasProfileShip = skins.some((skin) => Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(nickname));
+    const hasProfileShip = skins.some((skin) => Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.includes(nickname) && hasSecretShipAccess(skin));
     if (hasProfileShip && progress.bonusDate !== progress.missionDate) {
       progress.kills = Math.min(10, progress.kills + 1);
       progress.waves = Math.min(3, progress.waves + 1);
@@ -904,28 +901,17 @@
     championshipCloudSaveTimer = setTimeout(() => { championshipCloudSaveTimer = 0; void saveChampionshipProgressCloud(); }, 700);
   }
   async function championshipPilotNickname() {
-    let session = null;
     const requestedNickname = rankNickname();
-    try {
-      session = requestedNickname === 'educvv'
-        ? await window.CV_GAMES_AUTH?.getOwnerSession?.() || null
-        : requestedNickname === 'poder'
-          ? await window.CV_GAMES_AUTH?.getPowerSession?.() || null
-          : null;
-    } catch { session = null; }
+    let session = null;
+    try { session = await window.CV_GAMES_AUTH?.getAuthorizedSession?.() || null; } catch { session = null; }
     if (rankNickname() !== requestedNickname) return '';
     return authorizedNickname(session);
   }
   async function championshipHeaders(config, nickname) {
-    if (nickname !== 'educvv' && nickname !== 'poder') return supabaseHeaders(config);
+    if (!nickname || !window.CV_GAMES_AUTH?.client) return supabaseHeaders(config);
     try {
-      const session = nickname === 'educvv'
-        ? await window.CV_GAMES_AUTH?.getOwnerSession?.()
-        : await window.CV_GAMES_AUTH?.getPowerSession?.();
-      const isAllowedSession = nickname === 'educvv'
-        ? window.CV_GAMES_AUTH?.isOwner?.(session?.user)
-        : window.CV_GAMES_AUTH?.isScoreAdmin?.(session?.user);
-      if (session?.access_token && isAllowedSession) return supabaseHeaders(config, session.access_token);
+      const session = await window.CV_GAMES_AUTH?.getAuthorizedSession?.();
+      if (session?.access_token && authorizedNickname(session) === normalizeRankNickname(nickname)) return supabaseHeaders(config, session.access_token);
     } catch { /* Sem sessão administrativa, o RLS rejeita corretamente o envio deste nick. */ }
     return supabaseHeaders(config);
   }
@@ -1412,7 +1398,7 @@
         championshipProgress.unlockedShips = [...new Set([...(championshipProgress.unlockedShips || []), chosen.id])];
         saveCampaignShipUnlocks(unlocked, championshipProgress.nickname);
       }
-      if (championshipProgress.nickname === 'educvv' && accountShipProgressLoaded) accountUnlockedShipIds.add(chosen.id);
+      if (accountShipProgressLoaded && normalizeRankNickname(championshipProgress.nickname) === profileNickname()) accountUnlockedShipIds.add(chosen.id);
       winners.push(chosen);
       if (draw + 1 < drawCount && remaining.length) {
         renderChampionshipWheel(remaining, null, true);
@@ -1429,7 +1415,7 @@
       : `${winners.length} naves liberadas sem repetição: ${winners.map((skin) => skin.name).join(', ')}. Custo: ${price} CV Coins.`;
     scheduleChampionshipCloudSave();
     await saveNicknameSettings();
-    if (nickname === 'educvv' && accountShipProgressLoaded) await persistAccountShipProgress();
+    if (accountShipProgressLoaded) await persistAccountShipProgress();
   }
   async function refreshChampionshipRanking() {
     if (!championshipUi.rank) return;
@@ -1691,10 +1677,10 @@
     saveAchievementProgress();
     renderAchievements();
   }
-  function isDeveloperProfile() { return ['educvv dev', 'educvv dev1'].includes(profileNickname()); }
-  function isAllShipsProfile() { return profileNickname() === 'adm'; }
+  function isDeveloperProfile() { return profileNickname() === 'poder' && prismaAccountAuthorized; }
+  function isAllShipsProfile() { return isDeveloperProfile(); }
   function abilityShipsTarget() { return skins.filter((skin) => !skin.noAbilities && !skin.hiddenFromHangar && (!skin.secret || skinUnlocked(skin))).length; }
-  function isAllUpgradesProfile() { return profileNickname() === 'educvv dev1'; }
+  function isAllUpgradesProfile() { return isDeveloperProfile(); }
   function hasDeveloperPerks() { return isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun && state.adminNoCooldown; }
   function shipCooldownSummary(skin) {
     if (skin.id === 'training') return 'G Aríete · 4 placas · 5 Q + 3 E · sem recarga';
@@ -1717,7 +1703,6 @@
   }
   function skinUnlocked(skin) {
     if (skin.hiddenFromHangar) return false;
-    if (skin.id === 'saurion' && profileNickname() === 'yago k') return false;
     if (legacySpecialStoreShipIds.includes(skin.id) && isCampaignShipUnlocked(skin.id, rankNickname() || 'jogador')) return true;
     if (isTestProfile() && championshipRewardShipIds.includes(skin.id)) return isCampaignShipUnlocked(skin.id);
     if (skin.profileRestricted) return hasSecretShipAccess(skin);
@@ -1841,11 +1826,11 @@
   }
   async function persistAccountShipProgress() {
     const nicknameAtQueue = profileNickname();
-    if (nicknameAtQueue !== 'educvv' || !accountShipProgressLoaded || !window.CV_GAMES_AUTH?.client) return;
+    if (!isAuthorizedPilotNickname(nicknameAtQueue) || !accountShipProgressLoaded || !window.CV_GAMES_AUTH?.client) return;
     accountShipWriteChain = accountShipWriteChain.then(async () => {
       if (profileNickname() !== nicknameAtQueue) return;
-      const session = await window.CV_GAMES_AUTH.getOwnerSession();
-      if (profileNickname() !== nicknameAtQueue || !session?.user?.id) return;
+      const session = await window.CV_GAMES_AUTH.getAuthorizedSession();
+      if (profileNickname() !== nicknameAtQueue || !session?.user?.id || authorizedNickname(session) !== nicknameAtQueue) return;
       accountUnlockedShipIds = new Set([...accountUnlockedShipIds, ...unlockedShipsAtWave(Math.max(readBestWave(), state.bestCompletedWave))]);
       if (isCampaignShipUnlocked('flamestorm', nicknameAtQueue)) accountUnlockedShipIds.add('flamestorm');
       const unlockedCodes = [...accountUnlockedShipIds].filter((id) => {
@@ -1868,7 +1853,7 @@
     const profileAtLoad = profileNickname();
     const loadRevision = ++accountShipLoadRevision;
     const isCurrentLoad = () => loadRevision === accountShipLoadRevision && profileAtLoad === profileNickname();
-    if (profileAtLoad !== 'educvv') {
+    if (!isAuthorizedPilotNickname(profileAtLoad)) {
       accountUnlockedShipIds = new Set();
       accountShipProgressLoaded = false;
       prismaAccountAuthorized = false;
@@ -1878,10 +1863,10 @@
     const auth = window.CV_GAMES_AUTH;
     if (!auth?.client) { clearAccountShipProgress(); return; }
     let session;
-    try { session = await auth.getOwnerSession(); } catch { session = null; }
+    try { session = await auth.getAuthorizedSession(); } catch { session = null; }
     if (!isCurrentLoad()) return;
-    if (!session?.user?.id) { clearAccountShipProgress(); return; }
-    prismaAccountAuthorized = true;
+    if (!session?.user?.id || authorizedNickname(session) !== profileAtLoad) { clearAccountShipProgress(); return; }
+    prismaAccountAuthorized = profileAtLoad === 'poder' && Boolean(auth.isScoreAdmin?.(session.user));
     try {
       const { data, error } = await auth.client.from('starfall_profiles')
         .select('unlocked_ships,selected_ship,best_completed_wave')
@@ -1895,7 +1880,7 @@
             : (!ship.ownerOnly || hasSecretShipAccess(ship)) && (!ship.profileRestricted || hasSecretShipAccess(ship)));
       }));
       const bestWave = Math.max(readBestWave(), state.bestCompletedWave, Number(data?.best_completed_wave) || 0);
-      saveNicknameCompletedWave('educvv', Number(data?.best_completed_wave) || 0);
+      saveNicknameCompletedWave(profileAtLoad, Number(data?.best_completed_wave) || 0);
       state.bestCompletedWave = bestWave;
       accountShipProgressLoaded = true;
       accountUnlockedShipIds = new Set([...cloudIds, ...unlockedShipsAtWave(bestWave)]);
@@ -1915,7 +1900,7 @@
         ? cloudSelected
         : canSelectAccountShip(localSelected) ? localSelected : 'aurora';
       try { localStorage.setItem('cv-games-cv-starfall-skin', state.selectedSkin); } catch { /* A escolha vale nesta sessão. */ }
-      renderSkinPicker(); updateEquippedShip(); updateHud();
+      renderSkinPicker(); updateEquippedShip(); updateHud(); updateAdminToolsUI(); void refreshRankAdminAccess();
       await persistAccountShipProgress();
     } catch {
       if (!isCurrentLoad()) return;
@@ -1923,7 +1908,7 @@
       accountShipProgressLoaded = false;
       state.bestCompletedWave = readBestWave();
       state.selectedSkin = readSkin();
-      renderSkinPicker(); updateEquippedShip(); updateHud();
+      renderSkinPicker(); updateEquippedShip(); updateHud(); updateAdminToolsUI(); void refreshRankAdminAccess();
     }
   }
   function bastiaoShipSvg(color, accent) {
@@ -2104,8 +2089,10 @@
     renderSkinPicker(); updateEquippedShip(); updateControlUI(); updateHud();
   }
   function settingsNicknameIsAllowed(nickname) {
-    const names = (window.CV_STARFALL_SUPABASE?.settingsNicknames || window.CV_STARFALL_SUPABASE?.allowedNicknames || []).map(normalizeRankNickname);
-    return Boolean(nickname && names.includes(normalizeRankNickname(nickname)));
+    const profile = window.CV_GAMES_PROFILE?.getProfile?.();
+    const normalized = normalizeRankNickname(nickname);
+    return Boolean(normalized && normalized !== 'jogador' && profile?.accountId
+      && normalizeRankNickname(profile.nickname) === normalized);
   }
   function updateSettingsSyncStatus(message) {
     if (ui.settingsSyncStatus) ui.settingsSyncStatus.textContent = message;
@@ -2136,7 +2123,7 @@
           localStorage.setItem(campaignShipUnlockKey(nickname), '[]');
           localStorage.removeItem(profileProgressStorageKey(bestWaveKey, nickname));
           localStorage.setItem(completedWaveKey(nickname), '0');
-          if (normalized === 'educvv') localStorage.removeItem(bestWaveKey);
+          if (profileNickname() === normalized) localStorage.removeItem(bestWaveKey);
           if (profileNickname() === normalized) localStorage.setItem('cv-games-cv-starfall-skin', 'aurora');
         } catch { /* As naves do banco continuam sendo a fonte ao carregar o perfil. */ }
         if (profileNickname() === normalized) {
@@ -2147,10 +2134,7 @@
           state.bestCompletedWave = 0;
           saveBestWave();
           state.selectedSkin = 'aurora';
-          if (normalized === 'educvv') {
-            accountUnlockedShipIds = new Set(['aurora']);
-            accountShipProgressLoaded = true;
-          }
+          if (accountShipProgressLoaded) accountUnlockedShipIds = new Set(['aurora']);
           writeChampionshipProgressLocal();
         }
       } else if (category === 'achievements') {
@@ -2195,8 +2179,10 @@
     let storeShipsColumnMissing = false;
     settingsSyncChain = settingsSyncChain.then(async () => {
       const auth = window.CV_GAMES_AUTH;
-      if (normalizedNickname === 'educvv' && !(await auth.getOwnerSession())?.user?.id) throw new Error('A conta educvv precisa estar conectada.');
-      if (normalizedNickname === 'poder' && !(await auth.getPowerSession())?.user?.id) throw new Error('A conta Poder precisa estar conectada.');
+      const session = await auth.getAuthorizedSession?.();
+      const accountProfile = session ? await auth.getProfile?.({ session }) : null;
+      if (!session?.user?.id || accountProfile?.nickname !== normalizedNickname) throw new Error('Entre com o Google para sincronizar este perfil.');
+      if (normalizedNickname === 'poder' && !auth.isScoreAdmin?.(session.user)) throw new Error('O perfil Poder precisa estar autenticado.');
       let { error } = await auth.client.from('starfall_settings').upsert(payload, { onConflict:'nickname' });
       if (error && isMissingStoreShipUnlocksColumn(error)) {
         storeShipsColumnMissing = true;
@@ -2243,8 +2229,10 @@
       return;
     }
     try {
-      if (normalizedNickname === 'educvv' && !(await window.CV_GAMES_AUTH.getOwnerSession())?.user?.id) return;
-      if (normalizedNickname === 'poder' && !(await window.CV_GAMES_AUTH.getPowerSession())?.user?.id) return;
+      const session = await window.CV_GAMES_AUTH.getAuthorizedSession?.();
+      const accountProfile = session ? await window.CV_GAMES_AUTH.getProfile?.({ session }) : null;
+      if (!session?.user?.id || accountProfile?.nickname !== normalizedNickname) return;
+      if (normalizedNickname === 'poder' && !window.CV_GAMES_AUTH.isScoreAdmin?.(session.user)) return;
       let storeShipsColumnMissing = false;
       let { data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
         .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships,ships_reset_at,achievements_reset_at')
@@ -2841,7 +2829,7 @@
     const copy = ui.secretUnlockDialog?.querySelector('.starfall-secret-dialog-card > p:nth-of-type(2)');
     if (!prismaUnlock) return;
     if (title) title.textContent = 'Desbloquear Prisma Real';
-    if (copy) copy.textContent = 'A Prisma Real exige uma sessão Supabase autorizada e o perfil educvv. Entre pela página Perfil e depois verifique o acesso aqui.';
+    if (copy) copy.textContent = 'A Prisma Real é exclusiva da conta protegida Poder. Entre com essa conta e confirme o acesso.';
     const secretLabel = ui.secretUnlockDialog?.querySelector('.starfall-secret-label');
     if (secretLabel) secretLabel.hidden = true;
     if (ui.secretUnlockInput) ui.secretUnlockInput.hidden = true;
@@ -2857,24 +2845,24 @@
   async function verifyPrismaAccountAccess() {
     const auth = window.CV_GAMES_AUTH;
     let session = null;
-    try { session = await auth?.getOwnerSession?.(); } catch { session = null; }
-    prismaAccountAuthorized = Boolean(profileNickname() === 'educvv' && session?.user?.id && auth?.isOwner?.(session.user));
+    try { session = await auth?.getPowerSession?.({ refreshIfClaimsChanged:true }); } catch { session = null; }
+    prismaAccountAuthorized = Boolean(profileNickname() === 'poder' && session?.user?.id && auth?.isScoreAdmin?.(session.user));
     if (!prismaAccountAuthorized) {
       if (ui.secretUnlockError) {
-        ui.secretUnlockError.textContent = 'Acesso restrito. Entre na conta Supabase autorizada e selecione o perfil educvv.';
+        ui.secretUnlockError.textContent = 'Acesso restrito. Entre na conta protegida Poder.';
         ui.secretUnlockError.hidden = false;
       }
       return false;
     }
     grantSecretShipUnlock('prisma');
     if (ui.secretUnlockDialog?.open) ui.secretUnlockDialog.close();
-    if (ui.status) ui.status.textContent = 'Acesso à Prisma Real verificado pela conta autorizada.';
+    if (ui.status) ui.status.textContent = 'Acesso à Prisma Real verificado pela conta Poder.';
     return true;
   }
   function grantSecretShipUnlock(shipId) {
     if (!skins.some((skin) => skin.secret && skin.id === shipId)) return;
     const restrictedSkin = skins.find((skin) => skin.id === shipId);
-    if (shipId === 'prisma' && (!prismaAccountAuthorized || profileNickname() !== 'educvv')) return;
+    if (shipId === 'prisma' && (!prismaAccountAuthorized || profileNickname() !== 'poder')) return;
     if (restrictedSkin?.profileRestricted && !hasSecretShipAccess(restrictedSkin)) return;
     if (shipId !== 'prisma') {
       secretShipUnlocks.add(shipId);
@@ -10793,18 +10781,15 @@
   }
   function authorizedNickname(session) {
     const nickname = rankNickname();
-    const names = [...new Set([
-      ...(window.CV_STARFALL_SUPABASE?.allowedNicknames || ['educvv']),
-      ...(window.CV_STARFALL_SUPABASE?.settingsNicknames || [])
-    ])].map(normalizeRankNickname);
-    if (!nickname || !names.includes(nickname)) return '';
-    if (nickname === 'educvv') return window.CV_GAMES_AUTH?.isOwner?.(session?.user) ? 'educvv' : '';
-    if (nickname === 'poder') return window.CV_GAMES_AUTH?.isScoreAdmin?.(session?.user) ? 'poder' : '';
+    const profile = window.CV_GAMES_PROFILE?.getProfile?.();
+    if (!session?.user?.id || !nickname || nickname === 'jogador' || !profile?.accountId) return '';
+    if (profile.accountId !== session.user.id || normalizeRankNickname(profile.nickname) !== nickname) return '';
+    if (nickname === 'poder' && !window.CV_GAMES_AUTH?.isScoreAdmin?.(session.user)) return '';
     return nickname;
   }
   function renderAuthorizedPilots() {
     if (!ui.authorizedPilots) return;
-    const visible = isDeveloperProfile() || profileNickname() === 'lista';
+    const visible = isDeveloperProfile();
     ui.authorizedPilots.hidden = !visible;
     if (!visible || !ui.authorizedPilotList) return;
     const names = window.CV_STARFALL_SUPABASE?.rosterNicknames || [];
@@ -10874,48 +10859,29 @@
     }
     const auth = window.CV_GAMES_AUTH;
     try {
-      if (['educvv dev', 'educvv dev1', 'adm'].includes(normalized)) {
-        const existing = normalizeRankNickname(profileStore.getProfile()?.nickname || '');
-        if (existing === normalized) return { ok:true, nick:profileStore.getProfile().nickname };
-        return { ok:false, reason:'unauthorized', message:'Este nick é reservado e não pode ser selecionado como perfil offline.' };
-      }
-      if (normalized === 'educvv') {
-        const session = await auth?.getOwnerSession?.();
-        if (!session?.user?.id || !auth?.isOwner?.(session.user)) {
-          return { ok:false, reason:'unauthorized', message:'Conecte a conta autorizada do CV GAMES antes de usar este perfil.' };
-        }
-        const current = profileStore.getProfile();
-        profileStore.saveProfile({ ...current, nickname:'educvv' });
-        await nicknameSettingsLoadPromise;
-        return { ok:true, nick:'educvv' };
-      }
-      if (normalized === 'poder') {
-        const session = await auth?.getPowerSession?.();
-        if (!session?.user?.id || !auth?.isScoreAdmin?.(session.user)) {
-          return { ok:false, reason:'unauthorized', message:'Conecte a conta autorizada do CV GAMES antes de usar este perfil.' };
-        }
-        const current = profileStore.getProfile();
-        profileStore.saveProfile({ ...current, nickname:'poder' });
-        await nicknameSettingsLoadPromise;
-        return { ok:true, nick:'poder' };
-      }
-      if (!isAuthorizedPilotNickname(nickname)) {
-        if (!options.allowOffline) {
-          return { ok:false, reason:'offline_confirmation', nick:nickname, message:'Este nick não está autorizado para o placar. Você pode jogar offline; as partidas não entram no ranking e o progresso fica salvo neste aparelho.' };
-        }
-        const session = await auth?.getAuthorizedSession?.();
-        if (session && auth?.signOut) await auth.signOut();
-        const current = profileStore.getProfile();
-        profileStore.saveProfile({ ...current, nickname });
-        await nicknameSettingsLoadPromise;
-        return { ok:true, nick:nickname, offline:true };
-      }
       const session = await auth?.getAuthorizedSession?.();
-      if (session && auth?.signOut) await auth.signOut();
+      if (session?.user?.id) {
+        const cloudProfile = await auth.getProfile({ session });
+        if (!cloudProfile?.setup_complete) {
+          void window.CV_GAMES_ACCOUNT_UI?.open?.({ force:true });
+          return { ok:false, reason:'setup_required', message:'Conclua a escolha do nick na janela de conta Google.' };
+        }
+        if (normalizeRankNickname(cloudProfile.nickname) !== normalized) {
+          return { ok:false, reason:'account_nickname_locked', message:`Esta conta usa o nick ${cloudProfile.nickname_display || cloudProfile.nickname}. Trocar de nick não é permitido.` };
+        }
+        const current = profileStore.getProfile();
+        profileStore.saveProfile({ ...current, nickname:cloudProfile.nickname_display || cloudProfile.nickname,
+          avatarUrl:cloudProfile.avatar_url || session.user.user_metadata?.picture || '', accountId:session.user.id });
+        await nicknameSettingsLoadPromise;
+        return { ok:true, nick:cloudProfile.nickname_display || cloudProfile.nickname };
+      }
+      if (normalized !== 'jogador') {
+        return { ok:false, reason:'offline_name_locked', message:'No modo offline, o perfil é apenas Jogador. Entre com o Google para escolher um nick e acessar o ranking.' };
+      }
       const current = profileStore.getProfile();
-      profileStore.saveProfile({ ...current, nickname });
+      profileStore.saveProfile({ ...current, nickname:'Jogador', accountId:'', avatarUrl:'' });
       await nicknameSettingsLoadPromise;
-      return { ok:true, nick:nickname };
+      return { ok:true, nick:'Jogador', offline:true };
     } catch (error) {
       return { ok:false, reason:'error', message:error?.message || 'Não foi possível verificar o perfil. Tente novamente.' };
     }
@@ -11263,34 +11229,21 @@
     if (!config) { rankSubmissionFailed = true; if (ui.rankStatus) ui.rankStatus.textContent = 'Configure o Supabase para publicar recordes'; return false; }
     if (rankNickname() !== requestedNickname) return false;
     let session = null;
-    try {
-      session = requestedNickname === 'educvv'
-        ? await window.CV_GAMES_AUTH?.getOwnerSession?.() || null
-        : requestedNickname === 'poder'
-          ? await window.CV_GAMES_AUTH?.getPowerSession?.() || null
-          : null;
-    } catch { session = null; }
+    try { session = await window.CV_GAMES_AUTH?.getAuthorizedSession?.() || null; } catch { session = null; }
     if (rankNickname() !== requestedNickname) return false;
     const nickname = authorizedNickname(session);
     if (!nickname) {
       rankSubmissionFailed = true;
-      if (ui.rankStatus) ui.rankStatus.textContent = rankNickname() === 'educvv'
-        ? 'Entre na conta educvv pelo Perfil para publicar seu recorde.'
-        : rankNickname() === 'poder'
-          ? 'Entre na conta Poder pelo Perfil para publicar seu recorde.'
-          : 'Este apelido não está autorizado para o placar.';
+      if (ui.rankStatus) ui.rankStatus.textContent = 'Entre com o Google e confirme seu nick no Perfil para publicar recordes.';
       return false;
     }
-    const protectedProfile = nickname === 'educvv' || nickname === 'poder';
-    if (protectedProfile && !session?.access_token) {
+    if (!session?.access_token) {
       rankSubmissionFailed = true;
-      if (ui.rankStatus) ui.rankStatus.textContent = nickname === 'educvv'
-        ? 'Entre na conta educvv pelo Perfil para publicar seu recorde.'
-        : 'Entre na conta Poder pelo Perfil para publicar seu recorde.';
+      if (ui.rankStatus) ui.rankStatus.textContent = 'Entre com o Google para publicar seu recorde.';
       return false;
     }
     const base = config.url.replace(/\/$/, '') + '/rest/v1/starfall_scores';
-    const headers = supabaseHeaders(config, protectedProfile ? session.access_token : '');
+    const headers = supabaseHeaders(config, session.access_token);
     try {
       const read = await fetch(base + '?select=wave,score&nickname=eq.' + encodeURIComponent(nickname) + '&limit=1', { headers, keepalive:true });
       if (!read.ok) throw new Error(`Consulta do recorde recusada (HTTP ${read.status}): ${(await read.text()).slice(0, 240)}`);
@@ -11374,7 +11327,7 @@
     const testHint = isTraining && isDeveloperProfile() ? ' · V carrega as quatro placas do Aríete de Aço'
       : isAurora && isDeveloperProfile() ? ' · V completa as seis cargas da ult'
       : isPrimalSaurion && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun ? ' · modo dev: Q/E substitui o dinossauro da habilidade'
-      : isVulture && profileNickname() === 'educvv dev' ? ' · V adiciona 8 sucatas para teste' : '';
+      : isVulture && isDeveloperProfile() ? ' · V adiciona 8 sucatas para teste' : '';
     if (ui.controlHint) ui.controlHint.textContent = moveInstruction + ' ou WASD/setas movem · ' + abilityInstruction + ' · R liga/desliga os tiros automáticos' + testHint + '.';
   }
   function createDeviceIndicators() {
@@ -11952,7 +11905,7 @@
   }
   function storeShipGrantedByProfile(skin, nickname) {
     const normalizedNickname = normalizeRankNickname(nickname);
-    if (Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.some((profile) => normalizeRankNickname(profile) === normalizedNickname)) return true;
+    if (Array.isArray(skin.allowedProfiles) && skin.allowedProfiles.some((profile) => normalizeRankNickname(profile) === normalizedNickname)) return hasSecretShipAccess(skin);
     return Boolean(skin.ownerOnly && hasSecretShipAccess(skin));
   }
   function storePrizeAlreadyOwned(skin, nickname) {
@@ -12135,7 +12088,7 @@
     ]);
     if (profileNickname() !== nickname) { storeRouletteBusy = false; return; }
     if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
-    if (nickname === 'educvv' && !accountShipProgressLoaded) await loadAccountShipProgress();
+    if (isAuthorizedPilotNickname(nickname) && !accountShipProgressLoaded) await loadAccountShipProgress();
     const pool = storePool();
     if (!pool.length) { storeRouletteBusy = false; renderStoreRoulette(); return; }
     const drawCount = mode === 'bundle' ? Math.min(10, pool.length) : 1;
@@ -12185,7 +12138,7 @@
     if (drawnShips.length) saveCampaignShipUnlocks(unlocks, nickname);
     championshipProgress.unlockedShips = isTestProfile(nickname) ? [] : [...new Set([...(championshipProgress.unlockedShips || []), ...drawnShips.map((skin) => skin.id)])];
     scheduleChampionshipCloudSave();
-    if (nickname === 'educvv' && accountShipProgressLoaded && winners.length) {
+    if (accountShipProgressLoaded && winners.length) {
       winners.forEach((skin) => accountUnlockedShipIds.add(skin.id));
       void persistAccountShipProgress();
     }
@@ -12454,7 +12407,7 @@
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'aurora') {
       event.preventDefault(); state.auroraUltCharge = 6; updateAuroraUltHud(); toast('TESTE AURORA · COROA DA HIPERNOVA CARREGADA'); tone(880, .18, 'sine', .04); return;
     }
-    if (chargeShortcut && profileNickname() === 'educvv dev' && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
     }
     if (event.code === 'KeyR' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !editableTarget && ['playing', 'paused', 'upgrade'].includes(state.mode)) {

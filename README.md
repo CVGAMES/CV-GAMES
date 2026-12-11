@@ -38,10 +38,10 @@ O CV XADREZ ARENA 3D é o único projeto anunciado como estando em desenvolvimen
 
 - Catálogo pesquisável, filtros por categoria e jogos em destaque.
 - Layout responsivo para celular e computador, com temas claro e escuro.
-- Favoritos, perfil e histórico de jogos salvos localmente no navegador.
-- Login restrito do perfil `educvv` via Supabase Auth; os dados locais do perfil não são sincronizados entre dispositivos.
-- Ranking público do CV STARFALL com gravação restrita à conta autenticada do dono.
-- Naves desbloqueadas, nave equipada e melhor onda do CV STARFALL sincronizadas nessa conta.
+- Login Google opcional com nick único confirmado; o modo Jogador offline continua disponível neste aparelho.
+- Estatísticas, favoritos, conquistas, CV Coins e progresso do Starfall vinculados à conta Google e sincronizados entre dispositivos após configurar o Supabase.
+- Ranking público do CV STARFALL; cada conta autenticada grava resultados somente para seu próprio nick.
+- O perfil protegido Poder conserva as ações administrativas e as vantagens especiais do Starfall.
 - Formulário de feedback que abre um rascunho no Gmail ou permite copiar o texto; o site não armazena as respostas.
 - Páginas próprias para os jogos CV, com controles e configurações específicos de cada jogo.
 - Central gamer e páginas informativas.
@@ -62,8 +62,9 @@ O site é uma aplicação estática feita com **HTML, CSS e JavaScript**, sem et
 | `css/` | Estilos do portal e dos jogos |
 | `js/` | Busca, perfil local, estatísticas e interações do site |
 | `js/supabase-config.js` | URL e chave pública do Supabase; nenhum segredo de conta |
-| `js/account-auth.js` | Sessão de autenticação restrita do perfil `educvv` |
-| `games/cv-starfall/AUTH-SETUP.md` | Etapas para criar a conta e ativar as regras seguras do ranking |
+| `js/account-auth.js` | Sessão Google e identificação do perfil protegido Poder |
+| `games/cv-starfall/google-login-setup.md` | Configuração de Google OAuth, Supabase e migração de contas |
+| `games/cv-starfall/AUTH-SETUP.md` | Atalho para a configuração atual; as antigas regras por apelido foram substituídas |
 | `img/logo jogos/` | Capas do catálogo, com nomes baseados nos jogos |
 | `img/favicon/` | Ícones e marcas do site |
 | `img/cv-coin/` | Imagens da CV Coin |
