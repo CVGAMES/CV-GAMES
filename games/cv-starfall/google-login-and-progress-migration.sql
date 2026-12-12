@@ -54,7 +54,12 @@ begin
     raise exception 'Entre com uma conta Google para escolher o nick.' using errcode = '42501';
   end if;
   if coalesce(auth.jwt() -> 'app_metadata' ->> 'cv_profile', '') <> 'poder'
-    and coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', '') <> 'google' then
+    and coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', '') <> 'google'
+    and not (coalesce(auth.jwt() -> 'app_metadata' -> 'providers', '[]'::jsonb) ? 'google')
+    and not exists (
+      select 1 from auth.identities linked_google_identity
+      where linked_google_identity.user_id = caller_id and linked_google_identity.provider = 'google'
+    ) then
     raise exception 'Use uma conta Google para criar o perfil do CV GAMES.' using errcode = '42501';
   end if;
   if char_length(display_name) < 3 or char_length(display_name) > 24

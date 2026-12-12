@@ -23,6 +23,8 @@ Inclua a origem local somente enquanto estiver desenvolvendo. O cliente do site 
 
 Depois das migrações atuais do Starfall, execute uma vez `google-login-and-progress-migration.sql` no SQL Editor do projeto Supabase. Essa migração cria perfis com nick único, políticas de acesso por conta e sincronização atômica do progresso. Conforme solicitado, ela também apaga os placares remotos e zera CV Coins, conquistas e desbloqueios antigos do Starfall.
 
+Se `google-login-and-progress-migration.sql` já foi executado antes desta correção, execute apenas `google-login-linked-identity-fix.sql`. Essa atualização permite reconhecer uma identidade Google vinculada a uma conta Supabase já existente, mesmo quando o provedor principal da conta continua sendo e-mail. Ela não repete o reset de dados.
+
 Após publicar o front-end, `progress-reset.js` limpa uma vez os dados antigos mantidos em cada navegador. Os perfis e os nicks existentes no Supabase são preservados.
 
 ## 4. Perfil Poder

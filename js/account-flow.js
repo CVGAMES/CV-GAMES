@@ -115,7 +115,9 @@
       return true;
     }
     saveLocalProfile(profile, session.user);
-    dialog.querySelector('[data-account-connected-copy]').textContent = `Você está conectado como ${profile.nickname_display || profile.nickname}. O progresso da conta será sincronizado neste dispositivo.`;
+    const email = String(session.user.email || '').trim();
+    const emailCopy = email ? ` · ${email}` : '';
+    dialog.querySelector('[data-account-connected-copy]').textContent = `Você está conectado como ${profile.nickname_display || profile.nickname}${emailCopy}. O progresso da conta será sincronizado neste dispositivo.`;
     setView('connected');
     return true;
   }
@@ -160,7 +162,9 @@
       if (!session) throw new Error('Sua sessão Google expirou. Entre novamente.');
       const profile = await auth.claimNickname(proposedNickname, session);
       saveLocalProfile(profile, session.user);
-      dialog.querySelector('[data-account-connected-copy]').textContent = `Nick ${profile.nickname_display || profile.nickname} confirmado. Seu perfil está pronto.`;
+      const email = String(session.user.email || '').trim();
+      const emailCopy = email ? ` · ${email}` : '';
+      dialog.querySelector('[data-account-connected-copy]').textContent = `Nick ${profile.nickname_display || profile.nickname} confirmado${emailCopy}. Seu perfil está pronto.`;
       setView('connected');
     } catch (error) {
       const code = String(error?.code || '');
@@ -224,9 +228,16 @@
   auth.client?.auth.onAuthStateChange((event) => {
     syncAccountButtons();
     if (event === 'SIGNED_IN') window.setTimeout(async () => {
-      const hasSession = await showSessionProfile(true);
-      if (!hasSession) return;
-      if (!dialog.open) dialog.showModal();
+      if (dialog.open) return;
+      const session = await auth.getAuthorizedSession();
+      if (!session) return;
+      let profile = null;
+      try { profile = await auth.getProfile({ session, force:true }); } catch { return; }
+      if (profile?.setup_complete && profile?.nickname) {
+        saveLocalProfile(profile, session.user);
+        return;
+      }
+      await open({ force:true });
     }, 0);
     if (event === 'SIGNED_OUT') {
       const current = store.getProfile();

@@ -40,11 +40,9 @@
     const loginButton = document.querySelector('[data-open-owner-login]');
     const logoutButton = document.querySelector('[data-account-logout]');
     const editButton = document.querySelector('[data-edit-profile]');
-    const resetProfileButton = document.querySelector('[data-reset-profile]');
     if (loginButton) loginButton.hidden = true;
     if (logoutButton) { logoutButton.hidden = !isProtectedAccount; logoutButton.textContent = 'Sair da conta'; }
     if (editButton) { editButton.hidden = !isProtectedAccount || !cloudProfile?.setup_complete; editButton.textContent = 'Editar avatar'; }
-    if (resetProfileButton) resetProfileButton.hidden = isProtectedAccount;
     if (cloudProfile?.setup_complete && ownerSession) {
       const nickname = cloudProfile.nickname_display || cloudProfile.nickname;
       const avatarUrl = cloudProfile.avatar_url || ownerSession.user.user_metadata?.avatar_url || ownerSession.user.user_metadata?.picture || '';
@@ -654,25 +652,6 @@
     });
     document.querySelector('[data-profile-editor]')?.addEventListener('close', () => {
       document.querySelector('[data-edit-profile]')?.setAttribute('aria-expanded', 'false');
-    });
-
-    document.querySelector('[data-reset-profile]')?.addEventListener('click', async () => {
-      if (ownerSession?.user?.id) return;
-      const confirmed = await window.CV_GAMES_DIALOG.confirm({
-        title:'Redefinir perfil e conquistas?',
-        message:'O apelido, o avatar e as conquistas locais serão redefinidos. Estatísticas, favoritos e tema serão mantidos.',
-        confirmText:'Redefinir', cancelText:'Manter perfil', tone:'danger'
-      });
-      if (!confirmed) return;
-      profileStore?.resetProfile?.();
-      if (ownerSession) profileStore?.saveProfile?.({ nickname:authenticatedProfile(), avatar:'🎮' });
-      achievements?.reset?.(catalog);
-      renderProfileIdentity();
-      setEditorOpen(false);
-      renderDashboard();
-      const pageStatus = document.querySelector('[data-profile-page-status]');
-      if (pageStatus) { pageStatus.textContent = 'Perfil e conquistas locais foram redefinidos.'; pageStatus.hidden = false; }
-      refreshOwnerAccount();
     });
 
     document.addEventListener('click', (event) => {
