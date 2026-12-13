@@ -228,7 +228,7 @@
 
   auth.client?.auth.onAuthStateChange((event) => {
     syncAccountButtons();
-    if (event === 'SIGNED_IN' && !onHome) window.setTimeout(async () => {
+    if (event === 'SIGNED_IN') window.setTimeout(async () => {
       if (dialog.open) return;
       const session = await auth.getAuthorizedSession();
       if (!session) return;
