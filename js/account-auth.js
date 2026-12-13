@@ -82,6 +82,14 @@
     if (error) throw error;
   }
 
+  async function signInWithGoogleIdToken(token, nonce) {
+    if (!client) throw new Error('O serviço de login não está disponível agora.');
+    if (!token || !nonce) throw new Error('O Google não retornou uma credencial válida.');
+    const { data, error } = await client.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (error) throw error;
+    return data;
+  }
+
   async function signIn(email, password) {
     if (!client) throw new Error('O serviço de login não está disponível agora.');
     const normalizedEmail = String(email || '').trim().toLocaleLowerCase('pt-BR');
@@ -122,7 +130,8 @@
 
   window.CV_GAMES_AUTH = Object.freeze({
     client, isOwner, isScoreAdmin, getAuthorizedSession, getSession: getAuthorizedSession,
-    getProfile, claimNickname, updateAvatar, signInWithGoogle, getOwnerSession,
+    getProfile, claimNickname, updateAvatar, signInWithGoogle, signInWithGoogleIdToken, getOwnerSession,
     getPowerSession, signIn, signOut
   });
 }());
+

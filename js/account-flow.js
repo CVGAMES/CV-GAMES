@@ -4,6 +4,7 @@
   const auth = window.CV_GAMES_AUTH;
   const store = window.CV_GAMES_PROFILE;
   if (!auth || !store) return;
+  const onHome = location.pathname === '/' || /(^|\/)index\.html$/i.test(location.pathname);
 
   const dialog = document.createElement('dialog');
   dialog.className = 'cv-account-dialog';
@@ -227,7 +228,7 @@
 
   auth.client?.auth.onAuthStateChange((event) => {
     syncAccountButtons();
-    if (event === 'SIGNED_IN') window.setTimeout(async () => {
+    if (event === 'SIGNED_IN' && !onHome) window.setTimeout(async () => {
       if (dialog.open) return;
       const session = await auth.getAuthorizedSession();
       if (!session) return;
@@ -249,27 +250,12 @@
   window.CV_GAMES_ACCOUNT_UI = Object.freeze({ open, signInWithGoogle:beginGoogleLogin, close:() => dialog.close() });
   syncAccountButtons();
 
-  const onHome = location.pathname === '/' || /(^|\/)index\.html$/i.test(location.pathname);
   if (onHome) {
-    const introPending = document.documentElement.classList.contains('cv-intro-pending');
-    const showHomePrompt = () => {
-      try {
-        if (sessionStorage.getItem('cv-games-google-prompt-seen') === '1') return;
-        sessionStorage.setItem('cv-games-google-prompt-seen', '1');
-      } catch { /* O aviso continua disponível durante esta abertura. */ }
-      window.setTimeout(async () => {
-        const session = await auth.getAuthorizedSession();
-        const profile = session ? await auth.getProfile({ session }).catch(() => null) : null;
-        if (session && profile?.setup_complete) { saveLocalProfile(profile, session.user); return; }
-        const newsDialog = document.querySelector('[data-news-invitation]');
-        const openAfterNews = () => { void open(); };
-        if (newsDialog?.open) newsDialog.addEventListener('close', openAfterNews, { once:true });
-        else openAfterNews();
-      }, 700);
-    };
-    if (introPending) document.addEventListener('cv-games-intro-finished', showHomePrompt, { once:true });
-    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showHomePrompt, { once:true });
-    else showHomePrompt();
+    void auth.getAuthorizedSession().then(async (session) => {
+      if (!session) return;
+      const profile = await auth.getProfile({ session }).catch(() => null);
+      if (profile?.setup_complete) saveLocalProfile(profile, session.user);
+    });
   } else {
     void auth.getAuthorizedSession().then(async (session) => {
       if (!session) return;
@@ -279,3 +265,4 @@
     });
   }
 }());
+
