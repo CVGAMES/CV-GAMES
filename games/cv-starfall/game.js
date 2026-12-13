@@ -585,13 +585,16 @@
   function playerIdentityIsReady() {
     return !isGenericPlayerProfile() || hasConfirmedPlayerMode();
   }
+  const playerIdentityDefaultCopy = ui.playerIdentityModal?.querySelector('#starfall-player-choice-copy')?.textContent || '';
   function closePlayerIdentityChoice() {
     if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    const copy = ui.playerIdentityModal?.querySelector('#starfall-player-choice-copy');
+    if (copy && playerIdentityDefaultCopy) copy.textContent = playerIdentityDefaultCopy;
     pendingPlayerIdentityAction = null;
     syncAudioVisibility();
     ui.start?.focus({ preventScroll:true });
   }
-  function requestPlayerIdentity(action) {
+  function requestPlayerIdentity(action, message = '') {
     if (playerIdentityIsReady()) {
       action?.();
       return true;
@@ -601,6 +604,8 @@
       return true;
     }
     pendingPlayerIdentityAction = action;
+    const copy = ui.playerIdentityModal.querySelector('#starfall-player-choice-copy');
+    if (copy && message) copy.textContent = message;
     ui.playerIdentityModal.hidden = false;
     syncAudioVisibility();
     ui.playerIdentityContinue?.focus();
@@ -615,12 +620,16 @@
     try { sessionStorage.setItem(playerModeChoiceKey, 'jogador'); } catch { /* A escolha permanece até fechar a página. */ }
     const action = pendingPlayerIdentityAction;
     pendingPlayerIdentityAction = null;
+    const copy = ui.playerIdentityModal?.querySelector('#starfall-player-choice-copy');
+    if (copy && playerIdentityDefaultCopy) copy.textContent = playerIdentityDefaultCopy;
     if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
     syncAudioVisibility();
     action?.();
   }
   function openProfileFromIdentityChoice() {
     if (ui.playerIdentityModal) ui.playerIdentityModal.hidden = true;
+    const copy = ui.playerIdentityModal?.querySelector('#starfall-player-choice-copy');
+    if (copy && playerIdentityDefaultCopy) copy.textContent = playerIdentityDefaultCopy;
     pendingPlayerIdentityAction = null;
     syncAudioVisibility();
     const profileHub = window.CV_STARFALL_PROFILE_HUB;
@@ -12220,6 +12229,13 @@
   function storeWait(ms) { return new Promise((resolve) => window.setTimeout(resolve, ms)); }
   async function spinStoreRoulette(mode) {
     if (storeRouletteBusy) return;
+    if (!playerIdentityIsReady()) {
+      requestPlayerIdentity(
+        () => { void spinStoreRoulette(mode); },
+        'Antes do giro, escolha como continuar: entre com Google para vincular o giro grátis à sua conta, ou continue offline para salvá-lo neste aparelho. O giro só começa depois da escolha.'
+      );
+      return;
+    }
     storeRouletteBusy = true;
     const nickname = rankNickname() || championshipProgress.nickname || 'jogador';
     const wallet = window.CV_GAMES_WALLET;
