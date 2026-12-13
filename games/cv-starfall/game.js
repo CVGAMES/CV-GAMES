@@ -193,7 +193,7 @@
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
     { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['poder'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
-    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 5, cooldownQ: 5, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; cada habilidade recarrega em 5 segundos. É possível manter até dois aliados diferentes em campo, um por habilidade. Ao sair de campo, cada espécie inicia uma recarga compartilhada de 10 a 15 segundos.' },
+    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 9, cooldownQ: 9, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; há 9 segundos de intervalo compartilhado entre invocações. É possível manter até dois aliados diferentes em campo, um por habilidade; espécies repetidas não podem ocupar os dois espaços. Cada dinossauro permanece por 18 segundos e depois entra em recarga própria.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['poder'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
@@ -220,26 +220,30 @@
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
     flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
-    'saurion-primal': { e:'Chamado Primal · escolha ou troque o dinossauro do E. A habilidade recarrega em 5s; cada espécie inicia sua recarga compartilhada de 10–15s quando sai de campo.', q:'Arsenal Jurássico · escolha ou troque o dinossauro do Q. A habilidade recarrega em 5s; a espécie em campo no Q não pode ser escolhida no E.' },
+    'saurion-primal': { e:'Chamado Primal · escolha uma espécie ou peça um sorteio. Q e E compartilham um intervalo de 9s, cada espécie recarrega por 18–28s depois que sai de campo, e o Anquilossauro só pode recuperar escudo a cada 28s.', q:'Arsenal Jurássico · escolha uma espécie ou peça um sorteio. Só pode haver dois dinossauros diferentes em campo; a espécie ativa no outro espaço fica bloqueada.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
+  const SAURION_SUMMON_SWAP_COOLDOWN = 9;
+  const SAURION_ANKYL_SHIELD_COOLDOWN = 28;
+  const SAURION_PLAYER_BUFF_COOLDOWN = 18;
+  const SAURION_REX_RAGE_COOLDOWN = 24;
   const saurionCreatures = Object.freeze([
-    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:22, summonCooldown:12, attack:2, kind:'spino' },
-    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:22, summonCooldown:13, attack:2, kind:'trike', damageReduction:.4 },
-    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:22, summonCooldown:15, attack:6, kind:'titan' },
-    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:22, summonCooldown:14, attack:1.5, kind:'rex' },
-    { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:22, summonCooldown:10, attack:.5, kind:'carno' },
-    { id:'ankylosaurus', name:'Anquilossauro', role:'defesa e impacto', radius:33, visualScale:4.95, duration:22, summonCooldown:13, attack:2.8, kind:'ankyl' },
-    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:22, summonCooldown:12, attack:2.2, kind:'theri' },
-    { id:'parasaurolophus', name:'Parassaurolofo', role:'apoio e pressão sonora', radius:29, visualScale:4.65, duration:22, summonCooldown:10, attack:1.1, kind:'parasaur' }
+    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:18, summonCooldown:20, attack:2, kind:'spino' },
+    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:18, summonCooldown:24, attack:2, kind:'trike', damageReduction:.25 },
+    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:18, summonCooldown:28, attack:6, kind:'titan' },
+    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:18, summonCooldown:24, attack:1.5, kind:'rex' },
+    { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:18, summonCooldown:20, attack:.5, kind:'carno' },
+    { id:'ankylosaurus', name:'Anquilossauro', role:'defesa e impacto', radius:33, visualScale:4.95, duration:18, summonCooldown:28, attack:2.8, kind:'ankyl' },
+    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:18, summonCooldown:20, attack:2.2, kind:'theri' },
+    { id:'parasaurolophus', name:'Parassaurolofo', role:'apoio e pressão sonora', radius:29, visualScale:4.65, duration:18, summonCooldown:18, attack:1.1, kind:'parasaur' }
   ]);
   const saurionDinoGuides = Object.freeze({
     spino: { role:'Controle frontal · acompanha a nave', description:'Ao ser invocado, solta uma onda que empurra e atordoa os inimigos próximos; perseguidores também recuam por alguns instantes. Depois, usa garras em um arco à sua frente para atingir vários alvos e uma mordida mais forte em um inimigo dentro do triângulo frontal.' },
-    trike: { role:'Aríete blindado · provoca e abre caminho', description:'Tem corpo maior, mais vida e reduz em 40% o dano dos tiros recebidos. A chegada provoca os inimigos por 25 segundos. Ele mira no inimigo mais próximo do jogador, avança em linha reta com uma área de atropelamento maior e usa os chifres a maior distância quando para para se defender.' },
+    trike: { role:'Aríete blindado · provoca e abre caminho', description:'Tem corpo maior, mais vida e reduz em 25% o dano dos tiros recebidos. A chegada provoca os inimigos por 8 segundos. Ele mira no inimigo mais próximo do jogador, avança em linha reta com uma área de atropelamento maior e usa os chifres a maior distância quando para para se defender.' },
     titan: { role:'Suporte pesado · segue lentamente', description:'A invocação cria uma onda sísmica que empurra, atordoa e fere os inimigos. O Titanossauro caminha bem devagar atrás da nave, causa dano ao passar por cima, bate a cauda em uma área à sua frente e pisa no chão para criar outra onda de choque ao redor.' },
-    rex: { role:'Predador · persegue o alvo mais resistente', description:'O rugido inicial assusta os inimigos e reduz sua cadência de ataque por 25 segundos. O Rex persegue o inimigo com mais vida e o morde individualmente. Enquanto ele estiver em campo, pressione Z uma vez para aumentar o dano e a cadência da nave em 25% por 15 segundos.' },
-    carno: { role:'Perseguidor veloz · caça o mais rápido', description:'Na chegada, desacelera os inimigos próximos e aumenta a cadência de tiro da nave por 15 segundos. Depois, persegue o inimigo mais veloz, morde um alvo por vez e pode usar X para fazer uma investida curta que atropela os inimigos no caminho.' },
-    ankyl: { role:'Protetor · acompanha logo atrás', description:'O Anquilossauro fica voltado para a nave e concede um escudo ao ser invocado, se houver espaço. Seu corpo causa dano por contato e ele pode interceptar projéteis próximos sacrificando a própria vida. A cauda bate no chão e cria uma onda de choque em área.' },
+    rex: { role:'Predador · persegue o alvo mais resistente', description:'O rugido inicial assusta e desacelera os inimigos por 8 segundos. O Rex persegue o inimigo com mais vida e o morde individualmente. Enquanto ele estiver em campo, pressione Z para um bônus curto de dano e cadência; o comando tem recarga compartilhada.' },
+    carno: { role:'Perseguidor veloz · caça o mais rápido', description:'Na chegada, desacelera os inimigos próximos por 7 segundos e aumenta um pouco a cadência da nave por 8 segundos. Depois, persegue o inimigo mais veloz, morde um alvo por vez e pode usar X para fazer uma investida curta que atropela os inimigos no caminho.' },
+    ankyl: { role:'Protetor · acompanha logo atrás', description:'O Anquilossauro fica voltado para a nave e pode conceder um escudo ao ser invocado, se houver espaço; essa proteção tem recarga compartilhada de 28 segundos. Seu corpo causa dano por contato e ele pode interceptar projéteis próximos sacrificando a própria vida. A cauda bate no chão e cria uma onda de choque em área.' },
     theri: { role:'Caçador livre · garras em área', description:'O Terizinossauro se solta e persegue os inimigos próximos. Quando alcança o alcance de ataque, golpeia com as garras e causa dano a todos os inimigos ao redor, em vez de focar apenas um alvo.' },
     parasaur: { role:'Apoio · combate próximo', description:'O Parassaurolofo acompanha a nave e ataca individualmente os inimigos que chegam perto. Nesta versão ele não tem uma habilidade sonora especial separada; sua função atual é apoiar com ataques próximos.' }
   });
@@ -325,7 +329,7 @@
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
-    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
+    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSummonSharedCooldown:0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
@@ -855,6 +859,12 @@
   let championshipCloudSaveTimer = 0;
   let championshipCloudReady = false;
   let dailyLoginClaimInProgress = false;
+  const STORE_SPIN_COST = 400;
+  const STORE_SPIN_COOLDOWN_MS = 48 * 60 * 60 * 1000;
+  const STORE_SPIN_LOCAL_PREFIX = 'cv-starfall-store-spin-v1:';
+  let storeSpinRefreshRevision = 0;
+  let storeSpinRefreshTimer = 0;
+  let storeSpinStatus = { loading:true, remote:false, freeAvailable:false, lastAt:0, retryAt:0, balance:0, error:'' };
   let storeRouletteBusy = false;
   let storeRouletteResults = [];
   let storeRouletteResultIndex = 0;
@@ -1270,19 +1280,22 @@
       championshipUi.start.textContent = testProfile ? '▶ JOGAR MISSÃO DE TESTE' : ended ? 'CAMPEONATO ENCERRADO' : open ? '▶ JOGAR MISSÃO DO CAMPEONATO' : 'ABRE ÀS 00:00';
     }
     const pool = championshipRewardPool();
-    const oneSpinCost = 50;
-    const bundleCount = Math.min(10, pool.length);
-    const bundleCost = Math.ceil(bundleCount * 45);
     const wheelIsSpinning = Boolean(championshipUi.wheel?.dataset.spinning);
+    const spinFreeAvailable = storeSpinStatus.freeAvailable;
+    const spinWaitText = shipSpinWaitText();
+    const spinOnCooldown = !spinFreeAvailable && storeSpinStatus.retryAt > Date.now();
+    const spinUnavailable = storeSpinStatus.loading || Boolean(storeSpinStatus.error);
     if (championshipUi.spin) {
-      championshipUi.spin.disabled = !open || wheelIsSpinning || coinBalance < oneSpinCost || !pool.length;
-      championshipUi.spin.textContent = pool.length ? `1 GIRO · ${oneSpinCost} CV COINS` : 'NENHUMA NAVE DISPONÍVEL';
+      championshipUi.spin.disabled = !open || wheelIsSpinning || spinUnavailable || spinOnCooldown || !pool.length || (!spinFreeAvailable && coinBalance < STORE_SPIN_COST);
+      championshipUi.spin.textContent = !pool.length ? 'NENHUMA NAVE DISPONÍVEL'
+        : spinFreeAvailable ? 'GIRO GRÁTIS'
+        : spinOnCooldown ? 'NOVO GIRO EM ' + spinWaitText
+        : `1 GIRO · ${STORE_SPIN_COST} CV COINS`;
       championshipUi.spin.hidden = ended;
     }
     if (championshipUi.spinBundle) {
-      championshipUi.spinBundle.hidden = ended || bundleCount < 2;
-      championshipUi.spinBundle.disabled = !open || wheelIsSpinning || bundleCount < 2 || coinBalance < bundleCost;
-      championshipUi.spinBundle.textContent = bundleCount >= 2 ? `ATÉ ${bundleCount} GIROS · ${bundleCost} CV COINS` : 'SEM NAVES PARA GIRAR';
+      championshipUi.spinBundle.hidden = true;
+      championshipUi.spinBundle.disabled = true;
     }
     renderChampionshipWheel(pool);
     if (pool.length && !championshipUi.prizeRarity?.textContent.includes('DESBLOQUEADA')) setChampionshipPrize(pool[0]);
@@ -1362,21 +1375,22 @@
     syncAudioVisibility();
     requestPlayerIdentity(() => openMissionSetup(false, true));
   }
-  async function spinChampionshipWheel(drawAll = false) {
-    if (!playerIdentityIsReady()) { requestPlayerIdentity(() => { void spinChampionshipWheel(drawAll); }); return; }
+  async function spinChampionshipWheel() {
+    if (!playerIdentityIsReady()) { requestPlayerIdentity(() => { void spinChampionshipWheel(); }); return; }
     if (!championshipAccessOpen() || !championshipUi.wheel || championshipUi.wheel.dataset.spinning) return;
     const remaining = championshipRewardPool();
     if (!remaining.length) { renderChampionshipMenu(); return; }
-    const drawCount = drawAll ? Math.min(10, remaining.length) : 1;
-    const price = drawAll ? Math.ceil(drawCount * 45) : 50;
+    const drawCount = 1;
     const nickname = rankNickname() || championshipProgress.nickname;
     const wallet = window.CV_GAMES_WALLET;
     await wallet?.waitUntilReady?.(nickname);
     if (profileNickname() !== nickname) return;
-    const balance = wallet ? wallet.getBalance(nickname) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
-    if (balance < price) { toast(`SALDO INSUFICIENTE · PRECISA DE ${price} CV COINS`); return; }
-    if (wallet && !wallet.spendCoins(price, nickname)) { toast(`SALDO INSUFICIENTE · PRECISA DE ${price} CV COINS`); return; }
-    championshipProgress.cvCoins = wallet ? wallet.getBalance(nickname) : balance - price;
+    let spinClaim;
+    try { spinClaim = await claimShipSpin(nickname); }
+    catch (error) { toast(error?.message || 'NÃO FOI POSSÍVEL CONFIRMAR O GIRO'); return; }
+    if (!spinClaim.ok) { toast(storeSpinStatusMessage(spinClaim.reason, spinClaim.retryAt).toUpperCase()); void refreshShipSpinStatus(nickname); return; }
+    const price = spinClaim.cost;
+    championshipProgress.cvCoins = spinClaim.balance;
     championshipProgress.nickname = nickname;
     championshipUi.wheel.dataset.spinning = '1';
     if (championshipUi.spin) championshipUi.spin.disabled = true;
@@ -1410,9 +1424,10 @@
     renderChampionshipMenu();
     const lastWinner = winners[winners.length - 1];
     setChampionshipPrize(lastWinner, true);
+    const priceText = price === 0 ? 'Giro grátis.' : `Custo: ${price} CV Coins.`;
     if (championshipUi.result) championshipUi.result.textContent = winners.length === 1
-      ? `${lastWinner.name} foi liberada e saiu da roleta. Custo: ${price} CV Coins.`
-      : `${winners.length} naves liberadas sem repetição: ${winners.map((skin) => skin.name).join(', ')}. Custo: ${price} CV Coins.`;
+      ? `${lastWinner.name} foi liberada e saiu da roleta. ${priceText}`
+      : `${winners.length} naves liberadas sem repetição: ${winners.map((skin) => skin.name).join(', ')}. ${priceText}`;
     scheduleChampionshipCloudSave();
     await saveNicknameSettings();
     if (accountShipProgressLoaded) await persistAccountShipProgress();
@@ -1688,7 +1703,7 @@
     if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
-    if (skin.id === 'saurion-primal') return 'Q/E 5s · espécie em recarga compartilhada por 10–15s após sair do campo';
+    if (skin.id === 'saurion-primal') return 'Q/E 9s · espécie em recarga própria de 18–28s após sair do campo';
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
@@ -2568,7 +2583,7 @@
     const isPrimalSaurion = skin.id === 'saurion-primal';
     const saurionESummon = isPrimalSaurion ? saurionSummonForSlot('e') : null;
     const auroraRepulseWindow = isAurora && !state.auroraUlt && state.auroraUltCharge > 0 && state.auroraUltCharge < 6 && state.auroraEFirstTapAt > 0 && state.auroraEFirstTapCharge > 0 && state.auroraEFirstTapCharge < 6 && performance.now() - state.auroraEFirstTapAt <= AURORA_E_DOUBLE_TAP_MS;
-    const ready = isMahoraga ? state.mahoragaParryCooldown <= 0 : isPrimalSaurion ? state.saurionSummonCooldownE <= 0 : isSaurion ? state.dinoRoarCharges > 0 : isVulture ? state.vultureFoldCharges > 0 && (state.vultureEvolutionTime <= 0 || vultureUltPowerActive()) : skin.id === 'aurora' ? state.abilityCooldown <= 0 || auroraRepulseWindow : state.abilityCooldown <= 0;
+    const ready = isMahoraga ? state.mahoragaParryCooldown <= 0 : isPrimalSaurion ? saurionSummonCooldownLeft('e') <= 0 : isSaurion ? state.dinoRoarCharges > 0 : isVulture ? state.vultureFoldCharges > 0 && (state.vultureEvolutionTime <= 0 || vultureUltPowerActive()) : skin.id === 'aurora' ? state.abilityCooldown <= 0 || auroraRepulseWindow : state.abilityCooldown <= 0;
     const eclipseIntro = skin.id === 'eclipse' && state.eclipsePhase === 'cinematic';
     const eclipseActive = skin.id === 'eclipse' && state.eclipsePhase === 'active';
     const active = eclipseIntro || eclipseActive || (isMahoraga && state.mahoragaParryWindow > 0) || (isMegumi && state.megumiSummonPhase === 'cinematic') || (isFlameStorm && state.flameStormDash?.life > 0) || (isVulture && state.vultureCloakTime > 0) || Boolean(saurionESummon);
@@ -2596,7 +2611,7 @@
       } else {
       ui.ability.textContent = isMegumi ? megumiE.icon : isVulture ? '⌖' : '✦';
       }
-       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Escolher ou trocar o dinossauro equipado no E · recarga do E: 5s' : 'Chamado Primal recarrega em ' + Math.ceil(state.saurionSummonCooldownE) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
+       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Escolher ou trocar o dinossauro no E · intervalo compartilhado Q/E: 9s' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
       const eCountdown = isAurora && auroraRepulseWindow
         ? '↯'
         : isMegumi
@@ -2605,7 +2620,7 @@
         ? state.mahoragaParryWindow > 0 ? String(Math.ceil(state.mahoragaParryWindow)) : state.mahoragaParryCooldown > 0 ? state.mahoragaParryCooldown.toFixed(1).replace('.', ',') : state.mahoragaWheelReady ? '8/8' : ''
         : isFlameStorm && state.flameStormDash?.life > 0 ? state.flameStormDash.life.toFixed(1).replace('.', ',')
         : isVulture ? state.vultureFoldCharges > 0 ? state.vultureFoldCharges + '/3' : String(Math.ceil(state.vultureFoldRecharge))
-        : isPrimalSaurion ? state.saurionSummonCooldownE > 0 ? String(Math.ceil(state.saurionSummonCooldownE)) : saurionESummon ? 'ATIVO' : ''
+        : isPrimalSaurion ? saurionSummonCooldownLeft('e') > 0 ? String(Math.ceil(saurionSummonCooldownLeft('e'))) : saurionESummon ? 'ATIVO' : ''
         : isSaurion
         ? state.dinoRoarCharges > 0 ? String(state.dinoRoarCharges) : String(Math.ceil(state.dinoRoarRecharge))
         : !hasDeveloperPerks() && state.abilityCooldown > 0 ? String(Math.ceil(state.abilityCooldown))
@@ -2615,7 +2630,7 @@
         ui.abilityCooldown.hidden = !eCountdown;
       }
       ui.ability.classList.toggle('is-counting', Boolean(eCountdown));
-      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E escolhe ou troca o dinossauro do espaço E. Recarga da habilidade: 5s. A espécie em campo no Q não pode ser escolhida no E; espécies entram em recarga compartilhada de 10–15s quando saem do campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
+      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E escolhe ou sorteia o dinossauro do espaço E. Q e E compartilham intervalo de 9s; a espécie ativa no Q não pode ser escolhida no E e entra em recarga de 18–28s quando sai do campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
       if (isAurora && auroraRepulseWindow) {
         ui.ability.title = 'E duplo · toque novamente agora para empurrar inimigos e redirecionar tiros; sem dano direto.';
         ui.ability.setAttribute('aria-label', 'E duplo disponível · empurrar inimigos e redirecionar tiros por até ' + Math.ceil((AURORA_E_DOUBLE_TAP_MS - (performance.now() - state.auroraEFirstTapAt)) / 1000 * 10) / 10 + ' segundos');
@@ -2673,7 +2688,7 @@
       const vultureChargedReady = state.vultureScrap >= 8 && state.vultureOverloadCountdown > 0;
       const vultureEnergyBonus = Math.round(18 * clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1));
       const vultureScrapBonus = Math.round(2.5 * clamp(state.vultureScrap, 0, 8));
-      const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? qCooldown <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
+      const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
       ui.eclipseQWrap.hidden = !showQ;
       ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
       if (isFlameStorm) ui.eclipseQ.textContent = flameStormVortexIcon;
@@ -2704,8 +2719,8 @@
         : isVulture && state.vultureScrap >= 3 && !canRestoreShield() ? 'Escudos no limite · toque Q duas vezes para consumir sucata e reforçar o míssil'
         : isVulture ? 'Míssil Gravitacional · Q soma +' + vultureEnergyBonus + ' de energia · toque duas vezes em até 0,75s para consumir sucata e somar até +' + vultureScrapBonus + ' de dano · recarga ' + vulturePulseCooldownDuration() + 's'
         : isPrimalSaurion && qActive ? saurionQSummon.name + ' equipado no Q · pode trocar quando Q ficar pronto'
-        : isPrimalSaurion && !qReady ? 'Arsenal Jurássico recarrega em ' + Math.ceil(qCooldown) + ' segundos'
-        : isPrimalSaurion ? 'Escolher ou trocar o dinossauro equipado no Q · recarga do Q: 5s'
+        : isPrimalSaurion && !qReady ? 'Arsenal Jurássico recarrega em ' + Math.ceil(saurionSummonCooldownLeft('q')) + ' segundos'
+        : isPrimalSaurion ? 'Escolher ou sortear o dinossauro no Q · intervalo compartilhado Q/E: 9s'
         : isMegumi && state.megumiSummonPhase === 'cinematic' ? 'Ritual do Guardião em andamento'
         : isMegumi && !qReady ? 'Ritual do Guardião recarregando: ' + Math.ceil(qCooldown) + ' segundos'
         : isMegumi ? 'Invocar o Guardião · tecla Q · cutscene e transformação por 10 ondas com uma vida extra · recarga de 45s depois que ela termina'
@@ -2725,7 +2740,7 @@
       ui.eclipseQ.setAttribute('aria-label', qLabel);
        ui.eclipseQ.title = isVulture ? vultureCollapsePhase ? 'Colapso final: inimigos são puxados e suprimidos durante 6s; Q retorna após a explosão' : vulturePowerPhase ? 'Forma Ascendente por 10s: Q usa carga equivalente a 8 sucatas e recarrega em 2s · E também fica ampliado · depois há o campo final de 6s' : vultureComboReady ? 'Q novamente em até ' + (VULTURE_Q_DOUBLE_TAP_MS / 1000).toFixed(2).replace('.', ',') + 's: o míssil soma a energia do primeiro Q e consome toda a sucata atual' : state.vultureScrap >= 8 ? 'Q dispara o míssil carregado: consome 8 sucatas e soma energia acumulada · segure Q absorve 3 sucatas e recupera 1 escudo · G: forma ativa 10s + campo final 6s · sobrecarga em ' + Math.ceil(state.vultureOverloadCountdown) + 's' : 'Q dispara o míssil com energia acumulada · toque Q duas vezes em até 0,75s para consumir a sucata disponível e somar 2,5 de dano por peça (até +20) · segure Q por meio segundo absorve 3 sucatas e recupera 1 escudo · recarga ' + vulturePulseCooldownDuration() + 's'
         : isSaurion ? 'Investida do Tigre · Q · três cargas; projéteis de energia em forma de tigre perseguem e atingem inimigos · recarga de ' + dinoStampedeCooldownDuration() + 's por carga'
-         : isPrimalSaurion ? 'Arsenal Jurássico · Q · escolha ou troque o dinossauro equipado · recarga do Q: 5s · a espécie em campo no E não pode ser escolhida no Q; recarga compartilhada de 10–15s começa quando sai de campo'
+         : isPrimalSaurion ? 'Arsenal Jurássico · Q · escolha ou sorteie o dinossauro · intervalo compartilhado Q/E: 9s · a espécie em campo no E não pode ser escolhida no Q; recarga própria de 18–28s começa quando sai de campo'
         : isMegumi ? 'Ritual do Guardião · Q · cutscene de invocação · forma Mahoraga por dez ondas com uma vida extra · recarga de 45s depois que termina'
         : isFlameStorm ? 'Vórtice Carmesim · Q · invulnerabilidade, atração, absorção de tiros e supressão de chefes por 5s · recarga de ' + flameStormVortexCooldownDuration() + 's'
         : isMahoraga ? 'Espada da Exterminação · Q · onda de corte atravessa a tela e destrói tiros no trajeto · até oito alvos, 20 de dano no primeiro e 10 nos seguintes; chefes recebem 72% do dano · marca aumenta o próximo golpe em 10% · recarga ' + mahoragaSlashCooldownDuration() + 's'
@@ -2745,7 +2760,7 @@
                 : isFlashblade ? state.flashTrail?.life || 0
                   : isTempest ? tideRemaining
           : isSaurion ? stampedeRemaining : isFlameStorm && qActive ? state.effects.find((effect) => effect.type === 'flamestorm-vortex')?.life || 0 : 0;
-      const qCountdown = isPrimalSaurion ? qCooldown > 0 ? String(Math.ceil(qCooldown)) : qActive ? 'ATIVO' : ''
+      const qCountdown = isPrimalSaurion ? saurionSummonCooldownLeft('q') > 0 ? String(Math.ceil(saurionSummonCooldownLeft('q'))) : qActive ? 'ATIVO' : ''
         : qActive && isEclipse && qActiveRemaining > 0
         ? String(Math.ceil(qActiveRemaining))
         : isTempest
@@ -2765,9 +2780,9 @@
       const summon = skin.id === 'saurion-primal' ? saurionSummons().find((active) => active.kind === 'rex' && !active.rageUsed) || saurionSummons().find((active) => active.kind === 'carno') : null;
       const command = summon?.kind === 'rex' ? 'z' : summon?.kind === 'carno' ? 'x' : '';
       ui.saurionCommand.hidden = !command || !showAbility || command === 'z' && summon.rageUsed;
-      ui.saurionCommand.disabled = state.mode !== 'playing' || command === 'x' && summon.commandCooldown > 0;
-      ui.saurionCommand.textContent = command === 'z' ? 'Z · FÚRIA' : command === 'x' ? summon.commandCooldown > 0 ? 'X · ' + Math.ceil(summon.commandCooldown) + 's' : 'X · INVESTIDA' : '';
-      ui.saurionCommand.setAttribute('aria-label', command === 'z' ? 'Ativar rugido de fúria do Tiranossauro · tecla Z' : 'Ativar investida do Carnotauro · tecla X');
+      ui.saurionCommand.disabled = state.mode !== 'playing' || command === 'z' && state.saurionRexRageCooldown > 0 || command === 'x' && summon.commandCooldown > 0;
+      ui.saurionCommand.textContent = command === 'z' ? state.saurionRexRageCooldown > 0 ? 'Z · ' + Math.ceil(state.saurionRexRageCooldown) + 's' : 'Z · FÚRIA' : command === 'x' ? summon.commandCooldown > 0 ? 'X · ' + Math.ceil(summon.commandCooldown) + 's' : 'X · INVESTIDA' : '';
+      ui.saurionCommand.setAttribute('aria-label', command === 'z' ? state.saurionRexRageCooldown > 0 ? 'Rugido de fúria recarregando: ' + Math.ceil(state.saurionRexRageCooldown) + ' segundos' : 'Ativar rugido de fúria do Tiranossauro · tecla Z' : 'Ativar investida do Carnotauro · tecla X');
     }
   }
   function prismAbilityGlyph(choice = state.prismAbilityChoices.e) {
@@ -3281,7 +3296,7 @@
     if (ui.mahoragaAwakening) { ui.mahoragaAwakening.hidden = true; ui.mahoragaAwakening.classList.remove('is-visible'); }
     state.prismDispatchSkinId = ''; state.prismDispatchSlot = ''; state.prismQCooldown = 0; state.prismHorizonAnchor = null; state.prismHorizonWindowBonus = 0; state.prismHorizonDamageBonus = 0; state.prismCoreRangeBonus = 0; state.prismCoreDamageBonus = 0; state.prismCooldownBonus = 0;
     state.scoreMultiplier = 1; state.magnet = 105; state.pierce = 0; state.critChance = 0; state.armorChance = 0; state.regenLevel = 0; state.regenTimer = 24; state.drones = 0; state.droneCooldown = 0; state.lastBossType = '';
-    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
+    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSummonSharedCooldown = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
     state.waveDamageTaken = false;
     state.auroraLink = null; state.auroraLinkCooldown = 0; state.auroraLinkDurationBonus = 0; state.auroraLinkTargetBonus = 0; state.auroraLinkDamageBonus = 0; state.auroraUltCharge = 0; state.auroraUlt = null; state.auroraEFirstTapAt = 0; state.auroraEFirstTapCharge = 0; state.damageCounterTotal = 0; state.damageCounterLastHit = 0; state.damageCounterIdle = 0; state.damageCounterPopups = [];
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
@@ -6862,10 +6877,9 @@
   }
   function openSaurionSummonPicker(key) {
     const slot = key === 'q' ? 'q' : 'e';
-    const sameSlotSummon = saurionSummonForSlot(slot);
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing') return;
     const cooldownKey = key === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
-    if (state[cooldownKey] > 0) return;
+    if (state[cooldownKey] > 0 || state.saurionSummonSharedCooldown > 0) return;
     pendingSaurionSummonKey = key;
     if (ui.saurionSummonPicker) {
       ui.saurionSummonPicker.hidden = false;
@@ -6875,6 +6889,10 @@
   }
   function saurionSummons() { return Array.isArray(state.saurionSummons) ? state.saurionSummons : []; }
   function saurionSummonForSlot(slot) { return saurionSummons().find((summon) => summon.slot === slot) || null; }
+  function saurionSummonCooldownLeft(slot) {
+    const slotKey = slot === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
+    return Math.max(Number(state[slotKey]) || 0, Number(state.saurionSummonSharedCooldown) || 0);
+  }
   function saurionSpeciesCooldown(creatureId) {
     return Math.max(0, Number(state.saurionSpeciesCooldowns?.[creatureId]) || 0);
   }
@@ -6907,14 +6925,20 @@
     const otherSummon = saurionSummonForSlot(slot === 'q' ? 'e' : 'q');
     const qName = saurionSummonForSlot('q')?.name || 'vazio';
     const eName = saurionSummonForSlot('e')?.name || 'vazio';
-    if (ui.saurionSummonPickerSkill) ui.saurionSummonPickerSkill.textContent = 'Q: ' + qName + ' · E: ' + eName + ' · escolha uma espécie para ' + slot.toUpperCase() + (sameSlotSummon ? ' e trocar ' + sameSlotSummon.name : '') + '. Q e E recarregam em 5s; uma espécie não pode ocupar os dois espaços. Ao sair de campo, ela inicia recarga compartilhada de 10–15s para Q e E.';
+    if (ui.saurionSummonPickerSkill) ui.saurionSummonPickerSkill.textContent = 'Q: ' + qName + ' · E: ' + eName + ' · escolha ou sorteie uma espécie para ' + slot.toUpperCase() + (sameSlotSummon ? ' e trocar ' + sameSlotSummon.name : '') + '. Q e E compartilham intervalo de 9s; o outro espaço não pode ter a mesma espécie.';
     document.querySelectorAll('[data-saurion-summon-choice]').forEach((button) => {
+      if (button.dataset.saurionSummonChoice === 'random') {
+        const available = saurionCreatures.filter((item) => item.id !== sameSlotSummon?.id && item.id !== otherSummon?.id && saurionSpeciesCooldown(item.id) <= 0);
+        button.disabled = state.saurionSummonSharedCooldown > 0 || !available.length;
+        button.setAttribute('aria-label', available.length ? 'Sortear uma espécie disponível aleatoriamente' : 'Nenhum dinossauro disponível para sorteio');
+        return;
+      }
       const creature = saurionCreatures.find((item) => item.id === button.dataset.saurionSummonChoice);
       const speciesCooldown = creature ? saurionSpeciesCooldown(creature.id) : 0;
       const equipped = Boolean(sameSlotSummon?.id === creature?.id);
       const duplicate = Boolean(otherSummon && otherSummon.id === creature?.id);
       const speciesCooling = speciesCooldown > 0;
-      button.disabled = equipped || duplicate || speciesCooling;
+      button.disabled = state.saurionSummonSharedCooldown > 0 || equipped || duplicate || speciesCooling;
       button.classList.toggle('is-equipped', equipped);
       button.classList.toggle('is-in-field', duplicate);
       button.classList.toggle('is-cooling', speciesCooling && !duplicate && !equipped);
@@ -6954,8 +6978,12 @@
     const otherSummon = saurionSummonForSlot(slot === 'q' ? 'e' : 'q');
     if (sameSlotSummon?.id === creatureId) { toast(sameSlotSummon.name.toUpperCase() + ' JÁ ESTÁ EQUIPADO NO ' + slot.toUpperCase() + ' · ESCOLHA OUTRO DINOSSAURO'); return; }
     const cooldownKey = key === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
-    if (state[cooldownKey] > 0) return;
-    const creature = saurionCreatures.find((item) => item.id === creatureId) || saurionCreatures[Math.floor(randomUnit('ability') * saurionCreatures.length)];
+    if (state[cooldownKey] > 0 || state.saurionSummonSharedCooldown > 0) return;
+    const availableCreatures = saurionCreatures.filter((item) => item.id !== sameSlotSummon?.id && item.id !== otherSummon?.id && saurionSpeciesCooldown(item.id) <= 0);
+    const creature = creatureId === 'random'
+      ? availableCreatures[Math.floor(randomUnit('ability') * availableCreatures.length)]
+      : saurionCreatures.find((item) => item.id === creatureId);
+    if (!creature) { toast('NENHUM DINOSSAURO DISPONÍVEL · AGUARDE A RECARGA'); return; }
     if (otherSummon?.id === creature.id) { toast(creature.name.toUpperCase() + ' JÁ ESTÁ EM CAMPO PELO ' + otherSummon.slot.toUpperCase() + ' · ESCOLHA OUTRA ESPÉCIE'); return; }
     const speciesCooldown = saurionSpeciesCooldown(creature.id);
     if (speciesCooldown > 0) { toast(creature.name.toUpperCase() + ' RECARREGA EM ' + Math.ceil(speciesCooldown) + 'S · ESCOLHA OUTRA ESPÉCIE'); return; }
@@ -6974,11 +7002,15 @@
       state.saurionSummons = saurionSummons().filter((active) => active !== sameSlotSummon);
     }
     state.saurionSummons.push(summon);
-    state[cooldownKey] = 5;
-    if (summon.kind === 'ankyl' && restoreOneShield()) {
-      state.effects.push({ type:'saurion-ankyl-shield', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(72), followPlayer:true, life:.72, total:.72 });
-      updateHud();
-      toast('ANQUILOSSAURO · ESCUDO +1');
+    state[cooldownKey] = SAURION_SUMMON_SWAP_COOLDOWN;
+    state.saurionSummonSharedCooldown = SAURION_SUMMON_SWAP_COOLDOWN;
+    if (summon.kind === 'ankyl' && state.saurionAnkylShieldCooldown <= 0) {
+      state.saurionAnkylShieldCooldown = SAURION_ANKYL_SHIELD_COOLDOWN;
+      if (restoreOneShield()) {
+        state.effects.push({ type:'saurion-ankyl-shield', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(72), followPlayer:true, life:.72, total:.72 });
+        updateHud();
+        toast('ANQUILOSSAURO · ESCUDO +1 · RECARGA 28s');
+      }
     }
     createSaurionSummonEffect(summon);
     for (const enemy of state.enemies) {
@@ -6987,25 +7019,26 @@
       const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
       enemy.tempestRepulse = { time:.48, total:.48, vx:Math.cos(angle) * 145, vy:Math.sin(angle) * 145, spin:(enemy.x < summon.x ? -1 : 1) * 1.3 };
       if (summon.kind === 'spino') enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 2.2);
-      if (summon.kind === 'trike') { enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, 25); summon.provokeTime = 25; }
+      if (summon.kind === 'trike') { enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, 8); summon.provokeTime = 8; }
       if (summon.kind === 'rex') {
-        enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 25);
-        enemy.saurionAttackSlowTime = Math.max(enemy.saurionAttackSlowTime || 0, 25);
-        enemy.saurionAttackSlowFactor = .85;
+        enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 8);
+        enemy.saurionAttackSlowTime = Math.max(enemy.saurionAttackSlowTime || 0, 8);
+        enemy.saurionAttackSlowFactor = .9;
       }
       if (summon.kind === 'carno') {
         enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 4);
-        enemy.saurionSlowTime = Math.max(enemy.saurionSlowTime || 0, 25);
+        enemy.saurionSlowTime = Math.max(enemy.saurionSlowTime || 0, 7);
       }
       if (summon.kind === 'titan') applySaurionDamage(enemy, .10, .025);
     }
-    if (summon.kind === 'rex' || summon.kind === 'carno') {
-      state.saurionPlayerBuffTime = Math.max(state.saurionPlayerBuffTime, 15);
-      state.saurionPlayerDamageBuff = summon.kind === 'rex' ? .12 : 0;
-      state.saurionPlayerFireRateBuff = summon.kind === 'rex' ? .18 : .14;
+    if ((summon.kind === 'rex' || summon.kind === 'carno') && state.saurionPlayerBuffCooldown <= 0) {
+      state.saurionPlayerBuffCooldown = SAURION_PLAYER_BUFF_COOLDOWN;
+      state.saurionPlayerBuffTime = 8;
+      state.saurionPlayerDamageBuff = summon.kind === 'rex' ? .1 : 0;
+      state.saurionPlayerFireRateBuff = summon.kind === 'rex' ? .12 : .1;
     }
     recordAchievementEvent('ship-ability', 'saurion-primal');
-    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO POR ' : '') + creature.name.toUpperCase() + ' · ' + creature.role.toUpperCase() + ' · ' + key.toUpperCase() + ' RECARREGA EM 5s · ESPÉCIE: ' + creature.summonCooldown + 's APÓS SAIR DO CAMPO');
+    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO POR ' : '') + creature.name.toUpperCase() + ' · ' + creature.role.toUpperCase() + ' · ' + key.toUpperCase() + ' RECARREGA EM 9s · ESPÉCIE: ' + creature.summonCooldown + 's APÓS SAIR DO CAMPO');
     tone(126, .42, 'sawtooth', .045);
     updateAbilityButton();
   }
@@ -7047,6 +7080,10 @@
   function updateSaurionSummon(dt) {
     state.saurionSummonCooldownE = Math.max(0, state.saurionSummonCooldownE - dt);
     state.saurionSummonCooldownQ = Math.max(0, state.saurionSummonCooldownQ - dt);
+    state.saurionSummonSharedCooldown = Math.max(0, state.saurionSummonSharedCooldown - dt);
+    state.saurionAnkylShieldCooldown = Math.max(0, state.saurionAnkylShieldCooldown - dt);
+    state.saurionPlayerBuffCooldown = Math.max(0, state.saurionPlayerBuffCooldown - dt);
+    state.saurionRexRageCooldown = Math.max(0, state.saurionRexRageCooldown - dt);
     if (!state.saurionSpeciesCooldowns || typeof state.saurionSpeciesCooldowns !== 'object') state.saurionSpeciesCooldowns = {};
     for (const [creatureId, cooldown] of Object.entries(state.saurionSpeciesCooldowns)) {
       state.saurionSpeciesCooldowns[creatureId] = Math.max(0, cooldown - dt);
@@ -7314,13 +7351,14 @@
   }
   function activateSaurionCommand(summon = saurionSummons().find((active) => active.kind === 'rex' && !active.rageUsed) || saurionSummons().find((active) => active.kind === 'carno')) {
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !summon) return;
-    if (summon.kind === 'rex' && !summon.rageUsed) {
+    if (summon.kind === 'rex' && !summon.rageUsed && state.saurionRexRageCooldown <= 0) {
       summon.rageUsed = true;
-      state.saurionPlayerBuffTime = 15;
-      state.saurionPlayerDamageBuff = .25;
-      state.saurionPlayerFireRateBuff = .25;
+      state.saurionRexRageCooldown = SAURION_REX_RAGE_COOLDOWN;
+      state.saurionPlayerBuffTime = Math.max(state.saurionPlayerBuffTime, 8);
+      state.saurionPlayerDamageBuff = .15;
+      state.saurionPlayerFireRateBuff = .15;
       state.effects.push({ type:'saurion-summon-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(180), life:.56, total:.56, color:'#b4ff61' });
-      toast('RUGIDO DE FÚRIA · DANO E CADÊNCIA +25% · 15s');
+      toast('RUGIDO DE FÚRIA · DANO E CADÊNCIA +15% · 8s · RECARGA 24s');
       burst(summon.x, summon.y, '#b4ff61', 17, 145);
       tone(88, .42, 'sawtooth', .05);
     } else if (summon.kind === 'carno' && summon.commandCooldown <= 0) {
@@ -10841,6 +10879,7 @@
       nicknameSettingsLoadPromise.catch(() => {}),
       new Promise((resolve) => window.setTimeout(resolve, 1400))
     ]);
+    void refreshShipSpinStatus(activeNickname || 'jogador');
     if (transitionRevision === profileTransitionRevision) window.__cvStarfallHideLoader?.(950);
   }
   function getProfileHubNickname() {
@@ -11888,8 +11927,129 @@
     panel?.querySelector('[data-hub-close-panel]')?.focus();
   });
   function storeBalance(nickname = rankNickname() || championshipProgress.nickname) {
+    if (storeSpinStatus.remote && !storeSpinStatus.loading
+      && normalizeRankNickname(storeSpinStatus.nickname) === normalizeRankNickname(nickname)) {
+      return Math.max(0, Number(storeSpinStatus.balance) || 0);
+    }
     const value = window.CV_GAMES_WALLET?.getBalance?.(nickname);
     return value == null ? Math.max(0, Number(championshipProgress.cvCoins) || 0) : Math.max(0, Number(value) || 0);
+  }
+  function localShipSpinStorageKey(nickname) {
+    return STORE_SPIN_LOCAL_PREFIX + encodeURIComponent(normalizeRankNickname(nickname) || 'jogador');
+  }
+  function readLocalShipSpinStatus(nickname) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(localShipSpinStorageKey(nickname)) || 'null');
+      const lastAt = Math.max(0, Number(parsed?.lastAt) || 0);
+      return { freeAvailable:parsed?.freeUsed !== true, lastAt, retryAt:lastAt ? lastAt + STORE_SPIN_COOLDOWN_MS : 0 };
+    } catch { return { freeAvailable:true, lastAt:0, retryAt:0 }; }
+  }
+  function writeLocalShipSpinStatus(nickname, lastAt) {
+    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true, lastAt })); } catch { /* A limitação local continua nesta sessão. */ }
+  }
+  function applyRemoteShipSpinStatus(data, nickname = rankNickname() || championshipProgress.nickname || 'jogador') {
+    const lastAt = Date.parse(data?.last_spin_at || '') || 0;
+    storeSpinStatus = {
+      loading:false, remote:true, freeAvailable:Boolean(data?.free_available), lastAt,
+      retryAt:Date.parse(data?.cooldown_ends_at || '') || 0,
+      balance:Math.max(0, Number(data?.balance) || 0), nickname:normalizeRankNickname(nickname), error:''
+    };
+    updateStoreActions();
+  }
+  async function resolveShipSpinSession(nickname) {
+    const auth = window.CV_GAMES_AUTH;
+    if (!auth?.client || !normalizeRankNickname(nickname) || normalizeRankNickname(nickname) === 'jogador') return null;
+    const localProfile = window.CV_GAMES_PROFILE?.getProfile?.();
+    const session = await auth.getAuthorizedSession();
+    if (!session?.user?.id) {
+      if (localProfile?.accountId) throw new Error('A sessão da sua conta expirou. Entre novamente para girar a nave com segurança.');
+      return null;
+    }
+    const accountProfile = await auth.getProfile({ session });
+    if (!accountProfile?.setup_complete || normalizeRankNickname(accountProfile.nickname) !== normalizeRankNickname(nickname)) {
+      if (localProfile?.accountId) throw new Error('O perfil Google não corresponde ao nick ativo. Recarregue o jogo e tente novamente.');
+      return null;
+    }
+    return session;
+  }
+  function applyLocalShipSpinStatus(nickname) {
+    const local = readLocalShipSpinStatus(nickname);
+    storeSpinStatus = { loading:false, remote:false, ...local, balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:'' };
+    updateStoreActions();
+  }
+  async function refreshShipSpinStatus(nickname = rankNickname() || championshipProgress.nickname || 'jogador') {
+    const revision = ++storeSpinRefreshRevision;
+    storeSpinStatus.loading = true;
+    storeSpinStatus.error = '';
+    updateStoreActions();
+    let remote = false;
+    try {
+      const session = await resolveShipSpinSession(nickname);
+      if (!session) {
+        if (revision === storeSpinRefreshRevision) applyLocalShipSpinStatus(nickname);
+        return;
+      }
+      remote = true;
+      const auth = window.CV_GAMES_AUTH;
+      const { data, error } = await auth.client.rpc('starfall_ship_spin_status');
+      if (error) throw error;
+      if (revision === storeSpinRefreshRevision && profileNickname() === normalizeRankNickname(nickname)) applyRemoteShipSpinStatus(data);
+    } catch (error) {
+      if (revision !== storeSpinRefreshRevision) return;
+      const localProfile = window.CV_GAMES_PROFILE?.getProfile?.();
+      if (!remote && !localProfile?.accountId) { applyLocalShipSpinStatus(nickname); return; }
+      storeSpinStatus = { loading:false, remote:true, freeAvailable:false, lastAt:0, retryAt:0, balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:String(error?.message || 'Não foi possível consultar seus giros.') };
+      updateStoreActions();
+    }
+  }
+  async function claimShipSpin(nickname) {
+    const session = await resolveShipSpinSession(nickname);
+    if (session) {
+      const auth = window.CV_GAMES_AUTH;
+      const { data, error } = await auth.client.rpc('starfall_consume_ship_spin');
+      if (error) throw new Error('A roleta ainda precisa ser ativada no banco do jogo. A migração de giros está preparada.');
+      applyRemoteShipSpinStatus(data, nickname);
+      if (!data?.allowed) return { ok:false, reason:data?.reason || 'unavailable', retryAt:storeSpinStatus.retryAt, balance:storeSpinStatus.balance };
+      const cost = data.free ? 0 : STORE_SPIN_COST;
+      const wallet = window.CV_GAMES_WALLET;
+      if (wallet) {
+        wallet.setBalance(data.balance, nickname);
+        await wallet.persistBalance?.(nickname);
+      }
+      return { ok:true, free:Boolean(data.free), cost, balance:Math.max(0, Number(data.balance) || 0) };
+    }
+    const local = readLocalShipSpinStatus(nickname);
+    const now = Date.now();
+    if (!local.freeAvailable && local.retryAt > now) return { ok:false, reason:'cooldown', retryAt:local.retryAt, balance:storeBalance(nickname) };
+    const cost = local.freeAvailable ? 0 : STORE_SPIN_COST;
+    const wallet = window.CV_GAMES_WALLET;
+    const balance = wallet?.getBalance?.(nickname) ?? storeBalance(nickname);
+    if (cost > 0 && balance < cost) return { ok:false, reason:'insufficient', balance };
+    if (cost > 0 && wallet?.spendCoins && !wallet.spendCoins(cost, nickname)) return { ok:false, reason:'insufficient', balance:wallet.getBalance(nickname) };
+    if (cost > 0 && !wallet?.spendCoins) {
+      championshipProgress.cvCoins = Math.max(0, Number(balance) - cost);
+      writeChampionshipProgressLocal();
+    }
+    writeLocalShipSpinStatus(nickname, now);
+    applyLocalShipSpinStatus(nickname);
+    championshipProgress.cvCoins = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(balance) - cost);
+    championshipProgress.nickname = nickname;
+    scheduleChampionshipCloudSave();
+    return { ok:true, free:cost === 0, cost, balance:championshipProgress.cvCoins };
+  }
+  function shipSpinWaitText(retryAt = storeSpinStatus.retryAt) {
+    const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+    if (!seconds) return '';
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor(seconds % 86400 / 3600);
+    const minutes = Math.max(1, Math.floor(seconds % 3600 / 60));
+    return days ? days + 'd ' + hours + 'h' : hours + 'h ' + minutes + 'min';
+  }
+  function storeSpinStatusMessage(reason, retryAt = storeSpinStatus.retryAt) {
+    if (reason === 'cooldown') return 'Próximo giro disponível em ' + shipSpinWaitText(retryAt) + '.';
+    if (reason === 'insufficient') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
+    if (reason === 'insufficient_funds') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
+    return 'Não foi possível confirmar o giro. Tente novamente.';
   }
   function storeRouletteShipClaimed(skin, nickname) {
     const progressMatchesProfile = normalizeRankNickname(championshipProgress.nickname) === normalizeRankNickname(nickname);
@@ -11966,21 +12126,23 @@
     const balanceNode = $('[data-store-balance]');
     if (balanceNode) balanceNode.textContent = Number.isFinite(balance) ? balance.toLocaleString('pt-BR') : '∞';
     const single = $('[data-store-spin="single"]');
-    const bundle = $('[data-store-spin="bundle"]');
     const singleCost = $('[data-store-single-cost]');
-    if (singleCost) singleCost.textContent = '50 CV COINS';
-    const count = Math.min(10, pool.length);
-    const bundleCost = count * 45;
+    const freeAvailable = storeSpinStatus.freeAvailable;
+    const waitText = shipSpinWaitText();
+    const onCooldown = !freeAvailable && storeSpinStatus.retryAt > Date.now();
+    const unavailable = storeSpinStatus.loading || Boolean(storeSpinStatus.error);
+    const buttonPriceIcon = single?.querySelector('.starfall-store-price img');
+    if (singleCost) singleCost.textContent = freeAvailable ? 'ÚNICO GIRO GRÁTIS' : STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV COINS';
+    if (buttonPriceIcon) buttonPriceIcon.hidden = freeAvailable;
     if (single) {
-      single.disabled = storeRouletteBusy || !pool.length || balance < 50;
-      single.querySelector('strong').textContent = pool.length ? (storeRouletteBusy ? 'GIRANDO…' : '1 GIRO') : 'INDISPONÍVEL';
+      single.disabled = storeRouletteBusy || !pool.length || unavailable || onCooldown || (!freeAvailable && balance < STORE_SPIN_COST);
+      single.classList.toggle('is-free-spin', freeAvailable);
+      single.querySelector('.starfall-store-button-kicker').textContent = freeAvailable ? 'PRESENTE DE BOAS-VINDAS' : 'UM GIRO A CADA 48 HORAS';
+      single.querySelector('strong').textContent = !pool.length ? 'INDISPONÍVEL' : storeRouletteBusy ? 'GIRANDO…' : freeAvailable ? 'GIRO GRÁTIS' : onCooldown ? 'EM ' + waitText : '1 GIRO';
     }
-    if (bundle) {
-      bundle.hidden = pool.length < 2;
-      bundle.disabled = storeRouletteBusy || count < 2 || balance < bundleCost;
-      $('[data-store-bundle-count]').textContent = storeRouletteBusy ? 'GIRANDO…' : 'ATÉ ' + count + ' GIROS';
-      $('[data-store-bundle-cost]').textContent = bundleCost.toLocaleString('pt-BR') + ' CV COINS';
-    }
+    const freeAlert = $('[data-store-free-alert]');
+    if (freeAlert) freeAlert.hidden = !freeAvailable || !pool.length || unavailable;
+    $('[data-hub-open-store]')?.setAttribute('aria-label', freeAvailable && pool.length && !unavailable ? 'Loja · você tem um giro grátis' : 'Loja');
     const prizes = $('[data-store-prizes]');
     if (prizes) {
       prizes.replaceChildren();
@@ -12002,9 +12164,12 @@
     const status = $('[data-store-status]');
     if (status && !storeRouletteBusy) {
       status.textContent = !pool.length ? 'Todas as naves desta roleta já foram liberadas.'
-        : balance < 50 ? 'Saldo insuficiente. Um giro custa 50 CV Coins.'
-        : pool.length > 1 && balance < bundleCost ? 'Você pode girar uma nave por 50 CV Coins.'
-        : 'A sorte está lançada. Escolha seu giro.';
+        : storeSpinStatus.error ? storeSpinStatus.error
+        : storeSpinStatus.loading ? 'Consultando seu giro…'
+        : freeAvailable ? 'Você tem um giro grátis, disponível uma única vez por perfil.'
+        : onCooldown ? 'Próximo giro em ' + waitText + '. Cada giro custa 400 CV Coins.'
+        : balance < STORE_SPIN_COST ? 'Saldo insuficiente. O giro custa 400 CV Coins.'
+        : 'A sorte está lançada. Um giro custa 400 CV Coins e libera o próximo após 48 horas.';
     }
   }
   function renderStoreRoulette() {
@@ -12033,7 +12198,7 @@
       const amount = document.createElement('strong');
       amount.textContent = '+' + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV COINS';
       const breakdown = document.createElement('small');
-      breakdown.textContent = '50 de devolução + 25 de bônus por nave repetida';
+      breakdown.textContent = 'O giro é devolvido + 25 CV Coins por nave repetida';
       reward.append(emblem, amount, breakdown);
       result.append(reward);
       $('[data-store-result-title]').textContent = storeRouletteDuplicateCount > 1 ? 'NAVES REPETIDAS' : 'NAVE REPETIDA';
@@ -12056,12 +12221,13 @@
       selector.append(button);
     });
     const duplicateSummary = storeRouletteDuplicateCount
-      ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (50 de devolução + 25 de bônus por nave).'
+      ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (custo devolvido + 25 de bônus por nave).'
       : '';
+    const spinCostLabel = storeRouletteCost === 0 ? 'Giro grátis.' : 'Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
     $('[data-store-result-title]').textContent = storeRouletteDuplicateCount ? 'PRÊMIOS RECEBIDOS' : winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
     $('[data-store-result-summary]').textContent = winners.length > 1 || storeRouletteDuplicateCount
-      ? 'Naves desbloqueadas: ' + winners.length + ' · Pacote: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.' + duplicateSummary
-      : skin.name + ' está disponível no seu hangar. Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.' + duplicateSummary;
+      ? 'Naves desbloqueadas: ' + winners.length + ' · ' + spinCostLabel + duplicateSummary
+      : skin.name + ' está disponível no seu hangar. ' + spinCostLabel + duplicateSummary;
     $('[data-store-open-hangar]').textContent = winners.length === 1 && !storeRouletteDuplicateCount ? 'VER NAVE NO HANGAR' : 'VER ESTA NAVE NO HANGAR';
   }
   function renderStoreResults(winners, cost, duplicateCount = 0) {
@@ -12091,26 +12257,29 @@
     if (isAuthorizedPilotNickname(nickname) && !accountShipProgressLoaded) await loadAccountShipProgress();
     const pool = storePool();
     if (!pool.length) { storeRouletteBusy = false; renderStoreRoulette(); return; }
-    const drawCount = mode === 'bundle' ? Math.min(10, pool.length) : 1;
-    if (mode === 'bundle' && drawCount < 2) { storeRouletteBusy = false; return; }
-    const cost = mode === 'bundle' ? drawCount * 45 : 50;
-    const balance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
-    if (balance < cost) { storeRouletteBusy = false; updateStoreActions(pool); return; }
+    const drawCount = 1;
+    let spinClaim;
+    try { spinClaim = await claimShipSpin(nickname); }
+    catch (error) {
+      storeRouletteBusy = false;
+      $('[data-store-status]').textContent = error?.message || 'Não foi possível confirmar o giro. Tente novamente.';
+      updateStoreActions(pool);
+      return;
+    }
+    if (!spinClaim.ok) {
+      storeRouletteBusy = false;
+      $('[data-store-status]').textContent = storeSpinStatusMessage(spinClaim.reason, spinClaim.retryAt);
+      if (spinClaim.reason === 'cooldown' || spinClaim.reason === 'insufficient_funds') void refreshShipSpinStatus(nickname);
+      updateStoreActions(pool);
+      return;
+    }
+    const cost = spinClaim.cost;
+    const balance = spinClaim.balance;
     storeRouletteDuplicateCount = 0;
     storeRouletteDuplicateCoins = 0;
     const panel = $('[data-hub-store-panel]');
     panel?.setAttribute('data-store-spinning', 'true');
-    if (wallet?.spendCoins) {
-      if (!wallet.spendCoins(cost, nickname)) {
-        storeRouletteBusy = false; panel?.removeAttribute('data-store-spinning');
-        $('[data-store-status]').textContent = 'Pagamento não concluído. Confira o saldo e tente novamente.';
-        updateStoreActions(pool); return;
-      }
-      championshipProgress.cvCoins = wallet.getBalance(nickname);
-    } else {
-      championshipProgress.cvCoins = Math.max(0, Number(balance) - cost);
-      writeChampionshipProgressLocal();
-    }
+    championshipProgress.cvCoins = Math.max(0, Number(balance) || 0);
     championshipProgress.nickname = nickname;
     const remaining = [...pool];
     const drawnShips = [];
@@ -12121,7 +12290,7 @@
       if (storePrizeAlreadyOwned(skin, nickname)) duplicateCount += 1;
       else winners.push(skin);
     });
-    const duplicateCoins = duplicateCount * 75;
+    const duplicateCoins = duplicateCount * (cost + 25);
     storeRouletteDuplicateCount = duplicateCount;
     storeRouletteDuplicateCoins = duplicateCoins;
     if (duplicateCoins > 0) {
@@ -12172,6 +12341,9 @@
     const panel = $('[data-hub-store-panel]');
     if (panel) panel.hidden = false;
     renderStoreRoulette();
+    void refreshShipSpinStatus().then(() => { if (panel && !panel.hidden) renderStoreRoulette(); });
+    window.clearInterval(storeSpinRefreshTimer);
+    storeSpinRefreshTimer = window.setInterval(() => { if (!$('[data-hub-store-panel]')?.hidden) void refreshShipSpinStatus(); }, 30000);
     syncAudioVisibility();
     panel?.querySelector('[data-hub-close-panel]')?.focus();
   }
@@ -12209,6 +12381,8 @@
     if (panel?.matches('[data-hub-store-panel]') && storeRouletteBusy) return;
     panel?.setAttribute('hidden', '');
     if (panel?.matches('[data-hub-store-panel]')) {
+      window.clearInterval(storeSpinRefreshTimer);
+      storeSpinRefreshTimer = 0;
       $('[data-store-result]')?.setAttribute('hidden', '');
       $('[data-hub-open-store]')?.focus({ preventScroll:true });
     }
@@ -12219,6 +12393,8 @@
       if (panel.matches('[data-hub-store-panel]') && storeRouletteBusy) return;
       panel.hidden = true;
       if (panel.matches('[data-hub-store-panel]')) {
+        window.clearInterval(storeSpinRefreshTimer);
+        storeSpinRefreshTimer = 0;
         $('[data-store-result]')?.setAttribute('hidden', '');
         $('[data-hub-open-store]')?.focus({ preventScroll:true });
       }
@@ -12228,6 +12404,8 @@
   document.querySelectorAll('[data-hub-open-daily]').forEach((button) => button.addEventListener('click', () => {
     const panel = $('[data-hub-store-panel]');
     if (panel) panel.hidden = true;
+    window.clearInterval(storeSpinRefreshTimer);
+    storeSpinRefreshTimer = 0;
     syncAudioVisibility();
     ui.dailyStart?.click();
   }));
@@ -12270,7 +12448,6 @@
   championshipUi.dailyLoginButton?.addEventListener('click', claimDailyLoginReward);
   championshipUi.start?.addEventListener('click', beginChampionshipMission);
   championshipUi.spin?.addEventListener('click', () => { void spinChampionshipWheel(); });
-  championshipUi.spinBundle?.addEventListener('click', () => { void spinChampionshipWheel(true); });
   championshipUi.classicDaily?.addEventListener('click', () => { closeChampionshipMenu(); requestPlayerIdentity(() => openMissionSetup(true)); });
   championshipUi.modal?.addEventListener('click', (event) => { if (event.target === championshipUi.modal) closeChampionshipMenu(); });
   championshipUi.modal?.querySelector('[data-close-daily-hud]')?.addEventListener('click', closeChampionshipMenu);
@@ -12516,10 +12693,10 @@
   state.achievementProgress = readAchievementProgress();
   renderAchievements(); updateDailyChallengeInfo();
   window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_IN') window.setTimeout(() => { loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); }, 0);
-    if (event === 'SIGNED_OUT') window.setTimeout(() => { clearAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); }, 0);
+    if (event === 'SIGNED_IN') window.setTimeout(() => { loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); void refreshShipSpinStatus(); }, 0);
+    if (event === 'SIGNED_OUT') window.setTimeout(() => { clearAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshLeaderboard(); void refreshShipSpinStatus('jogador'); }, 0);
   });
-  createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); window.__cvStarfallHideLoader?.(); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings());
+  createDeviceIndicators(); createAdminTools(); updateDeviceTypeUI(); renderSkinPicker(); renderAuthorizedPilots(); updateEquippedShip(); updateControlUI(); updatePerformanceModeUI(); updateHud(); updateFavorite(); resize(); setMode('intro'); draw(0); window.__cvStarfallHideLoader?.(); refreshLeaderboard(); loadAccountShipProgress(); nicknameSettingsLoadPromise = loadChampionshipProgress().then(() => loadNicknameSettings()); void refreshShipSpinStatus();
 })();
 
 

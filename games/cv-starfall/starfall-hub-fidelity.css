@@ -90,6 +90,9 @@ body.cv-starfall-page { color:#f2fbff; font-family:'Oxanium',sans-serif; }
 .menu-primary .button-label { flex: 1; text-align: center; padding-right: 34px; }
 .menu-gold { --c: #f0a91c; --glow: rgba(255, 184, 31, .5); --f1: #6c4300; --f2: #3a2400; }
 .menu-gold .button-icon { color: #ffd266; }
+.store-free-spin-alert[hidden] { display:none !important; }
+.store-free-spin-alert { position:absolute; top:-.55rem; right:-.5rem; display:grid; width:1.45rem; height:1.45rem; place-items:center; border:2px solid #fff0b0; border-radius:50%; background:#f23d48; color:#fff; font:1000 1rem/1 'Chakra Petch',sans-serif; box-shadow:0 0 0 3px rgba(242,61,72,.24),0 0 16px rgba(255,54,64,.88); animation:store-free-spin-pulse 1.15s ease-in-out infinite; }
+@keyframes store-free-spin-pulse { 50% { transform:scale(1.18); box-shadow:0 0 0 5px rgba(242,61,72,.1),0 0 23px rgba(255,54,64,1); } }
 .menu-danger { --c: #e0364f; --glow: rgba(224, 54, 79, .5); --f1: #6d0f26; --f2: #3a0715; }
 .menu-danger .button-icon { color: #ff8b9c; }
 
