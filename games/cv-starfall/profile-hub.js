@@ -31,6 +31,7 @@
   const removeSavedButton = modalLayer?.querySelector('[data-profile-remove-saved]');
   const confirmModal = modalLayer?.querySelector('[data-profile-confirm-modal]');
   const confirmName = modalLayer?.querySelector('[data-profile-confirm-name]');
+  if (modalLayer && modalLayer.parentElement !== document.body) document.body.append(modalLayer);
 
   let selectedNick = '';
   let busy = false;
@@ -251,6 +252,12 @@
   });
   enterSavedButton.addEventListener('click', async () => {
     if (busy) return;
+    const session = await window.CV_GAMES_AUTH?.getAuthorizedSession?.();
+    if (!session) {
+      closeModal();
+      window.CV_GAMES_ACCOUNT_UI?.open?.({ force:true });
+      return;
+    }
     const allowOffline = Boolean(pendingSavedOfflineNick && sameNick(pendingSavedOfflineNick, selectedNick));
     setBusy(true, enterSavedButton);
     enterSavedButton.textContent = 'VERIFICANDO...';

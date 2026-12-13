@@ -860,11 +860,10 @@
   let championshipCloudReady = false;
   let dailyLoginClaimInProgress = false;
   const STORE_SPIN_COST = 400;
-  const STORE_SPIN_COOLDOWN_MS = 48 * 60 * 60 * 1000;
   const STORE_SPIN_LOCAL_PREFIX = 'cv-starfall-store-spin-v1:';
   let storeSpinRefreshRevision = 0;
   let storeSpinRefreshTimer = 0;
-  let storeSpinStatus = { loading:true, remote:false, freeAvailable:false, lastAt:0, retryAt:0, balance:0, error:'' };
+  let storeSpinStatus = { loading:true, remote:false, freeAvailable:false, balance:0, error:'' };
   let storeRouletteBusy = false;
   let storeRouletteResults = [];
   let storeRouletteResultIndex = 0;
@@ -1169,7 +1168,7 @@
         : `Começa em ${championshipCountdown(championshipStartAt, now)} · ${championshipLocalDateTime(championshipStartAt)} (horário de Brasília)`;
     const hasBonus = applyChampionshipProfileBonus(championshipProgress);
     if (championshipUi.bonus) championshipUi.bonus.textContent = testProfile ? 'Perfil de teste: CV Coins infinitas; desbloqueios da roleta duram apenas até atualizar a página.' : hasBonus ? 'Bônus de perfil: +1 inimigo, +1 onda e +250 pontos de progresso por dia.' : 'As mesmas missões e recompensas ficam disponíveis para todos os pilotos.';
-    const completedCount = championshipMissions.filter((mission) => championshipProgress.claimed.includes(mission.id)).length;
+    const completedCount = championshipMissions.filter((mission) => (Number(championshipProgress[mission.id]) || 0) >= mission.target).length;
     if (championshipUi.completeBanner) championshipUi.completeBanner.hidden = completedCount !== championshipMissions.length;
     const coinBalance = window.CV_GAMES_WALLET
       ? window.CV_GAMES_WALLET.getBalance(championshipProgress.nickname)
@@ -1282,14 +1281,11 @@
     const pool = championshipRewardPool();
     const wheelIsSpinning = Boolean(championshipUi.wheel?.dataset.spinning);
     const spinFreeAvailable = storeSpinStatus.freeAvailable;
-    const spinWaitText = shipSpinWaitText();
-    const spinOnCooldown = !spinFreeAvailable && storeSpinStatus.retryAt > Date.now();
     const spinUnavailable = storeSpinStatus.loading || Boolean(storeSpinStatus.error);
     if (championshipUi.spin) {
-      championshipUi.spin.disabled = !open || wheelIsSpinning || spinUnavailable || spinOnCooldown || !pool.length || (!spinFreeAvailable && coinBalance < STORE_SPIN_COST);
+      championshipUi.spin.disabled = !open || wheelIsSpinning || spinUnavailable || !pool.length || (!spinFreeAvailable && coinBalance < STORE_SPIN_COST);
       championshipUi.spin.textContent = !pool.length ? 'NENHUMA NAVE DISPONÍVEL'
-        : spinFreeAvailable ? 'GIRO GRÁTIS'
-        : spinOnCooldown ? 'NOVO GIRO EM ' + spinWaitText
+        : spinFreeAvailable ? '1 GIRO GRÁTIS'
         : `1 GIRO · ${STORE_SPIN_COST} CV COINS`;
       championshipUi.spin.hidden = ended;
     }
@@ -1336,23 +1332,11 @@
     if (!mission || !Number.isFinite(Number(amount))) return;
     const before = Math.max(0, Number(championshipProgress[metric]) || 0);
     championshipProgress[metric] = Math.min(mission.target, before + Math.max(0, Number(amount)));
-    const newlyCompleted = championshipMissions.filter((item) => !championshipProgress.claimed.includes(item.id) && championshipProgress[item.id] >= item.target);
-    newlyCompleted.forEach((item) => {
-      championshipProgress.claimed.push(item.id);
-      const nickname = championshipProgress.nickname || rankNickname();
-      const balance = window.CV_GAMES_WALLET?.addCoins?.(item.reward, nickname);
-      championshipProgress.cvCoins = Number.isFinite(Number(balance))
-        ? Math.max(0, Math.min(10000000, Math.floor(Number(balance))))
-        : Math.min(10000000, (Number(championshipProgress.cvCoins) || 0) + item.reward);
-      toast(`MISSÃO DIÁRIA CONCLUÍDA · +${item.reward} CV COINS`);
-    });
-    if (championshipProgress[metric] !== before || newlyCompleted.length) {
+    const newlyCompleted = championshipProgress[metric] >= mission.target && before < mission.target;
+    if (championshipProgress[metric] !== before) {
       scheduleChampionshipCloudSave();
-      if (newlyCompleted.length) {
-        void window.CV_GAMES_WALLET?.persistBalance?.(championshipProgress.nickname || rankNickname());
-        void persistChampionshipProgressNow();
-      }
       if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
+      if (newlyCompleted) toast('MISSÃO DIÁRIA CONCLUÍDA · RESGATE SUA RECOMPENSA ANTES DA VIRADA');
     }
   }
   async function openChampionshipMenu() {
@@ -1388,7 +1372,7 @@
     let spinClaim;
     try { spinClaim = await claimShipSpin(nickname); }
     catch (error) { toast(error?.message || 'NÃO FOI POSSÍVEL CONFIRMAR O GIRO'); return; }
-    if (!spinClaim.ok) { toast(storeSpinStatusMessage(spinClaim.reason, spinClaim.retryAt).toUpperCase()); void refreshShipSpinStatus(nickname); return; }
+    if (!spinClaim.ok) { toast(storeSpinStatusMessage(spinClaim.reason).toUpperCase()); void refreshShipSpinStatus(nickname); return; }
     const price = spinClaim.cost;
     championshipProgress.cvCoins = spinClaim.balance;
     championshipProgress.nickname = nickname;
@@ -11574,6 +11558,11 @@
     const changedNickname = normalizeRankNickname(event.detail?.nickname || '');
     if (!changedNickname || changedNickname !== nickname) return;
     const balance = Math.max(0, Math.min(10000000, Math.floor(Number(event.detail?.balance) || 0)));
+    if (storeSpinStatus.remote && normalizeRankNickname(storeSpinStatus.nickname) === nickname) {
+      storeSpinStatus.balance = Math.max(0, Number(event.detail?.balance) || 0);
+      const storePanel = $('[data-hub-store-panel]');
+      if (storePanel && !storePanel.hidden && !storeRouletteBusy) updateStoreActions(storePool());
+    }
     if (balance === Number(championshipProgress.cvCoins || 0)) return;
     championshipProgress.cvCoins = balance;
     writeChampionshipProgressLocal();
@@ -11939,19 +11928,16 @@
   }
   function readLocalShipSpinStatus(nickname) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(localShipSpinStorageKey(nickname)) || 'null');
-      const lastAt = Math.max(0, Number(parsed?.lastAt) || 0);
-      return { freeAvailable:parsed?.freeUsed !== true, lastAt, retryAt:lastAt ? lastAt + STORE_SPIN_COOLDOWN_MS : 0 };
-    } catch { return { freeAvailable:true, lastAt:0, retryAt:0 }; }
+      const saved = JSON.parse(localStorage.getItem(localShipSpinStorageKey(nickname)) || 'null');
+      return { freeAvailable:saved?.freeUsed !== true };
+    } catch { return { freeAvailable:true }; }
   }
-  function writeLocalShipSpinStatus(nickname, lastAt) {
-    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true, lastAt })); } catch { /* A limitação local continua nesta sessão. */ }
+  function writeLocalShipSpinStatus(nickname) {
+    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true })); } catch { /* O primeiro giro continua valendo nesta sessão. */ }
   }
   function applyRemoteShipSpinStatus(data, nickname = rankNickname() || championshipProgress.nickname || 'jogador') {
-    const lastAt = Date.parse(data?.last_spin_at || '') || 0;
     storeSpinStatus = {
-      loading:false, remote:true, freeAvailable:Boolean(data?.free_available), lastAt,
-      retryAt:Date.parse(data?.cooldown_ends_at || '') || 0,
+      loading:false, remote:true, freeAvailable:Boolean(data?.free_available),
       balance:Math.max(0, Number(data?.balance) || 0), nickname:normalizeRankNickname(nickname), error:''
     };
     updateStoreActions();
@@ -11973,8 +11959,7 @@
     return session;
   }
   function applyLocalShipSpinStatus(nickname) {
-    const local = readLocalShipSpinStatus(nickname);
-    storeSpinStatus = { loading:false, remote:false, ...local, balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:'' };
+    storeSpinStatus = { loading:false, remote:false, ...readLocalShipSpinStatus(nickname), balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:'' };
     updateStoreActions();
   }
   async function refreshShipSpinStatus(nickname = rankNickname() || championshipProgress.nickname || 'jogador') {
@@ -11998,7 +11983,7 @@
       if (revision !== storeSpinRefreshRevision) return;
       const localProfile = window.CV_GAMES_PROFILE?.getProfile?.();
       if (!remote && !localProfile?.accountId) { applyLocalShipSpinStatus(nickname); return; }
-      storeSpinStatus = { loading:false, remote:true, freeAvailable:false, lastAt:0, retryAt:0, balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:String(error?.message || 'Não foi possível consultar seus giros.') };
+      storeSpinStatus = { loading:false, remote:true, freeAvailable:false, balance:storeBalance(nickname), nickname:normalizeRankNickname(nickname), error:String(error?.message || 'Não foi possível consultar seu saldo.') };
       updateStoreActions();
     }
   }
@@ -12007,48 +11992,41 @@
     if (session) {
       const auth = window.CV_GAMES_AUTH;
       const { data, error } = await auth.client.rpc('starfall_consume_ship_spin');
-      if (error) throw new Error('A roleta ainda precisa ser ativada no banco do jogo. A migração de giros está preparada.');
+      if (error) throw new Error('Não foi possível confirmar o giro no servidor. Atualize o jogo e tente novamente.');
       applyRemoteShipSpinStatus(data, nickname);
-      if (!data?.allowed) return { ok:false, reason:data?.reason || 'unavailable', retryAt:storeSpinStatus.retryAt, balance:storeSpinStatus.balance };
+      if (!data?.allowed) return { ok:false, reason:data?.reason || 'unavailable', balance:storeSpinStatus.balance };
       const cost = data.free ? 0 : STORE_SPIN_COST;
       const wallet = window.CV_GAMES_WALLET;
       if (wallet) {
         wallet.setBalance(data.balance, nickname);
         await wallet.persistBalance?.(nickname);
       }
-      return { ok:true, free:Boolean(data.free), cost, balance:Math.max(0, Number(data.balance) || 0) };
+      storeSpinStatus.balance = Math.max(0, Number(data.balance) || 0);
+      return { ok:true, free:Boolean(data.free), cost, balance:storeSpinStatus.balance };
     }
-    const local = readLocalShipSpinStatus(nickname);
-    const now = Date.now();
-    if (!local.freeAvailable && local.retryAt > now) return { ok:false, reason:'cooldown', retryAt:local.retryAt, balance:storeBalance(nickname) };
-    const cost = local.freeAvailable ? 0 : STORE_SPIN_COST;
+    const localSpinStatus = readLocalShipSpinStatus(nickname);
+    if (localSpinStatus.freeAvailable) {
+      writeLocalShipSpinStatus(nickname);
+      applyLocalShipSpinStatus(nickname);
+      return { ok:true, free:true, cost:0, balance:storeBalance(nickname) };
+    }
+    const cost = STORE_SPIN_COST;
     const wallet = window.CV_GAMES_WALLET;
     const balance = wallet?.getBalance?.(nickname) ?? storeBalance(nickname);
-    if (cost > 0 && balance < cost) return { ok:false, reason:'insufficient', balance };
-    if (cost > 0 && wallet?.spendCoins && !wallet.spendCoins(cost, nickname)) return { ok:false, reason:'insufficient', balance:wallet.getBalance(nickname) };
-    if (cost > 0 && !wallet?.spendCoins) {
+    if (balance < cost) return { ok:false, reason:'insufficient_funds', balance };
+    if (wallet?.spendCoins && !wallet.spendCoins(cost, nickname)) return { ok:false, reason:'insufficient_funds', balance:wallet.getBalance(nickname) };
+    if (!wallet?.spendCoins) {
       championshipProgress.cvCoins = Math.max(0, Number(balance) - cost);
       writeChampionshipProgressLocal();
     }
-    writeLocalShipSpinStatus(nickname, now);
     applyLocalShipSpinStatus(nickname);
     championshipProgress.cvCoins = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(balance) - cost);
     championshipProgress.nickname = nickname;
     scheduleChampionshipCloudSave();
-    return { ok:true, free:cost === 0, cost, balance:championshipProgress.cvCoins };
+    return { ok:true, free:false, cost, balance:championshipProgress.cvCoins };
   }
-  function shipSpinWaitText(retryAt = storeSpinStatus.retryAt) {
-    const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
-    if (!seconds) return '';
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor(seconds % 86400 / 3600);
-    const minutes = Math.max(1, Math.floor(seconds % 3600 / 60));
-    return days ? days + 'd ' + hours + 'h' : hours + 'h ' + minutes + 'min';
-  }
-  function storeSpinStatusMessage(reason, retryAt = storeSpinStatus.retryAt) {
-    if (reason === 'cooldown') return 'Próximo giro disponível em ' + shipSpinWaitText(retryAt) + '.';
-    if (reason === 'insufficient') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
-    if (reason === 'insufficient_funds') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
+  function storeSpinStatusMessage(reason) {
+    if (reason === 'insufficient' || reason === 'insufficient_funds') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
     return 'Não foi possível confirmar o giro. Tente novamente.';
   }
   function storeRouletteShipClaimed(skin, nickname) {
@@ -12128,17 +12106,15 @@
     const single = $('[data-store-spin="single"]');
     const singleCost = $('[data-store-single-cost]');
     const freeAvailable = storeSpinStatus.freeAvailable;
-    const waitText = shipSpinWaitText();
-    const onCooldown = !freeAvailable && storeSpinStatus.retryAt > Date.now();
     const unavailable = storeSpinStatus.loading || Boolean(storeSpinStatus.error);
-    const buttonPriceIcon = single?.querySelector('.starfall-store-price img');
-    if (singleCost) singleCost.textContent = freeAvailable ? 'ÚNICO GIRO GRÁTIS' : STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV COINS';
-    if (buttonPriceIcon) buttonPriceIcon.hidden = freeAvailable;
+    if (singleCost) singleCost.textContent = freeAvailable ? '1 GIRO GRÁTIS' : STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV COINS';
+    const priceIcon = single?.querySelector('.starfall-store-price img');
+    if (priceIcon) priceIcon.hidden = freeAvailable;
     if (single) {
-      single.disabled = storeRouletteBusy || !pool.length || unavailable || onCooldown || (!freeAvailable && balance < STORE_SPIN_COST);
+      single.disabled = storeRouletteBusy || !pool.length || unavailable || (!freeAvailable && balance < STORE_SPIN_COST);
       single.classList.toggle('is-free-spin', freeAvailable);
-      single.querySelector('.starfall-store-button-kicker').textContent = freeAvailable ? 'PRESENTE DE BOAS-VINDAS' : 'UM GIRO A CADA 48 HORAS';
-      single.querySelector('strong').textContent = !pool.length ? 'INDISPONÍVEL' : storeRouletteBusy ? 'GIRANDO…' : freeAvailable ? 'GIRO GRÁTIS' : onCooldown ? 'EM ' + waitText : '1 GIRO';
+      single.querySelector('.starfall-store-button-kicker').textContent = freeAvailable ? 'PRESENTE DE BOAS-VINDAS' : 'QUANDO QUISER';
+      single.querySelector('strong').textContent = !pool.length ? 'INDISPONÍVEL' : storeRouletteBusy ? 'GIRANDO…' : freeAvailable ? 'GIRO GRÁTIS' : '1 GIRO';
     }
     const freeAlert = $('[data-store-free-alert]');
     if (freeAlert) freeAlert.hidden = !freeAvailable || !pool.length || unavailable;
@@ -12165,11 +12141,10 @@
     if (status && !storeRouletteBusy) {
       status.textContent = !pool.length ? 'Todas as naves desta roleta já foram liberadas.'
         : storeSpinStatus.error ? storeSpinStatus.error
-        : storeSpinStatus.loading ? 'Consultando seu giro…'
-        : freeAvailable ? 'Você tem um giro grátis, disponível uma única vez por perfil.'
-        : onCooldown ? 'Próximo giro em ' + waitText + '. Cada giro custa 400 CV Coins.'
+        : storeSpinStatus.loading ? 'Consultando seu saldo…'
+        : freeAvailable ? 'Seu primeiro giro é grátis. Depois, cada giro custa 400 CV Coins.'
         : balance < STORE_SPIN_COST ? 'Saldo insuficiente. O giro custa 400 CV Coins.'
-        : 'A sorte está lançada. Um giro custa 400 CV Coins e libera o próximo após 48 horas.';
+        : 'Gire quando quiser. Cada tentativa custa 400 CV Coins.';
     }
   }
   function renderStoreRoulette() {
@@ -12223,7 +12198,7 @@
     const duplicateSummary = storeRouletteDuplicateCount
       ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (custo devolvido + 25 de bônus por nave).'
       : '';
-    const spinCostLabel = storeRouletteCost === 0 ? 'Giro grátis.' : 'Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
+    const spinCostLabel = storeRouletteCost === 0 ? 'Giro grátis de boas-vindas.' : 'Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
     $('[data-store-result-title]').textContent = storeRouletteDuplicateCount ? 'PRÊMIOS RECEBIDOS' : winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
     $('[data-store-result-summary]').textContent = winners.length > 1 || storeRouletteDuplicateCount
       ? 'Naves desbloqueadas: ' + winners.length + ' · ' + spinCostLabel + duplicateSummary
@@ -12268,8 +12243,8 @@
     }
     if (!spinClaim.ok) {
       storeRouletteBusy = false;
-      $('[data-store-status]').textContent = storeSpinStatusMessage(spinClaim.reason, spinClaim.retryAt);
-      if (spinClaim.reason === 'cooldown' || spinClaim.reason === 'insufficient_funds') void refreshShipSpinStatus(nickname);
+      $('[data-store-status]').textContent = storeSpinStatusMessage(spinClaim.reason);
+      if (spinClaim.reason === 'insufficient_funds') void refreshShipSpinStatus(nickname);
       updateStoreActions(pool);
       return;
     }

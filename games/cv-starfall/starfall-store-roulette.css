@@ -50,11 +50,11 @@
 .starfall-store-spin:hover:not(:disabled),.starfall-store-result-back:hover{transform:translateY(-2px);border-color:#fff;filter:brightness(1.12)}
 .starfall-store-spin:active:not(:disabled){transform:translateY(0) scale(.99)}
 .starfall-store-spin:disabled{border-color:rgba(88,126,170,.35);background:#101c33;color:#6c7f9e;box-shadow:none;cursor:not-allowed}
+.starfall-store-spin.is-free-spin:not(:disabled){border-color:#c6ff91;background:linear-gradient(180deg,#67d936,#248b23 56%,#13521c);box-shadow:inset 0 0 0 3px rgba(255,255,255,.2),inset 0 0 20px rgba(193,255,131,.28),0 0 24px rgba(124,235,79,.4)}
 .starfall-store-spin strong{font:900 clamp(17px,2.3vw,38px)/1 Barlow,Arial,sans-serif;letter-spacing:.035em}
 .starfall-store-button-kicker,.starfall-store-discount{color:#9be7ff;font:800 clamp(8px,.85vw,15px) Barlow,Arial,sans-serif;letter-spacing:.15em}
 .starfall-store-price{display:flex;align-items:center;gap:6px;color:#e9f5ff;font:800 clamp(9px,1vw,18px) Barlow,Arial,sans-serif;letter-spacing:.05em}
 .starfall-store-price img{width:clamp(18px,1.8vw,32px);height:clamp(18px,1.8vw,32px);object-fit:contain}
-.starfall-store-spin.is-free-spin{border-color:#ffe88a;background:linear-gradient(180deg,#14a875,#087b60 54%,#064a45);box-shadow:inset 0 0 0 3px rgba(255,255,255,.18),inset 0 0 19px rgba(52,255,187,.2),0 0 22px rgba(42,238,180,.34)}
 .starfall-store-status{min-height:1.3em;margin:0;color:#b0c9e9;font:600 clamp(10px,.9vw,16px) Barlow,Arial,sans-serif;text-align:center}
 .starfall-store-info{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(8px,.9vw,16px) clamp(10px,1.3vw,24px);border:1px solid rgba(95,170,255,.32);border-radius:clamp(10px,1.2vw,20px);background:rgba(2,11,33,.78);box-shadow:inset 0 0 18px rgba(0,123,255,.1)}
 .starfall-store-info-copy{display:flex;min-width:230px;align-items:center;gap:12px}
