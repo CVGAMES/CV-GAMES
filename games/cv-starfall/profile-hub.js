@@ -28,6 +28,7 @@
   const savedStatus = modalLayer?.querySelector('[data-profile-saved-status]');
   const savedMessage = modalLayer?.querySelector('[data-profile-saved-message]');
   const enterSavedButton = modalLayer?.querySelector('[data-profile-enter-saved]');
+  const switchGoogleButton = modalLayer?.querySelector('[data-profile-switch-google]');
   const removeSavedButton = modalLayer?.querySelector('[data-profile-remove-saved]');
   const confirmModal = modalLayer?.querySelector('[data-profile-confirm-modal]');
   const confirmName = modalLayer?.querySelector('[data-profile-confirm-name]');
@@ -153,6 +154,11 @@
     switchSubmit.disabled = false;
     switchSubmit.textContent = 'CONECTAR';
     enterSavedButton.textContent = 'ENTRAR COM ESTE PERFIL';
+    if (switchGoogleButton) {
+      switchGoogleButton.hidden = true;
+      switchGoogleButton.disabled = false;
+      switchGoogleButton.textContent = 'TROCAR CONTA GOOGLE';
+    }
   }
 
   function openModal(view) {
@@ -198,6 +204,11 @@
     enterSavedButton.hidden = isActive;
     pendingSavedOfflineNick = '';
     enterSavedButton.textContent = 'ENTRAR COM ESTE PERFIL';
+    if (switchGoogleButton) {
+      switchGoogleButton.hidden = true;
+      switchGoogleButton.disabled = false;
+      switchGoogleButton.textContent = 'TROCAR CONTA GOOGLE';
+    }
     setMessage(savedMessage, '', '');
     openModal('saved');
   }
@@ -275,10 +286,32 @@
       pendingSavedOfflineNick = selectedNick;
       enterSavedButton.textContent = 'CONTINUAR OFFLINE';
       setMessage(savedMessage, result.message, 'warning');
+    } else if (result?.reason === 'account_nickname_locked') {
+      pendingSavedOfflineNick = '';
+      if (switchGoogleButton) switchGoogleButton.hidden = false;
+      setMessage(savedMessage, `${result.message} Para usar ${selectedNick}, entre na conta Google vinculada a esse nick.`, 'error');
     } else {
       pendingSavedOfflineNick = '';
       enterSavedButton.textContent = 'ENTRAR COM ESTE PERFIL';
       setMessage(savedMessage, result?.message || 'Este perfil não está autorizado a acessar o CV STARFALL.', 'error');
+    }
+  });
+  switchGoogleButton?.addEventListener('click', async () => {
+    if (busy) return;
+    const auth = window.CV_GAMES_AUTH;
+    if (!auth?.signInWithGoogle) {
+      setMessage(savedMessage, 'O login Google não está disponível agora. Atualize a página e tente novamente.', 'error');
+      return;
+    }
+    setBusy(true, switchGoogleButton);
+    switchGoogleButton.textContent = 'ABRINDO GOOGLE...';
+    setMessage(savedMessage, `Escolha a conta Google vinculada ao nick ${selectedNick}. Ao voltar, entre novamente com este perfil.`, 'warning');
+    try {
+      await auth.signInWithGoogle();
+    } catch (error) {
+      setBusy(false, switchGoogleButton);
+      switchGoogleButton.textContent = 'TROCAR CONTA GOOGLE';
+      setMessage(savedMessage, error?.message || 'Não foi possível abrir a troca de conta Google.', 'error');
     }
   });
   removeSavedButton.addEventListener('click', () => {
