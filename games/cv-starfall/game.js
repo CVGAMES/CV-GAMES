@@ -159,6 +159,8 @@
   let latestLeaderboardRows = [];
   let rankAtMissionStart = null;
   let lastRunCanShowRank = false;
+  let rankRiseDismissTimer = 0;
+  let rankRiseAfterClose = null;
   let pendingSaurionSummonKey = '';
   ui.prismWheel = $('[data-prism-wheel]');
   ui.prismRankNotice = $('[data-prism-rank-notice]');
@@ -170,11 +172,10 @@
   ui.runResultCopy = $('[data-run-result-copy]');
   ui.runResultStats = $('[data-run-result-stats]');
   ui.rankRiseModal = $('[data-rank-rise-modal]');
-  ui.rankRiseShip = $('[data-rank-rise-ship]');
   ui.rankRiseTitle = $('[data-rank-rise-title]');
   ui.rankRiseCopy = $('[data-rank-rise-copy]');
   ui.rankRiseChange = $('[data-rank-rise-change]');
-  ui.rankRiseContinue = $('[data-close-rank-rise]');
+  ui.rankRiseKicker = $('[data-rank-rise-kicker]');
   ui.playerIdentityModal = $('[data-player-identity-modal]');
   ui.playerIdentityContinue = $('[data-player-continue]');
   ui.playerIdentityLogin = $('[data-player-login]');
@@ -1563,6 +1564,12 @@
   function replayRunSummary() {
     if (ui.runResultModal) ui.runResultModal.hidden = true;
     syncAudioVisibility();
+    if (state.mode === 'gameover' && lastRunCanShowRank) {
+      lastRunCanShowRank = false;
+      rankRiseAfterClose = () => beginMissionFlow();
+      void revealRunRank();
+      return;
+    }
     beginMissionFlow();
   }
   function closeDailySummary() {
@@ -11023,11 +11030,13 @@
   }
   function updateRankRiseResult(rows) {
     if (!ui.rankRiseTitle || !ui.rankRiseCopy || !ui.rankRiseChange) return;
+    ui.rankRiseModal?.classList.remove('is-rank-up');
     const position = findRankPosition(rows);
     const nickname = rankNickname();
     ui.rankRiseChange.hidden = false;
 
     if (!nickname || nickname === 'jogador') {
+      if (ui.rankRiseKicker) ui.rankRiseKicker.textContent = 'MISSÃO ENCERRADA';
       ui.rankRiseTitle.textContent = 'ENTRE NO TOP 20';
       ui.rankRiseCopy.textContent = 'Conecte seu perfil Google e escolha um nick para participar do ranking compartilhado.';
       ui.rankRiseChange.textContent = 'Seu resultado desta partida continua salvo neste aparelho.';
@@ -11035,53 +11044,64 @@
     }
 
     if (!position) {
+      if (ui.rankRiseKicker) ui.rankRiseKicker.textContent = 'MISSÃO ENCERRADA';
       ui.rankRiseTitle.textContent = 'FORA DO TOP 20';
       ui.rankRiseCopy.textContent = 'Sua posição ainda não está entre os 20 pilotos do placar. Continue avançando nas próximas missões.';
       ui.rankRiseChange.textContent = rankAtMissionStart ? `Sua posição anterior era ${rankAtMissionStart}º.` : 'Esta partida não colocou seu nick no Top 20.';
       return;
     }
 
-    ui.rankRiseTitle.textContent = `${position}º LUGAR`;
+    if (ui.rankRiseKicker) ui.rankRiseKicker.textContent = 'CLASSIFICADO!';
+    ui.rankRiseTitle.textContent = `RANK #${String(position).padStart(2, '0')}`;
     ui.rankRiseCopy.textContent = `Você está entre os 20 melhores pilotos do CV STARFALL.`;
+    if (!rankAtMissionStart || position < rankAtMissionStart) ui.rankRiseModal?.classList.add('is-rank-up');
     if (!rankAtMissionStart) ui.rankRiseChange.textContent = 'VOCÊ ENTROU NO TOP 20';
     else if (position < rankAtMissionStart) ui.rankRiseChange.textContent = `SUBIU ${rankAtMissionStart - position} ${rankAtMissionStart - position === 1 ? 'POSIÇÃO' : 'POSIÇÕES'}`;
     else if (position > rankAtMissionStart) ui.rankRiseChange.textContent = `DESCEU ${position - rankAtMissionStart} ${position - rankAtMissionStart === 1 ? 'POSIÇÃO' : 'POSIÇÕES'}`;
     else ui.rankRiseChange.textContent = 'POSIÇÃO MANTIDA';
   }
-  async function revealRunRank() {
-    if (!ui.rankRiseModal) return;
+  async function revealRunRank({ onlyIfImproved = false } = {}) {
+    if (!ui.rankRiseModal) return false;
+    if (rankRiseDismissTimer) window.clearTimeout(rankRiseDismissTimer);
+    rankRiseDismissTimer = 0;
     const fallbackRows = latestLeaderboardRows.slice();
-    const selectedShip = currentSkin();
-    if (ui.rankRiseShip) {
-      const sprite = rankShipSpriteFiles[selectedShip.id] || 'aurora-ship.png';
-      ui.rankRiseShip.src = new URL(sprite, document.baseURI).href;
-      ui.rankRiseShip.alt = `Nave ${selectedShip.name}`;
-    }
-    if (ui.rankRiseTitle) ui.rankRiseTitle.textContent = 'CALCULANDO SUA POSIÇÃO…';
-    if (ui.rankRiseCopy) ui.rankRiseCopy.textContent = 'Sincronizando o placar da galáxia.';
-    if (ui.rankRiseChange) ui.rankRiseChange.hidden = true;
+    await Promise.race([
+      rankSubmissionQueue.catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, 3000))
+    ]);
+    const latest = await Promise.race([
+      refreshLeaderboard(),
+      new Promise((resolve) => window.setTimeout(() => resolve(null), 3500))
+    ]);
+    const rows = Array.isArray(latest) && latest.length ? latest : fallbackRows;
+    const position = findRankPosition(rows);
+    const rankImproved = Boolean(position && (!rankAtMissionStart || position < rankAtMissionStart));
+    if (onlyIfImproved && !rankImproved) return false;
+
+    updateRankRiseResult(rows);
     ui.rankRiseModal.hidden = false;
     ui.rankRiseModal.classList.remove('is-revealed');
     void ui.rankRiseModal.offsetWidth;
     ui.rankRiseModal.classList.add('is-revealed');
     syncAudioVisibility();
-    ui.rankRiseContinue?.focus({ preventScroll:true });
-
-    await Promise.race([
-      rankSubmissionQueue.catch(() => {}),
-      new Promise((resolve) => window.setTimeout(resolve, 1800))
-    ]);
-    const latest = await Promise.race([
-      refreshLeaderboard(),
-      new Promise((resolve) => window.setTimeout(() => resolve(null), 2500))
-    ]);
-    updateRankRiseResult(Array.isArray(latest) && latest.length ? latest : fallbackRows);
+    ui.rankRiseModal.focus({ preventScroll:true });
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    rankRiseDismissTimer = window.setTimeout(closeRankRise, reducedMotion ? 5600 : 7200);
+    return true;
   }
   function closeRankRise() {
     if (!ui.rankRiseModal || ui.rankRiseModal.hidden) return;
+    if (rankRiseDismissTimer) window.clearTimeout(rankRiseDismissTimer);
+    rankRiseDismissTimer = 0;
     ui.rankRiseModal.hidden = true;
     ui.rankRiseModal.classList.remove('is-revealed');
     syncAudioVisibility();
+    if (rankRiseAfterClose) {
+      const afterClose = rankRiseAfterClose;
+      rankRiseAfterClose = null;
+      afterClose();
+      return;
+    }
     ui.start?.focus({ preventScroll:true });
   }
   function makeRankMetric(label, value, icon) {
@@ -11850,6 +11870,10 @@
     else ui.overlay?.querySelector('[data-exit-from-menu]')?.focus();
   }
   function returnToMenu() {
+    const showFinishedRunRank = state.mode === 'gameover' && lastRunCanShowRank;
+    const checkRankImprovement = ['playing', 'paused', 'upgrade'].includes(state.mode)
+      && !state.dailyChallenge && !state.championshipRun && state.selectedSkin !== 'prisma';
+    if (showFinishedRunRank) lastRunCanShowRank = false;
     cancelAnimationFrame(state.raf);
     state.raf = 0;
     window.CV_GAME_AUDIO?.stopSpecialMusic();
@@ -11883,6 +11907,8 @@
     updateDailyChallengeInfo();
     syncAudioVisibility();
     ui.start.focus();
+    if (showFinishedRunRank) void revealRunRank();
+    else if (checkRankImprovement) void revealRunRank({ onlyIfImproved:true });
   }
   function openSettings() {
     if (state.mode === 'playing') pauseGame();
@@ -12564,7 +12590,6 @@
   $('[data-run-result-again]')?.addEventListener('click', replayRunSummary);
   ui.runResultModal?.addEventListener('click', (event) => { if (event.target === ui.runResultModal) closeRunSummary(); });
   ui.runResultModal?.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeRunSummary(); });
-  document.querySelectorAll('[data-close-rank-rise]').forEach((button) => button.addEventListener('click', closeRankRise));
   ui.rankRiseModal?.addEventListener('click', (event) => { if (event.target === ui.rankRiseModal) closeRankRise(); });
   ui.rankRiseModal?.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeRankRise(); });
   ui.dailySummaryStart?.addEventListener('click', () => { closeDailySummary(); requestPlayerIdentity(() => openMissionSetup(true)); });
