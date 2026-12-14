@@ -11869,9 +11869,9 @@
     } else if (returnTarget instanceof HTMLElement && returnTarget.isConnected && !returnTarget.hidden && returnTarget.getClientRects().length) returnTarget.focus();
     else ui.overlay?.querySelector('[data-exit-from-menu]')?.focus();
   }
-  function returnToMenu() {
+  function returnToMenu({ checkRankImprovementOnExit = false } = {}) {
     const showFinishedRunRank = state.mode === 'gameover' && lastRunCanShowRank;
-    const checkRankImprovement = ['playing', 'paused', 'upgrade'].includes(state.mode)
+    const checkRankImprovement = (checkRankImprovementOnExit || ['playing', 'paused', 'upgrade'].includes(state.mode))
       && !state.dailyChallenge && !state.championshipRun && state.selectedSkin !== 'prisma';
     if (showFinishedRunRank) lastRunCanShowRank = false;
     cancelAnimationFrame(state.raf);
@@ -12007,7 +12007,9 @@
   ui.performanceModeButtons.forEach((button) => button.addEventListener('click', () => setPerformanceMode(button.dataset.performanceMode)));
   ui.pauseMenu?.querySelector('[data-pause-resume]')?.addEventListener('click', pauseGame);
   ui.pauseMenu?.querySelector('[data-pause-settings]')?.addEventListener('click', openSettings);
-  ui.pauseMenu?.querySelector('[data-pause-main-menu]')?.addEventListener('click', returnToMenu);
+  ui.pauseMenu?.querySelector('[data-pause-main-menu]')?.addEventListener('click', () => {
+    returnToMenu({ checkRankImprovementOnExit:true });
+  });
   ui.pauseMenu?.querySelector('[data-pause-exit]')?.addEventListener('click', () => window.location.assign('../../index.html#jogos'));
   $('[data-hub-open-settings]')?.addEventListener('click', openSettings);
   $('[data-open-ships]')?.addEventListener('click', openShips);
