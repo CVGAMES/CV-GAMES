@@ -191,7 +191,8 @@
     wheel: $('[data-championship-wheel]'), prizeArt: $('[data-championship-prize-art]'), prizeName: $('[data-championship-prize-name]'), prizeDetail: $('[data-championship-prize-detail]'), prizeRarity: $('[data-championship-prize-rarity]'), result: $('[data-championship-result]'),
     rank: $('[data-championship-rank]'), sync: $('[data-championship-sync]'), classicDaily: $('[data-start-classic-daily]'),
     completeBanner: $('[data-daily-complete]'), dailyProgress: $('[data-daily-progress]'), dailyProgressTitle: $('[data-daily-progress-title]'), dailyProgressCopy: $('[data-daily-progress-copy]'),
-    dailyProgressFill: $('[data-daily-progress-fill]'), dailyRewardTotal: $('[data-daily-reward-total]'), dailyMissionTotal: $('[data-daily-mission-total]'), dailyRewardCopy: $('[data-daily-reward-copy]'), dailyLoginButton: $('[data-claim-daily-login]'), dailyLoginStatus: $('[data-daily-login-status]')
+    dailyProgressFill: $('[data-daily-progress-fill]'), dailyRewardTotal: $('[data-daily-reward-total]'), dailyMissionTotal: $('[data-daily-mission-total]'), dailyRewardCopy: $('[data-daily-reward-copy]'), dailyLoginButton: $('[data-claim-daily-login]'), dailyLoginStatus: $('[data-daily-login-status]'),
+    dailyCalendar: $('[data-daily-calendar]'), dailyCalendarTitle: $('[data-daily-calendar-title]'), dailyCalendarCopy: $('[data-daily-calendar-copy]'), dailyCalendarStreak: $('[data-daily-calendar-streak]'), dailyLoginPreview: $('[data-daily-login-preview]')
   };
   const skins = [
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
@@ -795,6 +796,101 @@
     { id:'waves', title:'Complete 3 ondas', detail:'Conclua ondas completas em suas partidas.', target:3, unit:'ondas', reward:35 },
     { id:'score', title:'Marque 5.000 pontos', detail:'Some pontos ao derrotar inimigos e chefes.', target:5000, unit:'pontos', reward:40 }
   ]);
+  const rotatingDailyMissionCategories = Object.freeze(['survival', 'boss', 'hunters', 'score']);
+  const dailyMissionVariants = Object.freeze({
+    combat:[{ target:20, reward:45 }, { target:30, reward:65 }, { target:40, reward:85 }],
+    survival:[{ target:10, reward:100 }, { target:20, reward:150 }, { target:25, reward:190 }],
+    boss:[{ target:10, reward:125 }, { target:20, reward:190 }, { target:25, reward:240 }],
+    hunters:[{ target:8, reward:60 }, { target:12, reward:90 }, { target:16, reward:120 }],
+    score:[{ target:12000, reward:60 }, { target:20000, reward:95 }, { target:30000, reward:130 }]
+  });
+  const dailyMissionCopy = Object.freeze({
+    combat:{ title:'Derrube {target} inimigos', detail:'Elimine inimigos em qualquer partida.', unit:'inimigos', metric:'kills', category:'COMBATE' },
+    survival:{ title:'Chegue à onda {target}', detail:'Alcance a onda indicada em uma partida.', unit:'onda', metric:'reachWave', category:'SOBREVIVÊNCIA' },
+    boss:{ title:'Derrote o chefe da onda {target}', detail:'Vença o guardião da onda indicada.', unit:'chefes', metric:'bossWave', category:'CHEFES' },
+    hunters:{ title:'Derrube {target} caçadores roxos', detail:'Derrote os inimigos roxos explosivos.', unit:'inimigos', metric:'hunterKills', category:'CAÇADORES' },
+    score:{ title:'Marque {target} pontos', detail:'Some pontos ao derrotar inimigos e chefes.', unit:'pontos', metric:'score', category:'PONTUAÇÃO' }
+  });
+  const dailyLoginCalendar = Object.freeze({
+    season:'2026-12', start:'2026-12-01', monthEnd:'2026-12-31', end:'2027-01-10',
+    rewards:[100,110,120,125,135,150,200,115,125,135,145,155,170,230,135,145,155,165,180,245,155,165,175,185,200,265,175,185,195,215,300],
+    streakBonus:100
+  });
+  function dailySeed(value) {
+    let hash = 2166136261;
+    for (const char of String(value || '')) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+    return hash >>> 0;
+  }
+  function dailyMissionsForDate(dateKey = saoPauloDateKey()) {
+    const dayOffset = Math.max(0, Math.floor((Date.parse(dateKey + 'T00:00:00Z') - Date.parse('2026-12-01T00:00:00Z')) / 86400000));
+    const categories = ['combat'];
+    categories.push(dayOffset % 2 === 0 ? 'boss' : 'survival');
+    const remaining = rotatingDailyMissionCategories.filter((category) => !categories.includes(category));
+    const picked = remaining[dailySeed(dateKey) % remaining.length];
+    categories.push(picked);
+    return categories.map((category, index) => {
+      const variants = dailyMissionVariants[category];
+      const variantIndex = (dayOffset + Math.floor(dailySeed(dateKey + category) % variants.length) + index) % variants.length;
+      const variant = variants[variantIndex];
+      const copy = dailyMissionCopy[category];
+      return {
+        id:`${category}-${variant.target}`, category, target:category === 'boss' ? 1 : variant.target,
+        targetWave:category === 'boss' ? variant.target : 0, reward:variant.reward,
+        title:copy.title.replace('{target}', variant.target.toLocaleString('pt-BR')),
+        detail:copy.detail, unit:category === 'boss' ? 'chefe' : copy.unit, metric:copy.metric
+      };
+    });
+  }
+  function freshDailyMissionState(dateKey = saoPauloDateKey()) {
+    return { date:dateKey, missions:dailyMissionsForDate(dateKey).map((mission) => mission.id), progress:{}, claimed:[] };
+  }
+  function normalizeDailyMissionState(value, dateKey = saoPauloDateKey()) {
+    const expected = dailyMissionsForDate(dateKey);
+    if (!value || value.date !== dateKey) return freshDailyMissionState(dateKey);
+    const expectedIds = expected.map((mission) => mission.id);
+    const sourceIds = Array.isArray(value.missions) ? value.missions : [];
+    if (expectedIds.some((id) => !sourceIds.includes(id))) return freshDailyMissionState(dateKey);
+    const progress = {};
+    for (const mission of expected) progress[mission.id] = Math.max(0, Math.min(mission.target, Math.floor(Number(value.progress?.[mission.id]) || 0)));
+    return { date:dateKey, missions:expectedIds, progress, claimed:[...new Set((Array.isArray(value.claimed) ? value.claimed : []).filter((id) => expectedIds.includes(id)))] };
+  }
+  function mergeDailyMissionState(localState, remoteState, dateKey = saoPauloDateKey()) {
+    const local = normalizeDailyMissionState(localState, dateKey);
+    const remote = normalizeDailyMissionState(remoteState, dateKey);
+    const progress = {};
+    for (const mission of dailyMissionsForDate(dateKey)) progress[mission.id] = Math.max(local.progress[mission.id] || 0, remote.progress[mission.id] || 0);
+    return { date:dateKey, missions:local.missions, progress, claimed:[...new Set([...local.claimed, ...remote.claimed])] };
+  }
+  function normalizeDailyCalendarState(value) {
+    if (!value || value.season !== dailyLoginCalendar.season || !Array.isArray(value.claims)) {
+      return { season:dailyLoginCalendar.season, claims:[], lastClaimDate:'', streak:0 };
+    }
+    const claims = value.claims.filter((claim) => claim && Number.isInteger(Number(claim.day)) && Number(claim.day) >= 1 && Number(claim.day) <= 31 && /^\d{4}-\d{2}-\d{2}$/.test(String(claim.claim_date || '')))
+      .map((claim) => ({ day:Number(claim.day), claim_date:String(claim.claim_date), reward:Math.max(0, Math.floor(Number(claim.reward) || 0)), streak:Math.max(0, Math.floor(Number(claim.streak) || 0)) }))
+      .filter((claim, index, list) => list.findIndex((item) => item.day === claim.day) === index);
+    return { season:dailyLoginCalendar.season, claims, lastClaimDate:/^\d{4}-\d{2}-\d{2}$/.test(value.last_claim_date || value.lastClaimDate || '') ? String(value.last_claim_date || value.lastClaimDate) : '', streak:Math.max(0, Math.floor(Number(value.streak) || 0)) };
+  }
+  function dailyCalendarDayAvailableThrough(dateKey = saoPauloDateKey()) {
+    if (dateKey < dailyLoginCalendar.start) return 0;
+    if (dateKey > dailyLoginCalendar.end) return 31;
+    return Math.min(31, Math.max(0, Math.floor((Date.parse(dateKey + 'T00:00:00Z') - Date.parse(dailyLoginCalendar.start + 'T00:00:00Z')) / 86400000) + 1));
+  }
+  function nextDailyCalendarDay(state = championshipProgress.dailyLoginCalendar, dateKey = saoPauloDateKey()) {
+    const calendar = normalizeDailyCalendarState(state);
+    const claimedDays = new Set(calendar.claims.map((claim) => claim.day));
+    for (let day = 1; day <= dailyLoginCalendar.rewards.length; day++) if (!claimedDays.has(day)) return day;
+    return 0;
+  }
+  function dailyCalendarReward(day, streak) {
+    const base = dailyLoginCalendar.rewards[Math.max(0, Math.min(30, day - 1))] || 100;
+    const streakBonus = streak > 0 && streak % 7 === 0 ? dailyLoginCalendar.streakBonus : 0;
+    return { base, streakBonus, total:base + streakBonus };
+  }
+  function dailyCalendarNextStreak(calendar, today = saoPauloDateKey()) {
+    if (calendar.lastClaimDate === today) return calendar.streak;
+    const yesterday = new Date(Date.parse(today + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+    return calendar.lastClaimDate === yesterday ? calendar.streak + 1 : 1;
+  }
   function championshipIsOpenNow(now = Date.now()) { return now >= championshipStartAt && now < championshipEndAt; }
   function championshipAccessOpen(now = Date.now()) { return isTestProfile() || championshipIsOpenNow(now); }
   function championshipLocalDateTime(timestamp) {
@@ -819,7 +915,7 @@
   function championshipProgressKey(nickname = rankNickname()) { return championshipProgressPrefix + encodeURIComponent(nickname || 'jogador'); }
   let championshipProgressLoadRevision = 0;
   function emptyChampionshipProgress(nickname = rankNickname()) {
-    return { nickname:nickname || 'jogador', missionDate:saoPauloDateKey(), kills:0, waves:0, score:0, claimed:[], cvCoins:0, unlockedShips:[], bonusDate:'' };
+    return { nickname:nickname || 'jogador', missionDate:saoPauloDateKey(), kills:0, waves:0, score:0, claimed:[], dailyMissionState:freshDailyMissionState(), dailyLoginCalendar:normalizeDailyCalendarState(null), cvCoins:0, unlockedShips:[], bonusDate:'' };
   }
   function readChampionshipProgress(nickname = rankNickname()) {
     const fallback = emptyChampionshipProgress(nickname);
@@ -851,6 +947,8 @@
         cvCoins:Math.max(0, Math.min(10000000, Math.floor(Math.max(Number(savedCoins) || 0, Number(walletCoins) || 0)))),
         claimed:Array.isArray(saved.claimed) ? saved.claimed.filter((id) => championshipMissions.some((mission) => mission.id === id)) : [],
         dailyLoginDate:typeof saved.dailyLoginDate === 'string' ? saved.dailyLoginDate : '',
+        dailyMissionState:normalizeDailyMissionState(saved.dailyMissionState),
+        dailyLoginCalendar:normalizeDailyCalendarState(saved.dailyLoginCalendar),
         unlockedShips:isTestProfile(nickname) ? [] : Array.isArray(saved.unlockedShips) ? saved.unlockedShips.filter((id) => campaignShipUnlockIds.includes(id)) : []
       };
     } catch { return fallback; }
@@ -906,6 +1004,8 @@
     if (progress.missionDate !== today) {
       progress.missionDate = today; progress.kills = 0; progress.waves = 0; progress.score = 0; progress.claimed = []; progress.bonusDate = '';
     }
+    progress.dailyMissionState = normalizeDailyMissionState(progress.dailyMissionState, today);
+    progress.dailyLoginCalendar = normalizeDailyCalendarState(progress.dailyLoginCalendar);
     applyChampionshipProfileBonus(progress);
     return progress;
   }
@@ -962,6 +1062,7 @@
       daily_mission_waves:Math.max(0, Math.min(3, Math.floor(Number(championshipProgress.waves) || 0))),
       daily_mission_score:Math.max(0, Math.min(5000, Math.floor(Number(championshipProgress.score) || 0))),
       daily_mission_claimed:[...new Set((championshipProgress.claimed || []).filter((id) => championshipMissions.some((mission) => mission.id === id)))],
+      daily_mission_state:normalizeDailyMissionState(championshipProgress.dailyMissionState),
       daily_login_date:/^\d{4}-\d{2}-\d{2}$/.test(championshipProgress.dailyLoginDate || '') ? championshipProgress.dailyLoginDate : null,
       updated_at:new Date().toISOString()
     };
@@ -1016,7 +1117,7 @@
     const authorized = normalizeRankNickname(authorizedCandidate) === normalizeRankNickname(nickname) ? authorizedCandidate : '';
     championshipCloudReady = Boolean(config && authorized);
     if (config && authorized) {
-      const settingsBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_settings?select=daily_mission_date,daily_mission_kills,daily_mission_waves,daily_mission_score,daily_mission_claimed,daily_login_date,daily_mission_reset_at&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
+      const settingsBase = config.url.replace(/\/$/, '') + '/rest/v1/starfall_settings?select=daily_mission_date,daily_mission_kills,daily_mission_waves,daily_mission_score,daily_mission_claimed,daily_mission_state,daily_login_date,daily_login_calendar,daily_mission_reset_at&nickname=eq.' + encodeURIComponent(authorized) + '&limit=1';
       try {
         const response = await fetch(settingsBase, { headers:await championshipHeaders(config, authorized) });
         if (!isCurrentLoad()) return;
@@ -1044,6 +1145,8 @@
             championshipProgress.score = Math.max(championshipProgress.score, Number(remote.daily_mission_score) || 0);
             championshipProgress.claimed = [...new Set([...championshipProgress.claimed, ...(Array.isArray(remote.daily_mission_claimed) ? remote.daily_mission_claimed : [])])];
           }
+          if (remote.daily_mission_state) championshipProgress.dailyMissionState = mergeDailyMissionState(championshipProgress.dailyMissionState, remote.daily_mission_state, saoPauloDateKey());
+          if (remote.daily_login_calendar) championshipProgress.dailyLoginCalendar = normalizeDailyCalendarState(remote.daily_login_calendar);
           if (typeof remote.daily_login_date === 'string') championshipProgress.dailyLoginDate = remote.daily_login_date;
         }
         if (championshipUi.sync) championshipUi.sync.textContent = 'Missões diárias sincronizadas.';
@@ -1157,18 +1260,79 @@
     }
   }
   function updateDailyClaimNotice() {
-    const loginClaimedToday = championshipProgress.dailyLoginDate === saoPauloDateKey();
-    const claimed = Array.isArray(championshipProgress.claimed) ? championshipProgress.claimed : [];
-    const hasUnclaimedMission = championshipMissions.some((mission) =>
-      !claimed.includes(mission.id) && (Number(championshipProgress[mission.id]) || 0) >= mission.target
-    );
-    const hasRewardToClaim = !loginClaimedToday || hasUnclaimedMission;
+    const today = saoPauloDateKey();
+    const dailyState = normalizeDailyMissionState(championshipProgress.dailyMissionState, today);
+    const dailyMissions = dailyMissionsForDate(today);
+    const hasUnclaimedMission = dailyMissions.some((mission) => !dailyState.claimed.includes(mission.id) && (Number(dailyState.progress[mission.id]) || 0) >= mission.target);
+    const calendar = normalizeDailyCalendarState(championshipProgress.dailyLoginCalendar);
+    const nextCalendarDay = nextDailyCalendarDay(calendar, today);
+    const claimsToday = calendar.claims.filter((claim) => claim.claim_date === today).length;
+    const unclaimedAvailable = Math.max(0, dailyCalendarDayAvailableThrough(today) - calendar.claims.filter((claim) => claim.day <= dailyCalendarDayAvailableThrough(today)).length);
+    const claimLimit = unclaimedAvailable > 1 ? 2 : 1;
+    const canClaimCalendar = today >= dailyLoginCalendar.start && today <= dailyLoginCalendar.end && nextCalendarDay > 0 && nextCalendarDay <= dailyCalendarDayAvailableThrough(today) && claimsToday < claimLimit;
+    const hasRewardToClaim = canClaimCalendar || hasUnclaimedMission;
     document.querySelectorAll('[data-daily-claim-notice]').forEach((notice) => { notice.hidden = !hasRewardToClaim; });
     document.querySelectorAll('[data-start-daily], [data-hub-open-daily]').forEach((button) => {
       button.classList.toggle('has-daily-claim', hasRewardToClaim);
       const label = button.matches('[data-start-daily]') ? 'Abrir missões diárias' : 'Ganhar CV Coins nas missões diárias';
       button.setAttribute('aria-label', hasRewardToClaim ? label + ' — há recompensa para resgatar' : label);
     });
+  }
+
+  function renderDailyLoginCalendar(now = Date.now()) {
+    const grid = championshipUi.dailyCalendar;
+    if (!grid) return;
+    const today = saoPauloDateKey(now);
+    const calendar = normalizeDailyCalendarState(championshipProgress.dailyLoginCalendar);
+    championshipProgress.dailyLoginCalendar = calendar;
+    const isAvailable = today >= dailyLoginCalendar.start && today <= dailyLoginCalendar.end;
+    const isExpired = today > dailyLoginCalendar.end;
+    const unlockThrough = dailyCalendarDayAvailableThrough(today);
+    const claimedDays = new Set(calendar.claims.map((claim) => claim.day));
+    const nextDay = nextDailyCalendarDay(calendar, today);
+    const claimsToday = calendar.claims.filter((claim) => claim.claim_date === today).length;
+    const dueCount = Math.max(0, unlockThrough - calendar.claims.filter((claim) => claim.day <= unlockThrough).length);
+    const claimLimit = dueCount > 1 ? 2 : 1;
+    const canClaim = isAvailable && nextDay > 0 && nextDay <= unlockThrough && claimsToday < claimLimit;
+    if (championshipUi.dailyCalendarTitle) championshipUi.dailyCalendarTitle.textContent = isExpired ? 'CALENDÁRIO ENCERRADO' : 'CALENDÁRIO DE DEZEMBRO 2026';
+    if (championshipUi.dailyCalendarCopy) championshipUi.dailyCalendarCopy.textContent = isExpired
+      ? 'O calendário de dezembro terminou em 10/01/2027.'
+      : today < dailyLoginCalendar.start
+        ? 'As recompensas de dezembro começam em 01/12/2026.'
+        : `Dias 01 a ${String(unlockThrough).padStart(2, '0')} liberados · até 2 coletas por dia enquanto você recupera os dias anteriores. O calendário termina em 10/01/2027.`;
+    if (championshipUi.dailyCalendarStreak) championshipUi.dailyCalendarStreak.textContent = `SEQUÊNCIA ${calendar.streak} DIA${calendar.streak === 1 ? '' : 'S'} · BÔNUS A CADA 7 COLETAS DIÁRIAS`;
+    if (championshipUi.dailyLoginButton) {
+      const reward = nextDay ? dailyCalendarReward(nextDay, dailyCalendarNextStreak(calendar, today)) : null;
+      if (championshipUi.dailyLoginPreview) championshipUi.dailyLoginPreview.textContent = reward ? `+${reward.total}` : '—';
+      championshipUi.dailyLoginButton.disabled = !canClaim || dailyLoginClaimInProgress;
+      championshipUi.dailyLoginButton.textContent = isExpired ? 'ENCERRADO' : canClaim && reward ? `COLETAR DIA ${String(nextDay).padStart(2, '0')} · +${reward.total}` : nextDay ? 'VOLTAR AMANHÃ' : 'CALENDÁRIO COMPLETO';
+      championshipUi.dailyLoginButton.setAttribute('aria-label', canClaim && reward ? `Coletar dia ${nextDay} do calendário e receber ${reward.total} CV Coins` : 'Coleta do calendário diário indisponível agora');
+      championshipUi.dailyLoginButton.closest('.daily-hud-login-card')?.classList.toggle('is-claimed', nextDay === 0 || (nextDay <= unlockThrough && claimsToday >= claimLimit));
+    }
+    if (championshipUi.dailyLoginStatus) {
+      championshipUi.dailyLoginStatus.textContent = isExpired ? 'Calendário encerrado' : canClaim ? `${claimsToday ? 'Coleta extra de recuperação disponível' : 'Disponível para resgate'} · dia ${nextDay} de 31` : nextDay > unlockThrough ? `Próximo dia libera amanhã · dia ${nextDay} de 31` : nextDay ? 'Limite de coletas de hoje atingido · volte após ' + dailyResetClock(now) : 'Todos os dias coletados';
+    }
+    if (grid.closest('[data-daily-calendar-card]')) grid.closest('[data-daily-calendar-card]').hidden = isExpired || today < dailyLoginCalendar.start;
+    const firstWeekday = new Date(Date.UTC(2026, 11, 1)).getUTCDay();
+    const cells = [];
+    ['D','S','T','Q','Q','S','S'].forEach((label) => {
+      const heading = document.createElement('span'); heading.className = 'daily-calendar-weekday'; heading.textContent = label; heading.setAttribute('aria-hidden', 'true'); cells.push(heading);
+    });
+    for (let index = 0; index < firstWeekday; index++) { const spacer = document.createElement('span'); spacer.className = 'daily-calendar-spacer'; spacer.setAttribute('aria-hidden', 'true'); cells.push(spacer); }
+    for (let day = 1; day <= 31; day++) {
+      const tile = document.createElement('span');
+      const isClaimed = claimedDays.has(day);
+      const isUnlocked = day <= unlockThrough;
+      const claim = calendar.claims.find((entry) => entry.day === day);
+      tile.className = 'daily-calendar-day' + (isClaimed ? ' is-claimed' : isUnlocked ? ' is-available' : ' is-locked') + (day === nextDay ? ' is-next' : '') + (day % 7 === 0 ? ' is-milestone' : '');
+      tile.setAttribute('aria-label', `Dia ${day}, ${isClaimed ? 'coletado' : isUnlocked ? 'disponível' : 'bloqueado'}${claim ? `, ${claim.reward} CV Coins` : ''}`);
+      const dayLabel = document.createElement('b'); dayLabel.textContent = String(day).padStart(2, '0');
+      const rewardLabel = document.createElement('small'); rewardLabel.textContent = isClaimed ? '✓' : String(dailyLoginCalendar.rewards[day - 1]);
+      tile.append(dayLabel, rewardLabel);
+      if (day % 7 === 0) { const badge = document.createElement('i'); badge.textContent = '7'; badge.setAttribute('aria-hidden', 'true'); tile.append(badge); }
+      cells.push(tile);
+    }
+    grid.replaceChildren(...cells);
   }
 
   function renderChampionshipMenu() {
@@ -1187,41 +1351,47 @@
         : `Começa em ${championshipCountdown(championshipStartAt, now)} · ${championshipLocalDateTime(championshipStartAt)} (horário de Brasília)`;
     const hasBonus = applyChampionshipProfileBonus(championshipProgress);
     if (championshipUi.bonus) championshipUi.bonus.textContent = testProfile ? 'Perfil de teste: CV Coins infinitas; desbloqueios da roleta duram apenas até atualizar a página.' : hasBonus ? 'Bônus de perfil: +1 inimigo, +1 onda e +250 pontos de progresso por dia.' : 'As mesmas missões e recompensas ficam disponíveis para todos os pilotos.';
-    const completedCount = championshipMissions.filter((mission) => (Number(championshipProgress[mission.id]) || 0) >= mission.target).length;
-    if (championshipUi.completeBanner) championshipUi.completeBanner.hidden = completedCount !== championshipMissions.length;
+    const today = saoPauloDateKey(now);
+    const dailyMissions = dailyMissionsForDate(today);
+    championshipProgress.dailyMissionState = normalizeDailyMissionState(championshipProgress.dailyMissionState, today);
+    const dailyState = championshipProgress.dailyMissionState;
+    const completedCount = dailyMissions.filter((mission) => (Number(dailyState.progress[mission.id]) || 0) >= mission.target).length;
+    if (championshipUi.completeBanner) championshipUi.completeBanner.hidden = completedCount !== dailyMissions.length;
     const coinBalance = window.CV_GAMES_WALLET
       ? window.CV_GAMES_WALLET.getBalance(championshipProgress.nickname)
       : Math.max(0, Number(championshipProgress.cvCoins) || 0);
     championshipProgress.cvCoins = coinBalance;
     if (championshipUi.coins) championshipUi.coins.textContent = coinBalance.toLocaleString('pt-BR');
-    if (championshipUi.progressCount) championshipUi.progressCount.textContent = `${completedCount}/${championshipMissions.length}`;
-    if (championshipUi.progressBar) { championshipUi.progressBar.max = championshipMissions.length; championshipUi.progressBar.value = completedCount; }
-    if (championshipUi.dailyProgress) championshipUi.dailyProgress.classList.toggle('all-complete', completedCount === championshipMissions.length);
-    if (championshipUi.dailyProgressTitle) championshipUi.dailyProgressTitle.textContent = completedCount === championshipMissions.length ? 'Todas as missões concluídas!' : 'Seu progresso diário';
+    if (championshipUi.progressCount) championshipUi.progressCount.textContent = `${completedCount}/${dailyMissions.length}`;
+    if (championshipUi.progressBar) { championshipUi.progressBar.max = dailyMissions.length; championshipUi.progressBar.value = completedCount; }
+    if (championshipUi.dailyProgress) championshipUi.dailyProgress.classList.toggle('all-complete', completedCount === dailyMissions.length);
+    if (championshipUi.dailyProgressTitle) championshipUi.dailyProgressTitle.textContent = completedCount === dailyMissions.length ? 'Todas as missões concluídas!' : 'Seu progresso diário';
     if (championshipUi.dailyProgressCopy) championshipUi.dailyProgressCopy.textContent = completedCount === championshipMissions.length ? 'Excelente trabalho, piloto. Objetivos do dia concluídos!' : 'Cada objetivo é um passo para a vitória. Vamos, piloto!';
-    if (championshipUi.dailyProgressFill) championshipUi.dailyProgressFill.style.width = (completedCount / championshipMissions.length * 100) + '%';
+    if (championshipUi.dailyProgressFill) championshipUi.dailyProgressFill.style.width = (completedCount / dailyMissions.length * 100) + '%';
     if (championshipUi.dailyProgressFill && championshipUi.dailyProgressFill.parentElement) championshipUi.dailyProgressFill.parentElement.setAttribute('aria-valuenow', String(completedCount));
-    const loginClaimedToday = championshipProgress.dailyLoginDate === saoPauloDateKey();
-    const dailyRewardsTotal = championshipMissions.reduce((sum, mission) => sum + mission.reward, 0) + (loginClaimedToday ? 100 : 0);
+    const nextCalendarDay = nextDailyCalendarDay(championshipProgress.dailyLoginCalendar, today);
+    const nextCalendarReward = nextCalendarDay ? dailyCalendarReward(nextCalendarDay, dailyCalendarNextStreak(championshipProgress.dailyLoginCalendar, today)).total : 0;
+    const dailyRewardsTotal = dailyMissions.reduce((sum, mission) => sum + mission.reward, 0) + nextCalendarReward;
     if (championshipUi.dailyRewardTotal) championshipUi.dailyRewardTotal.textContent = dailyRewardsTotal.toLocaleString('pt-BR');
-    if (championshipUi.dailyRewardCopy) championshipUi.dailyRewardCopy.textContent = 'Missões diárias + bônus do login.';
-    if (championshipUi.dailyLoginButton) { championshipUi.dailyLoginButton.disabled = loginClaimedToday; championshipUi.dailyLoginButton.textContent = loginClaimedToday ? 'RESGATADO' : 'RESGATAR'; championshipUi.dailyLoginButton.setAttribute('aria-label', loginClaimedToday ? 'Login diário já resgatado hoje' : 'Resgatar 100 CV Coins do login diário'); championshipUi.dailyLoginButton.closest('.daily-hud-login-card')?.classList.toggle('is-claimed', loginClaimedToday); }
-    if (championshipUi.dailyLoginStatus) championshipUi.dailyLoginStatus.textContent = loginClaimedToday ? 'Resgatado hoje · volta em ' + dailyResetClock(now) : 'Disponível para resgate hoje';
-    if (championshipUi.dailyMissionTotal) championshipUi.dailyMissionTotal.textContent = String(championshipMissions.length).padStart(2, '0') + ' MISSÕES DISPONÍVEIS';
+    if (championshipUi.dailyRewardCopy) championshipUi.dailyRewardCopy.textContent = 'Missões diárias + calendário de login.';
+    if (championshipUi.dailyMissionTotal) championshipUi.dailyMissionTotal.textContent = String(dailyMissions.length).padStart(2, '0') + ' MISSÕES ROTATIVAS';
+    renderDailyLoginCalendar(now);
     if (championshipUi.resetCountdown) championshipUi.resetCountdown.textContent = dailyResetClock(now);
-    const categoryById = { kills:'COMBATE', waves:'SOBREVIVÊNCIA', score:'PONTUAÇÃO' };
+    const categoryById = { combat:'COMBATE', survival:'SOBREVIVÊNCIA', boss:'CHEFES', hunters:'CAÇADORES', score:'PONTUAÇÃO' };
     const iconById = {
-      kills:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
-      waves:'<path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+      combat:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
+      survival:'<path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+      boss:'<path d="M12 3 14.6 9l6.4.7-4.8 4.2 1.4 6.2L12 17l-5.6 3.1 1.4-6.2L3 9.7 9.4 9 12 3Z"/>',
+      hunters:'<path d="M12 3v18M4 7l16 10M20 7 4 17"/><circle cx="12" cy="12" r="8"/>',
       score:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>'
     };
-    championshipUi.missions.replaceChildren(...championshipMissions.map((mission, index) => {
-      const progress = Math.min(mission.target, Number(championshipProgress[mission.id]) || 0);
-      const claimed = championshipProgress.claimed.includes(mission.id);
+    championshipUi.missions.replaceChildren(...dailyMissions.map((mission, index) => {
+      const progress = Math.min(mission.target, Number(dailyState.progress[mission.id]) || 0);
+      const claimed = dailyState.claimed.includes(mission.id);
       const completed = progress >= mission.target;
       const percent = Math.max(0, Math.min(100, progress / mission.target * 100));
       const card = document.createElement('article');
-      card.className = 'starfall-daily-mission-card mission-' + mission.id + (claimed ? ' is-complete' : '');
+      card.className = 'starfall-daily-mission-card mission-' + mission.category + (claimed ? ' is-complete' : '');
       card.setAttribute('aria-label', mission.title + '. ' + progress.toLocaleString('pt-BR') + ' de ' + mission.target.toLocaleString('pt-BR') + ' ' + mission.unit + (completed ? '. Concluída.' : ''));
       const top = document.createElement('div'); top.className = 'daily-mission-card-top';
       const number = document.createElement('span'); number.className = 'daily-mission-number'; number.textContent = String(index + 1).padStart(2, '0') + ' / SYS+';
@@ -1233,9 +1403,9 @@
       const categoryRow = document.createElement('div'); categoryRow.className = 'daily-mission-category-row';
       const categoryIcon = document.createElement('span'); categoryIcon.className = 'daily-mission-category-icon'; categoryIcon.setAttribute('aria-hidden', 'true');
       const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor'); icon.setAttribute('stroke-width', '1.7'); icon.setAttribute('stroke-linecap', 'round'); icon.setAttribute('stroke-linejoin', 'round'); icon.innerHTML = iconById[mission.id] || iconById.score;
+      icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor'); icon.setAttribute('stroke-width', '1.7'); icon.setAttribute('stroke-linecap', 'round'); icon.setAttribute('stroke-linejoin', 'round'); icon.innerHTML = iconById[mission.category] || iconById.score;
       categoryIcon.append(icon);
-      const category = document.createElement('span'); category.className = 'daily-mission-category'; category.textContent = categoryById[mission.id] || 'OBJETIVO';
+      const category = document.createElement('span'); category.className = 'daily-mission-category'; category.textContent = categoryById[mission.category] || 'OBJETIVO';
       categoryRow.append(categoryIcon, category);
 
       const copy = document.createElement('div'); copy.className = 'daily-mission-card-copy';
@@ -1263,19 +1433,21 @@
       if (completed && !claimed) {
         const action = document.createElement('button'); action.className = 'daily-mission-action is-claimable'; action.type = 'button'; action.textContent = 'RESGATAR';
         action.addEventListener('click', async () => {
-          if (championshipProgress.claimed.includes(mission.id) || (Number(championshipProgress[mission.id]) || 0) < mission.target) return;
+          const currentDaily = normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey());
+          if (currentDaily.claimed.includes(mission.id) || (Number(currentDaily.progress[mission.id]) || 0) < mission.target) return;
           action.disabled = true;
           const nickname = championshipProgress.nickname || rankNickname() || 'jogador';
           const wallet = window.CV_GAMES_WALLET;
           await wallet?.waitUntilReady?.(nickname);
           if (profileNickname() !== normalizeRankNickname(nickname)
-            || championshipProgress.claimed.includes(mission.id)
-            || (Number(championshipProgress[mission.id]) || 0) < mission.target) return;
+            || normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey()).claimed.includes(mission.id)
+            || (Number(normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey()).progress[mission.id]) || 0) < mission.target) return;
           const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
           const nextBalance = wallet?.addCoins ? wallet.addCoins(mission.reward, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + mission.reward);
           if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
           championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : currentBalance;
-          championshipProgress.claimed.push(mission.id);
+          championshipProgress.dailyMissionState = normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey());
+          championshipProgress.dailyMissionState.claimed.push(mission.id);
           scheduleChampionshipCloudSave();
           const balanceSaved = await wallet?.persistBalance?.(nickname);
           const progressSaved = await persistChampionshipProgressNow();
@@ -1326,33 +1498,85 @@
       if (championshipProgress.nickname !== nickname) championshipProgress = readChampionshipProgress(nickname);
       resetChampionshipDailyProgress(championshipProgress);
       const today = saoPauloDateKey();
-      if (championshipProgress.dailyLoginDate === today) { renderChampionshipMenu(); return; }
       const wallet = window.CV_GAMES_WALLET;
-      const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
-      const nextBalance = wallet?.addCoins ? wallet.addCoins(100, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + 100);
-      if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
-      championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
+      let claimResult = null;
+      if (championshipCloudReady) {
+        const config = supabaseConfig();
+        const headers = await championshipHeaders(config, nickname);
+        const response = await fetch(config.url.replace(/\/$/, '') + '/rest/v1/rpc/starfall_claim_daily_calendar_reward', {
+          method:'POST', headers:Object.assign({}, headers, { 'Content-Type':'application/json' }), body:'{}'
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) throw new Error(payload?.message || 'O calendário precisa ser ativado no banco para resgatar online.');
+        claimResult = payload;
+        championshipProgress.dailyLoginCalendar = normalizeDailyCalendarState(payload.calendar);
+        wallet?.setBalance?.(payload.balance, nickname);
+        championshipProgress.cvCoins = Math.max(0, Number(payload.balance) || 0);
+      } else {
+        const calendar = normalizeDailyCalendarState(championshipProgress.dailyLoginCalendar);
+        const nextDay = nextDailyCalendarDay(calendar, today);
+        const unlockThrough = dailyCalendarDayAvailableThrough(today);
+        const claimsToday = calendar.claims.filter((claim) => claim.claim_date === today).length;
+        const outstanding = Math.max(0, unlockThrough - calendar.claims.filter((claim) => claim.day <= unlockThrough).length);
+        const claimLimit = outstanding > 1 ? 2 : 1;
+        if (today < dailyLoginCalendar.start || today > dailyLoginCalendar.end || !nextDay || nextDay > unlockThrough || claimsToday >= claimLimit) { renderChampionshipMenu(); return; }
+        const sameDay = calendar.lastClaimDate === today;
+        const streak = dailyCalendarNextStreak(calendar, today);
+        const reward = dailyCalendarReward(nextDay, sameDay ? calendar.streak : streak);
+        const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
+        const nextBalance = wallet?.addCoins ? wallet.addCoins(reward.total, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + reward.total);
+        if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
+        calendar.claims.push({ day:nextDay, claim_date:today, reward:reward.total, streak });
+        calendar.lastClaimDate = today;
+        calendar.streak = streak;
+        championshipProgress.dailyLoginCalendar = calendar;
+        championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
+        claimResult = { day:nextDay, reward:reward.total, streak_bonus:reward.streakBonus, streak, balance:championshipProgress.cvCoins };
+      }
       championshipProgress.dailyLoginDate = today;
       scheduleChampionshipCloudSave();
       const balanceSaved = await wallet?.persistBalance?.(nickname);
       const progressSaved = await persistChampionshipProgressNow();
       renderChampionshipMenu();
+      const streakNote = claimResult?.streak_bonus ? ` · BÔNUS DE SEQUÊNCIA +${claimResult.streak_bonus}` : '';
       toast(balanceSaved === false && progressSaved === false
-        ? 'CV COINS SALVOS NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
-        : 'LOGIN DIÁRIO RESGATADO · +100 CV COINS');
+        ? 'COLETA SALVA NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
+        : `DIA ${claimResult?.day} COLETADO · +${claimResult?.reward} CV COINS${streakNote}`);
+    } catch (error) {
+      toast(championshipCloudReady ? 'CALENDÁRIO ONLINE INDISPONÍVEL · APLIQUE A ATUALIZAÇÃO DO BANCO' : 'NÃO FOI POSSÍVEL RESGATAR AGORA');
     } finally {
       dailyLoginClaimInProgress = false;
+      renderChampionshipMenu();
     }
   }
   function updateChampionshipMission(metric, amount) {
     if (!['playing', 'upgrade'].includes(state.mode)) return;
     resetChampionshipDailyProgress(championshipProgress);
-    const mission = championshipMissions.find((item) => item.id === metric);
-    if (!mission || !Number.isFinite(Number(amount))) return;
-    const before = Math.max(0, Number(championshipProgress[metric]) || 0);
-    championshipProgress[metric] = Math.min(mission.target, before + Math.max(0, Number(amount)));
-    const newlyCompleted = championshipProgress[metric] >= mission.target && before < mission.target;
-    if (championshipProgress[metric] !== before) {
+    if (!Number.isFinite(Number(amount))) return;
+    let changed = false;
+    let newlyCompleted = false;
+    const legacyMission = championshipMissions.find((item) => item.id === metric);
+    if (legacyMission) {
+      const before = Math.max(0, Number(championshipProgress[metric]) || 0);
+      championshipProgress[metric] = Math.min(legacyMission.target, before + Math.max(0, Number(amount)));
+      changed ||= championshipProgress[metric] !== before;
+      newlyCompleted ||= championshipProgress[metric] >= legacyMission.target && before < legacyMission.target;
+    }
+    const dailyState = normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey());
+    for (const mission of dailyMissionsForDate(saoPauloDateKey())) {
+      if (mission.metric !== metric) continue;
+      const before = Math.max(0, Number(dailyState.progress[mission.id]) || 0);
+      const next = metric === 'reachWave'
+        ? Math.min(mission.target, Math.max(before, Math.floor(Number(amount) || 0)))
+        : metric === 'bossWave'
+          ? Math.max(before, Number(amount) === mission.targetWave ? 1 : 0)
+        : Math.min(mission.target, before + Math.max(0, Math.floor(Number(amount) || 0)));
+      dailyState.progress[mission.id] = next;
+      changed ||= next !== before;
+      newlyCompleted ||= next >= mission.target && before < mission.target;
+    }
+    championshipProgress.dailyMissionState = dailyState;
+    if (changed) {
       scheduleChampionshipCloudSave();
       if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
       if (newlyCompleted) toast('MISSÃO DIÁRIA CONCLUÍDA · RESGATE SUA RECOMPENSA ANTES DA VIRADA');
@@ -3685,6 +3909,7 @@
     state.enemySpawn = .31; state.waveGrace = .4; state.powerSpawn = 7.5;
     state.waveDamageTaken = false; state.salvageHealsThisWave = 0;
     recordAchievementEvent('wave', state.wave);
+    updateChampionshipMission('reachWave', state.wave);
     const auroraWave = state.wave === 15;
     ui.status.textContent = auroraWave ? 'Onda ' + state.wave + ': Aurora se aproxima!' : state.wave === 25 ? 'Onda 25: Vulture está na rota!' : state.bossWave ? 'Onda ' + state.wave + ': sinal de guardião detectado!' : 'Onda ' + state.wave + ': novos inimigos se aproximam.';
     if (state.wave === 25) toast('VULTURE SE APROXIMA');
@@ -3716,7 +3941,7 @@
     const config = {
       meteor: { r: random(15, 23, 'enemy') + Math.min(8, tier), hp: Math.max(1, Math.round((2 + Math.floor(state.wave / 8)) * hpScale)), speed: random(64, 92, 'enemy') * multiplier, score: 85, color: '#f6a26f' },
       drone: { r: 16 + Math.min(5, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 6)) * hpScale)), speed: random(88, 116, 'enemy') * multiplier, score: 145, color: '#ff5fa4', shoot: random(.88, 1.3, 'attack') },
-      hunter: { r: 14 + Math.min(4, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 5)) * hpScale)), speed: Math.min(280, random(145, 170, 'enemy') * (1 + Math.min(state.wave - 1, 28) * .021)) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(), score: 185, color: '#b68aff' },
+      hunter: { r: 14 + Math.min(4, tier), hp: Math.max(1, Math.round((4 + Math.floor(state.wave / 4)) * hpScale * 1.2)), speed: Math.min(340, random(175, 205, 'enemy') * (1 + Math.min(state.wave - 1, 28) * .023)) * enemyUpgradeSpeedScale() * enemyWaveSpeedScale(), score: 185, color: '#b68aff' },
       brute: { r: 26 + Math.min(8, tier * 2), hp: Math.max(1, Math.round((8 + Math.floor(state.wave / 3)) * hpScale)), speed: 49 * multiplier, score: 280, color: '#ffcf69', shoot: 1.55 },
       ricochet: { r: 17 + Math.min(6, tier), hp: Math.max(1, Math.round((4 + Math.floor(state.wave / 6)) * hpScale)), speed: random(72, 98, 'enemy') * multiplier, score: 210, color: '#71eaff', shoot: random(.95, 1.5, 'attack') },
       ionling: { r: 13 + Math.min(4, tier), hp: Math.max(1, Math.round((3 + Math.floor(state.wave / 7)) * hpScale)), speed: random(86, 112, 'enemy') * multiplier, score: 170, color: '#67e8ff', shoot: random(1.25, 1.7, 'attack') },
@@ -3746,7 +3971,7 @@
     const tier = Math.floor((state.wave - 1) / 10);
     const hp = isMini
       ? Math.round(Math.min(18, 5 + tier * 2) * enemyUpgradeHpScale())
-      : Math.round((115 + state.wave * 8 + Math.pow(state.wave / 5, 2) * 10 + tier * 42) * .64 * enemyUpgradeHpScale() * enemyWaveHpScale() * (bossType === 'vulture' ? 2.05 : bossType === 'aurora' ? 1.25 : 1));
+      : Math.round((115 + state.wave * 8 + Math.pow(state.wave / 5, 2) * 10 + tier * 42) * .64 * 2.1 * enemyUpgradeHpScale() * enemyWaveHpScale() * (bossType === 'vulture' ? 1.65 : bossType === 'aurora' ? 1.25 : 1));
     const boss = bossTypes[bossType];
     const radius = isMini ? random(21, 26, 'boss') : bossType === 'brute' || bossType === 'mine' ? 47 : bossType === 'vulture' ? 60 : 40;
     state.enemies.push({
@@ -4930,6 +5155,7 @@
     const earnedScore = Math.round(enemy.score * (state.scoreMultiplier || 1));
     state.score += earnedScore;
     updateChampionshipMission('kills', 1);
+    if (enemy.kind === 'hunter') updateChampionshipMission('hunterKills', 1);
     updateChampionshipMission('score', earnedScore);
     state.waveKills += enemy.kind === 'boss' ? (enemy.isMiniBoss ? 2 : state.enemiesRequired) : 1;
     burst(enemy.x, enemy.y, enemy.color, enemy.kind === 'boss' ? 44 : 15, enemy.kind === 'boss' ? 220 : 110);
@@ -4938,6 +5164,7 @@
     const salvageCooldownReady = state.wave <= 40 || state.wave - state.lastSalvageHealWave >= 3;
     if (state.salvageHeal > 0 && salvageCooldownReady && state.salvageHealsThisWave < salvageWaveLimit && state.lives < state.maxLives && randomUnit('loot') < salvageChance) { state.lives++; state.salvageHealsThisWave++; state.lastSalvageHealWave = state.wave; toast('DESTROÇOS RECICLADOS · +1 VIDA'); }
     if (enemy.kind === 'boss' && !enemy.isMiniBoss) {
+      updateChampionshipMission('bossWave', state.wave);
       recordAchievementEvent('boss');
       spawnBossRewards(enemy);
       toast(enemy.bossName.toUpperCase() + ' DESTRUÍDO');

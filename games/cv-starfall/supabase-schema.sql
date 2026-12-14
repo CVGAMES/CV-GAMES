@@ -372,7 +372,10 @@ create table if not exists public.starfall_settings (
   daily_mission_waves integer not null default 0 check (daily_mission_waves between 0 and 3),
   daily_mission_score integer not null default 0 check (daily_mission_score between 0 and 5000),
   daily_mission_claimed text[] not null default '{}' check (daily_mission_claimed <@ array['kills', 'waves', 'score']::text[]),
+  daily_mission_state jsonb not null default '{}'::jsonb check (jsonb_typeof(daily_mission_state) = 'object'),
   daily_login_date date,
+  daily_login_calendar jsonb not null default '{"season":"2026-12","claims":[],"last_claim_date":"","streak":0}'::jsonb
+    check (jsonb_typeof(daily_login_calendar) = 'object' and coalesce(daily_login_calendar ->> 'season', '') = '2026-12' and jsonb_typeof(coalesce(daily_login_calendar -> 'claims', '[]'::jsonb)) = 'array'),
   daily_mission_reset_at timestamptz,
   cv_coins_reset_at timestamptz,
   achievements_reset_at timestamptz,
@@ -402,7 +405,14 @@ alter table public.starfall_settings
   add column if not exists daily_mission_score integer not null default 0,
   add column if not exists daily_mission_claimed text[] not null default '{}',
   add column if not exists daily_login_date date,
-  add column if not exists daily_mission_reset_at timestamptz;
+  add column if not exists daily_mission_reset_at timestamptz,
+  add column if not exists daily_mission_state jsonb not null default '{}'::jsonb,
+  add column if not exists daily_login_calendar jsonb not null default '{"season":"2026-12","claims":[],"last_claim_date":"","streak":0}'::jsonb;
+alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_state_check;
+alter table public.starfall_settings add constraint starfall_settings_daily_mission_state_check check (jsonb_typeof(daily_mission_state) = 'object');
+alter table public.starfall_settings drop constraint if exists starfall_settings_daily_login_calendar_check;
+alter table public.starfall_settings add constraint starfall_settings_daily_login_calendar_check
+  check (jsonb_typeof(daily_login_calendar) = 'object' and coalesce(daily_login_calendar ->> 'season', '') = '2026-12' and jsonb_typeof(coalesce(daily_login_calendar -> 'claims', '[]'::jsonb)) = 'array');
 alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_kills_check;
 alter table public.starfall_settings add constraint starfall_settings_daily_mission_kills_check check (daily_mission_kills between 0 and 10);
 alter table public.starfall_settings drop constraint if exists starfall_settings_daily_mission_waves_check;
