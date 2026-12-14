@@ -122,7 +122,7 @@ html.cv-intro-pending .brand-splash {
   outline-offset:3px;
 }
 
-.brand-splash.is-exiting { animation:brand-splash-exit .42s ease-in forwards; }
+.brand-splash.is-exiting { animation:brand-splash-exit .28s ease-in forwards; }
 
 @keyframes brand-splash-logo-in {
   0% { opacity:0; transform:scale(.55) rotate(-18deg); }
@@ -160,7 +160,7 @@ html.cv-intro-reduced .brand-splash-lockup::before {
   animation:none;
 }
 
-html.cv-intro-reduced .brand-splash.is-exiting { animation-duration:.16s; }
+html.cv-intro-reduced .brand-splash.is-exiting { animation-duration:.12s; }
 
 @media (prefers-reduced-motion:reduce) {
   .brand-splash-skip { transition:none; }
