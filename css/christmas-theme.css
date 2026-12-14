@@ -839,7 +839,7 @@
   animation:brand-splash-glow 1.2s ease-out .08s both !important;
 }
 :root[data-theme="christmas"][data-performance="light"]:not(.cv-intro-reduced) .brand-splash.is-exiting {
-  animation:brand-splash-exit .42s ease-in forwards !important;
+  animation:brand-splash-exit .28s ease-in forwards !important;
 }
 /* Painel compacto do botão de tema. */
 .cv-theme-popover {
