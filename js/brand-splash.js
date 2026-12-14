@@ -28,7 +28,7 @@
       return;
     }
     splash.classList.add('is-exiting');
-    window.setTimeout(removeSplash, reducedMotion ? 180 : 450);
+    window.setTimeout(removeSplash, reducedMotion ? 120 : 300);
   }
 
   skipButton?.addEventListener('click', () => closeSplash(true));
@@ -39,6 +39,6 @@
     }
   });
 
-  closeTimer = window.setTimeout(() => closeSplash(), reducedMotion ? 360 : 1480);
+  closeTimer = window.setTimeout(() => closeSplash(), reducedMotion ? 240 : 1220);
   window.addEventListener('pagehide', () => closeSplash(true), { once:true });
 })();
