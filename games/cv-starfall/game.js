@@ -192,7 +192,7 @@
     rank: $('[data-championship-rank]'), sync: $('[data-championship-sync]'), classicDaily: $('[data-start-classic-daily]'),
     completeBanner: $('[data-daily-complete]'), dailyProgress: $('[data-daily-progress]'), dailyProgressTitle: $('[data-daily-progress-title]'), dailyProgressCopy: $('[data-daily-progress-copy]'),
     dailyProgressFill: $('[data-daily-progress-fill]'), dailyRewardTotal: $('[data-daily-reward-total]'), dailyMissionTotal: $('[data-daily-mission-total]'), dailyRewardCopy: $('[data-daily-reward-copy]'), dailyLoginButton: $('[data-claim-daily-login]'), dailyLoginStatus: $('[data-daily-login-status]'),
-    dailyCalendar: $('[data-daily-calendar]'), dailyCalendarTitle: $('[data-daily-calendar-title]'), dailyCalendarCopy: $('[data-daily-calendar-copy]'), dailyCalendarStreak: $('[data-daily-calendar-streak]'), dailyLoginPreview: $('[data-daily-login-preview]')
+    dailyCalendar: $('[data-daily-calendar]'), dailyCalendarTitle: $('[data-daily-calendar-title]'), dailyCalendarCopy: $('[data-daily-calendar-copy]'), dailyCalendarStreak: $('[data-daily-calendar-streak]'), dailyLoginPreview: $('[data-daily-login-preview]'), dailyLoginSpinPreview: $('[data-daily-login-spin-preview]')
   };
   const skins = [
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
@@ -866,7 +866,7 @@
       return { season:dailyLoginCalendar.season, claims:[], lastClaimDate:'', streak:0 };
     }
     const claims = value.claims.filter((claim) => claim && Number.isInteger(Number(claim.day)) && Number(claim.day) >= 1 && Number(claim.day) <= 31 && /^\d{4}-\d{2}-\d{2}$/.test(String(claim.claim_date || '')))
-      .map((claim) => ({ day:Number(claim.day), claim_date:String(claim.claim_date), reward:Math.max(0, Math.floor(Number(claim.reward) || 0)), streak:Math.max(0, Math.floor(Number(claim.streak) || 0)) }))
+      .map((claim) => ({ day:Number(claim.day), claim_date:String(claim.claim_date), reward:Math.max(0, Math.floor(Number(claim.reward) || 0)), streak:Math.max(0, Math.floor(Number(claim.streak) || 0)), freeSpinAwarded:Boolean(claim.free_spin_awarded ?? claim.freeSpinAwarded) }))
       .filter((claim, index, list) => list.findIndex((item) => item.day === claim.day) === index);
     return { season:dailyLoginCalendar.season, claims, lastClaimDate:/^\d{4}-\d{2}-\d{2}$/.test(value.last_claim_date || value.lastClaimDate || '') ? String(value.last_claim_date || value.lastClaimDate) : '', streak:Math.max(0, Math.floor(Number(value.streak) || 0)) };
   }
@@ -884,7 +884,7 @@
   function dailyCalendarReward(day, streak) {
     const base = dailyLoginCalendar.rewards[Math.max(0, Math.min(30, day - 1))] || 100;
     const streakBonus = streak > 0 && streak % 7 === 0 ? dailyLoginCalendar.streakBonus : 0;
-    return { base, streakBonus, total:base + streakBonus };
+    return { base, streakBonus, freeSpin:streakBonus > 0, total:base + streakBonus };
   }
   function dailyCalendarNextStreak(calendar, today = saoPauloDateKey()) {
     if (calendar.lastClaimDate === today) return calendar.streak;
@@ -976,7 +976,7 @@
   let championshipCloudSaveTimer = 0;
   let championshipCloudReady = false;
   let dailyLoginClaimInProgress = false;
-  const STORE_SPIN_COST = 400;
+  const STORE_SPIN_COST = 1000;
   const STORE_SPIN_LOCAL_PREFIX = 'cv-starfall-store-spin-v1:';
   let storeSpinRefreshRevision = 0;
   let storeSpinRefreshTimer = 0;
@@ -1299,14 +1299,19 @@
       ? 'O calendário de dezembro terminou em 10/01/2027.'
       : today < dailyLoginCalendar.start
         ? 'As recompensas de dezembro começam em 01/12/2026.'
-        : `Dias 01 a ${String(unlockThrough).padStart(2, '0')} liberados · até 2 coletas por dia enquanto você recupera os dias anteriores. O calendário termina em 10/01/2027.`;
+        : `Dias 01 a ${String(unlockThrough).padStart(2, '0')} liberados · até 2 coletas por dia enquanto você recupera os dias anteriores. Ganhe 1 giro grátis a cada 7 dias seguidos. O calendário termina em 10/01/2027.`;
     if (championshipUi.dailyCalendarStreak) championshipUi.dailyCalendarStreak.textContent = `SEQUÊNCIA ${calendar.streak} DIA${calendar.streak === 1 ? '' : 'S'} · BÔNUS A CADA 7 COLETAS DIÁRIAS`;
     if (championshipUi.dailyLoginButton) {
-      const reward = nextDay ? dailyCalendarReward(nextDay, dailyCalendarNextStreak(calendar, today)) : null;
+      const nextStreak = dailyCalendarNextStreak(calendar, today);
+      const reward = nextDay ? dailyCalendarReward(nextDay, calendar.lastClaimDate === today ? 0 : nextStreak) : null;
       if (championshipUi.dailyLoginPreview) championshipUi.dailyLoginPreview.textContent = reward ? `+${reward.total}` : '—';
+      if (championshipUi.dailyLoginSpinPreview) {
+        championshipUi.dailyLoginSpinPreview.hidden = !reward?.freeSpin;
+        championshipUi.dailyLoginSpinPreview.textContent = reward?.freeSpin ? '+1 GIRO GRÁTIS' : '';
+      }
       championshipUi.dailyLoginButton.disabled = !canClaim || dailyLoginClaimInProgress;
-      championshipUi.dailyLoginButton.textContent = isExpired ? 'ENCERRADO' : canClaim && reward ? `COLETAR DIA ${String(nextDay).padStart(2, '0')} · +${reward.total}` : nextDay ? 'VOLTAR AMANHÃ' : 'CALENDÁRIO COMPLETO';
-      championshipUi.dailyLoginButton.setAttribute('aria-label', canClaim && reward ? `Coletar dia ${nextDay} do calendário e receber ${reward.total} CV Coins` : 'Coleta do calendário diário indisponível agora');
+      championshipUi.dailyLoginButton.textContent = isExpired ? 'ENCERRADO' : canClaim && reward ? `COLETAR DIA ${String(nextDay).padStart(2, '0')} · +${reward.total}${reward.freeSpin ? ' · GIRO GRÁTIS' : ''}` : nextDay ? 'VOLTAR AMANHÃ' : 'CALENDÁRIO COMPLETO';
+      championshipUi.dailyLoginButton.setAttribute('aria-label', canClaim && reward ? `Coletar dia ${nextDay} do calendário e receber ${reward.total} CV Coins${reward.freeSpin ? ' e 1 giro grátis' : ''}` : 'Coleta do calendário diário indisponível agora');
       championshipUi.dailyLoginButton.closest('.daily-hud-login-card')?.classList.toggle('is-claimed', nextDay === 0 || (nextDay <= unlockThrough && claimsToday >= claimLimit));
     }
     if (championshipUi.dailyLoginStatus) {
@@ -1325,11 +1330,12 @@
       const isUnlocked = day <= unlockThrough;
       const claim = calendar.claims.find((entry) => entry.day === day);
       tile.className = 'daily-calendar-day' + (isClaimed ? ' is-claimed' : isUnlocked ? ' is-available' : ' is-locked') + (day === nextDay ? ' is-next' : '') + (day % 7 === 0 ? ' is-milestone' : '');
-      tile.setAttribute('aria-label', `Dia ${day}, ${isClaimed ? 'coletado' : isUnlocked ? 'disponível' : 'bloqueado'}${claim ? `, ${claim.reward} CV Coins` : ''}`);
+      tile.setAttribute('aria-label', `Dia ${day}, ${isClaimed ? 'coletado' : isUnlocked ? 'disponível' : 'bloqueado'}${claim ? `, ${claim.reward} CV Coins${claim.freeSpinAwarded ? ', giro grátis recebido' : ''}` : ''}`);
       const dayLabel = document.createElement('b'); dayLabel.textContent = String(day).padStart(2, '0');
       const rewardLabel = document.createElement('small'); rewardLabel.textContent = isClaimed ? '✓' : String(dailyLoginCalendar.rewards[day - 1]);
       tile.append(dayLabel, rewardLabel);
       if (day % 7 === 0) { const badge = document.createElement('i'); badge.textContent = '7'; badge.setAttribute('aria-hidden', 'true'); tile.append(badge); }
+      if (claim?.freeSpinAwarded) { const spinBadge = document.createElement('em'); spinBadge.textContent = 'GIRO'; spinBadge.setAttribute('aria-label', 'Giro grátis recebido'); tile.append(spinBadge); }
       cells.push(tile);
     }
     grid.replaceChildren(...cells);
@@ -1512,6 +1518,7 @@
         championshipProgress.dailyLoginCalendar = normalizeDailyCalendarState(payload.calendar);
         wallet?.setBalance?.(payload.balance, nickname);
         championshipProgress.cvCoins = Math.max(0, Number(payload.balance) || 0);
+        if (payload.free_spin_awarded) await refreshShipSpinStatus(nickname);
       } else {
         const calendar = normalizeDailyCalendarState(championshipProgress.dailyLoginCalendar);
         const nextDay = nextDailyCalendarDay(calendar, today);
@@ -1522,16 +1529,17 @@
         if (today < dailyLoginCalendar.start || today > dailyLoginCalendar.end || !nextDay || nextDay > unlockThrough || claimsToday >= claimLimit) { renderChampionshipMenu(); return; }
         const sameDay = calendar.lastClaimDate === today;
         const streak = dailyCalendarNextStreak(calendar, today);
-        const reward = dailyCalendarReward(nextDay, sameDay ? calendar.streak : streak);
+        const reward = dailyCalendarReward(nextDay, sameDay ? 0 : streak);
         const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
         const nextBalance = wallet?.addCoins ? wallet.addCoins(reward.total, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + reward.total);
         if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
-        calendar.claims.push({ day:nextDay, claim_date:today, reward:reward.total, streak });
+        calendar.claims.push({ day:nextDay, claim_date:today, reward:reward.total, streak, free_spin_awarded:reward.freeSpin });
         calendar.lastClaimDate = today;
         calendar.streak = streak;
         championshipProgress.dailyLoginCalendar = calendar;
         championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : Math.max(0, Number(championshipProgress.cvCoins) || 0);
-        claimResult = { day:nextDay, reward:reward.total, streak_bonus:reward.streakBonus, streak, balance:championshipProgress.cvCoins };
+        if (reward.freeSpin) grantLocalBonusShipSpin(nickname);
+        claimResult = { day:nextDay, reward:reward.total, streak_bonus:reward.streakBonus, free_spin_awarded:reward.freeSpin, streak, balance:championshipProgress.cvCoins };
       }
       championshipProgress.dailyLoginDate = today;
       scheduleChampionshipCloudSave();
@@ -1539,9 +1547,10 @@
       const progressSaved = await persistChampionshipProgressNow();
       renderChampionshipMenu();
       const streakNote = claimResult?.streak_bonus ? ` · BÔNUS DE SEQUÊNCIA +${claimResult.streak_bonus}` : '';
+      const freeSpinNote = claimResult?.free_spin_awarded ? ' · GIRO GRÁTIS DE 7 DIAS LIBERADO' : '';
       toast(balanceSaved === false && progressSaved === false
         ? 'COLETA SALVA NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
-        : `DIA ${claimResult?.day} COLETADO · +${claimResult?.reward} CV COINS${streakNote}`);
+        : `DIA ${claimResult?.day} COLETADO · +${claimResult?.reward} CV COINS${streakNote}${freeSpinNote}`);
     } catch (error) {
       toast(championshipCloudReady ? 'CALENDÁRIO ONLINE INDISPONÍVEL · APLIQUE A ATUALIZAÇÃO DO BANCO' : 'NÃO FOI POSSÍVEL RESGATAR AGORA');
     } finally {
@@ -12279,11 +12288,19 @@
   function readLocalShipSpinStatus(nickname) {
     try {
       const saved = JSON.parse(localStorage.getItem(localShipSpinStorageKey(nickname)) || 'null');
-      return { freeAvailable:saved?.freeUsed !== true };
-    } catch { return { freeAvailable:true }; }
+      const freeUsed = saved?.freeUsed === true;
+      const bonusCredits = Math.max(0, Math.min(10000, Math.floor(Number(saved?.bonusCredits) || 0)));
+      return { freeUsed, bonusCredits, freeAvailable:!freeUsed || bonusCredits > 0 };
+    } catch { return { freeUsed:false, bonusCredits:0, freeAvailable:true }; }
   }
   function writeLocalShipSpinStatus(nickname) {
-    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true })); } catch { /* O primeiro giro continua valendo nesta sessão. */ }
+    const status = readLocalShipSpinStatus(nickname);
+    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true, bonusCredits:status.bonusCredits })); } catch { /* O giro continua valendo nesta sessão. */ }
+  }
+  function grantLocalBonusShipSpin(nickname) {
+    const status = readLocalShipSpinStatus(nickname);
+    try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:status.freeUsed, bonusCredits:Math.min(10000, status.bonusCredits + 1) })); } catch { /* O giro continua disponível nesta sessão. */ }
+    applyLocalShipSpinStatus(nickname);
   }
   function applyRemoteShipSpinStatus(data, nickname = rankNickname() || championshipProgress.nickname || 'jogador') {
     storeSpinStatus = {
@@ -12356,7 +12373,11 @@
     }
     const localSpinStatus = readLocalShipSpinStatus(nickname);
     if (localSpinStatus.freeAvailable) {
-      writeLocalShipSpinStatus(nickname);
+      if (!localSpinStatus.freeUsed) writeLocalShipSpinStatus(nickname);
+      else {
+        const nextCredits = Math.max(0, localSpinStatus.bonusCredits - 1);
+        try { localStorage.setItem(localShipSpinStorageKey(nickname), JSON.stringify({ freeUsed:true, bonusCredits:nextCredits })); } catch { /* O giro continua valendo nesta sessão. */ }
+      }
       applyLocalShipSpinStatus(nickname);
       return { ok:true, free:true, cost:0, balance:storeBalance(nickname) };
     }
@@ -12376,7 +12397,7 @@
     return { ok:true, free:false, cost, balance:championshipProgress.cvCoins };
   }
   function storeSpinStatusMessage(reason) {
-    if (reason === 'insufficient' || reason === 'insufficient_funds') return 'Saldo insuficiente. O giro custa 400 CV Coins.';
+    if (reason === 'insufficient' || reason === 'insufficient_funds') return 'Saldo insuficiente. O giro custa ' + STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV Coins.';
     return 'Não foi possível confirmar o giro. Tente novamente.';
   }
   function storeRouletteShipClaimed(skin, nickname) {
@@ -12492,9 +12513,9 @@
       status.textContent = !pool.length ? 'Todas as naves desta roleta já foram liberadas.'
         : storeSpinStatus.error ? storeSpinStatus.error
         : storeSpinStatus.loading ? 'Consultando seu saldo…'
-        : freeAvailable ? 'Seu primeiro giro é grátis. Depois, cada giro custa 400 CV Coins.'
-        : balance < STORE_SPIN_COST ? 'Saldo insuficiente. O giro custa 400 CV Coins.'
-        : 'Gire quando quiser. Cada tentativa custa 400 CV Coins.';
+        : freeAvailable ? 'Você tem um giro grátis disponível. Depois, cada giro custa ' + STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV Coins.'
+        : balance < STORE_SPIN_COST ? 'Saldo insuficiente. O giro custa ' + STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV Coins.'
+        : 'Gire quando quiser. Cada tentativa custa ' + STORE_SPIN_COST.toLocaleString('pt-BR') + ' CV Coins.';
     }
   }
   function renderStoreRoulette() {

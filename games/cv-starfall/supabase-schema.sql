@@ -322,8 +322,16 @@ create table if not exists public.starfall_profiles (
   unlocked_ships smallint[] not null default array[1]::smallint[],
   selected_ship smallint not null default 1 check (selected_ship between 1 and 15),
   best_completed_wave integer not null default 0 check (best_completed_wave >= 0),
+  ship_spin_free_used boolean not null default false,
+  ship_spin_bonus_credits integer not null default 0 check (ship_spin_bonus_credits between 0 and 10000),
+  ship_spin_last_at timestamptz,
   updated_at timestamptz not null default now()
 );
+
+alter table public.starfall_profiles
+  add column if not exists ship_spin_free_used boolean not null default false,
+  add column if not exists ship_spin_bonus_credits integer not null default 0 check (ship_spin_bonus_credits between 0 and 10000),
+  add column if not exists ship_spin_last_at timestamptz;
 
 -- Atualiza a faixa para incluir Prisma Real, Ferrum e Umbra em projetos já existentes.
 alter table public.starfall_profiles drop constraint if exists starfall_profiles_selected_ship_check;
