@@ -1117,7 +1117,7 @@ function maintainHeldHandsDuringReaction(
   events: PhysicsEvent[],
   dt: number,
 ): void {
-  if (char.isKnockedDown || char.stunTimer > 0 || char.stumbleTimer > 0) {
+  if (char.isKnockedDown || char.stunTimer > 0) {
     settleSuperPunchAsMiss(char, char.leftHand);
     settleSuperPunchAsMiss(char, char.rightHand);
     char.leftHand.punchTimer = 0;
@@ -2281,11 +2281,10 @@ function resolveCombatHits(
       endGrapplePair(world, defender.color, 'break', events);
     }
 
-    // Two-hand grip can soften the first hits, but it never keeps a piece attached after impact.
+    // A two-hand grip can protect the carried piece against the first two normal hits.
+    // One-hand carries still drop immediately, and a third hit breaks the two-hand grip.
     let twoHandProtected = false;
-    // Any confirmed hit breaks the carry grip; this also prevents stale online
-    // button state from keeping a piece attached during a stumble or fall.
-    let shouldReleasePiece = Boolean(
+    let shouldReleasePiece = !twoHandPiece && Boolean(
       defender.leftHand.grabbedPieceId || defender.rightHand.grabbedPieceId,
     );
     if (twoHandPiece) {

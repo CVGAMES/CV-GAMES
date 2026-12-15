@@ -784,6 +784,11 @@ test('missing mid-sequence resets consecutive combo streak without consuming a p
   assert.equal(world.characters.w.comboHits, 1);
 
   world.characters.b.z = -6.0;
+  // The first hit briefly prevents the defender from receiving another swing.
+  // Clear that reaction so this input launches a real punch that misses at range.
+  world.characters.b.pushCooldown = 0;
+  world.characters.b.stunTimer = 0;
+  world.characters.b.isKnockedDown = false;
   for (let i = 0; i < 16; i++) {
     stepWorldPhysics(
       world,
@@ -914,7 +919,7 @@ test('two-hand grip protection keeps piece attached on 1st and 2nd punches and r
   assert.equal(verifyWorldIntegrity(world, engine), true);
 });
 
-test('two-hand grip protection does NOT activate for one-hand carry and releases immediately if a hand lets go', () => {
+test('two-hand grip protection does NOT activate for one-hand carry, and dropped pieces return after their recovery window', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
   const e2Pos = squareToWorld('e2');
@@ -958,23 +963,34 @@ test('two-hand grip protection does NOT activate for one-hand carry and releases
   world.characters.b.yaw = -Math.PI / 2;
 
   const events: PhysicsEvent[] = [];
+  let pieceWasDropped = false;
   for (let i = 0; i < 40; i++) {
-    events.push(
-      ...stepWorldPhysics(
-        world,
-        engine,
-        {
-          w: { ...IDLE_INPUT, leftHandHeld: true },
-          b: { ...IDLE_INPUT, leftPunchPressed: i === 0, leftHandHeld: i === 0 },
-        },
-        0,
-        0.025,
-      ),
+    const frameEvents = stepWorldPhysics(
+      world,
+      engine,
+      {
+        w: { ...IDLE_INPUT, leftHandHeld: !pieceWasDropped },
+        b: { ...IDLE_INPUT, leftPunchPressed: i === 0, leftHandHeld: i === 0 },
+      },
+      0,
+      0.025,
     );
+    events.push(...frameEvents);
+    pieceWasDropped ||= frameEvents.some((event) => event.type === 'combat_drop' && event.pieceId === pawnId);
   }
   assert.ok(events.some((e) => e.type === 'combat_drop' && e.pieceId === pawnId));
-  assert.ok(events.some((e) => e.type === 'release_invalid'));
+  assert.equal(pawn.heldBy, null);
+  assert.equal(pawn.heldHands, 0);
+  assert.ok(pawn.combatDropTimer > 0, 'A combat-dropped piece stays loose and recoverable for a short time');
   assert.equal(pawn.originSquare, 'e2');
+  assert.equal(engine.getTurn(), 'w');
+
+  for (let i = 0; i < 300; i++) {
+    stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.025);
+  }
+  assert.equal(pawn.combatDropTimer, 0);
+  assert.equal(pawn.settlingTarget, null);
+  assert.ok(Math.hypot(pawn.x - e2Pos.x, pawn.z - e2Pos.z) < 0.03, 'Unused illegal drops return to their origin square');
   assert.equal(engine.getTurn(), 'w');
   assert.equal(verifyWorldIntegrity(world, engine), true);
 });

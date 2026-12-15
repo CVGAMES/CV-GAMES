@@ -7,13 +7,14 @@ import {
 } from './constants';
 import type { EmoteVariant } from './emoteMotion';
 
-const SKELETON_SHIELD_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
-const MACARENA_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/macarena-emote.mp3`;
-const MOONWALK_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/moonwalk.mp3`;
-const LAUGH_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/laugh-taunt.mp3`;
-const CRYBABY_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/crybaby-taunt.mp3`;
-const COSSACK_DANCE_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/kazotsky-kick.mp3`;
-const DIZZY_SPIN_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/ventilador-concertado.mp3`;
+const ASSET_BASE_URL = import.meta.env?.BASE_URL ?? '/';
+const SKELETON_SHIELD_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
+const MACARENA_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/macarena-emote.mp3`;
+const MOONWALK_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/moonwalk.mp3`;
+const LAUGH_TAUNT_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/laugh-taunt.mp3`;
+const CRYBABY_TAUNT_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/crybaby-taunt.mp3`;
+const COSSACK_DANCE_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/kazotsky-kick.mp3`;
+const DIZZY_SPIN_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/ventilador-concertado.mp3`;
 
 export function computeEffectiveGain(
   baseGain: number,

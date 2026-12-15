@@ -262,13 +262,14 @@ test('Cossack Dance (variant 11) crosses arms over chest and alternates high for
 });
 
 test('Dizzy Spin (variant 12) rotates multiple revolutions with outstretched arms then wobbles dizzy', () => {
-  const midSpin = assertFinitePose(12, 2.2);
+  const duration = getEmoteDurationSeconds(12);
+  const midSpin = assertFinitePose(12, duration * 0.3);
   assert.ok(midSpin.leftArm.shoulderZ > 1.3 && midSpin.rightArm.shoulderZ < -1.3, 'Arms should stretch out like rotor blades during spin');
   assert.ok(midSpin.bodyYawOffset > Math.PI * 3, 'Character should spin through multiple revolutions');
 
   let maxDizzyTilt = 0;
   for (let i = 0; i <= 20; i++) {
-    const p = assertFinitePose(12, 4.5 + (i / 20) * 1.6);
+    const p = assertFinitePose(12, duration * (0.52 + (i / 20) * 0.12));
     maxDizzyTilt = Math.max(maxDizzyTilt, Math.abs(p.headRotZ) + Math.abs(p.torsoRotZ));
   }
   assert.ok(maxDizzyTilt > 0.3, 'Character should wobble dizzily after stopping the spin');

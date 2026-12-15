@@ -1,4 +1,4 @@
-import { GRAPPLE_CHORD_WINDOW_SEC } from './constants';
+import { GRAPPLE_CHORD_WINDOW_SEC, PUNCH_COOLDOWN } from './constants';
 
 export interface RawMouseCombatInput {
   leftHeld: boolean;
@@ -34,7 +34,7 @@ interface QueuedSingleClick {
 }
 
 const SAME_HAND_BOUNCE_MS = 55;
-const STALE_CLICK_EXPIRE_MS = 400;
+const STALE_CLICK_EXPIRE_MS = 650;
 
 /**
  * Distinguishes simultaneous LMB + RMB holds (grappling) from individual
@@ -138,10 +138,25 @@ export class CombatInputProcessor {
 
       // Guard against accidental hardware micro-bounce on the same button
       if (pressedAtMs - this.lastDispatchedMs[side] >= SAME_HAND_BOUNCE_MS) {
-        const queuedForSide = this.queuedClicks.findIndex((click) => click.side === side);
         const click = { side, pressedAtMs, releasedAtMs: nowMs };
-        if (queuedForSide >= 0) this.queuedClicks[queuedForSide] = click;
-        else this.queuedClicks.push(click);
+        const sameSideIndices = this.queuedClicks
+          .map((queued, index) => queued.side === side ? index : -1)
+          .filter((index) => index >= 0);
+        const cooldownMs = PUNCH_COOLDOWN * 1000;
+        const coalescedIndex = sameSideIndices.find((index) =>
+          Math.abs(pressedAtMs - this.queuedClicks[index].pressedAtMs) < cooldownMs,
+        );
+
+        if (coalescedIndex !== undefined) {
+          // Clicks faster than the hand can recover collapse into one pending hit.
+          this.queuedClicks[coalescedIndex] = click;
+        } else if (sameSideIndices.length < 2) {
+          // Keep one additional click when enough time passed for a separate punch.
+          this.queuedClicks.push(click);
+        } else {
+          // Bound the backlog while preserving the earliest hit and the newest intent.
+          this.queuedClicks[sameSideIndices[sameSideIndices.length - 1]] = click;
+        }
       }
     }
   }
