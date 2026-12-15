@@ -220,7 +220,7 @@ export interface PhysicsEvent {
 
 export const TACTICAL_DASH_DURATION_SECONDS = 0.34;
 export const TACTICAL_DASH_COOLDOWN_SECONDS = 8;
-const TACTICAL_DASH_SPEED = 15.5;
+const TACTICAL_DASH_SPEED = 22.0;
 
 export interface PendingPromotion {
   pieceId: string;

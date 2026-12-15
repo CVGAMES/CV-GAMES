@@ -374,6 +374,12 @@ test('the E tactical dash advances in the chosen direction and enters cooldown',
   assert.ok(world.characters.w.tacticalDashTimer > 0);
   assert.equal(world.characters.w.tacticalDashCooldown, 8);
 
+  for (let i = 0; i < 6; i++) {
+    stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.05);
+  }
+  assert.ok(startZ - world.characters.w.z >= 6.5, 'The dash should carry the player forward across a longer distance');
+
+  const cooldownBeforeNextStep = world.characters.w.tacticalDashCooldown;
   stepWorldPhysics(
     world,
     engine,
@@ -381,7 +387,7 @@ test('the E tactical dash advances in the chosen direction and enters cooldown',
     Math.PI,
     0.05,
   );
-  assert.ok(Math.abs(world.characters.w.tacticalDashCooldown - 7.95) < 1e-9);
+  assert.ok(Math.abs(world.characters.w.tacticalDashCooldown - (cooldownBeforeNextStep - 0.05)) < 1e-9);
 });
 
 test('the owner can recover their dropped piece out of turn and moves more slowly while carrying it', () => {
