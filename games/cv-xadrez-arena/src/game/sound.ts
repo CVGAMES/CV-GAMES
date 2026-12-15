@@ -322,6 +322,23 @@ class SoundFX {
     osc.stop(t + 0.16);
   }
 
+  playTacticalDash(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(310, t);
+    osc.frequency.exponentialRampToValueAtTime(105, t + 0.19);
+    gain.gain.setValueAtTime(this.scaleGain(0.085), t);
+    gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.21);
+  }
+
   playEmote(): void {
     this.stopEmoteMusic();
     const ctx = this.ensureContext();
@@ -979,4 +996,7 @@ class SoundFX {
 }
 
 export const soundFX = new SoundFX();
+// Online opponents need their own emote channel so their music can play over
+// the local player's emote without either track stopping the other.
+export const remoteEmoteSoundFX = new SoundFX();
 

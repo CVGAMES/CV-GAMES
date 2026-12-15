@@ -223,6 +223,19 @@ function readOnlineNumbers(
   return result;
 }
 
+function readOptionalOnlineNumber(
+  value: Record<string, unknown>,
+  field: string,
+  fallback: number,
+  min: number,
+  max: number,
+): number | null {
+  const raw = value[field];
+  if (raw === undefined) return fallback;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
+  return Math.max(min, Math.min(max, raw));
+}
+
 function parseOnlineHand(value: unknown): CharacterPhysicsState['leftHand'] | null {
   if (!value || typeof value !== 'object') return null;
   const hand = value as Record<string, unknown>;
@@ -255,11 +268,17 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
   const numbers = readOnlineNumbers(character, characterNumberFields);
   const leftHand = parseOnlineHand(character.leftHand);
   const rightHand = parseOnlineHand(character.rightHand);
+  const tacticalDashTimer = readOptionalOnlineNumber(character, 'tacticalDashTimer', 0, 0, 1);
+  const tacticalDashCooldown = readOptionalOnlineNumber(character, 'tacticalDashCooldown', 0, 0, 30);
+  const tacticalDashDirX = readOptionalOnlineNumber(character, 'tacticalDashDirX', 0, -1, 1);
+  const tacticalDashDirZ = readOptionalOnlineNumber(character, 'tacticalDashDirZ', 0, -1, 1);
   const colorOrNull = (candidate: unknown) => candidate === null || candidate === 'w' || candidate === 'b';
   const comboLastHand = character.comboLastHand;
   const twoHandPieceId = character.twoHandPieceId;
   if (
     (color !== 'w' && color !== 'b') || !numbers || !leftHand || !rightHand ||
+    tacticalDashTimer === null || tacticalDashCooldown === null ||
+    tacticalDashDirX === null || tacticalDashDirZ === null ||
     typeof character.grounded !== 'boolean' || typeof character.isKnockedDown !== 'boolean' ||
     !colorOrNull(character.grappleTargetColor) || !colorOrNull(character.grabbedByColor) ||
     !colorOrNull(character.comboTargetColor) ||
@@ -269,6 +288,10 @@ function parseOnlineCharacter(value: unknown): CharacterPhysicsState | null {
 
   return {
     ...numbers,
+    tacticalDashTimer,
+    tacticalDashCooldown,
+    tacticalDashDirX,
+    tacticalDashDirZ,
     hitsTowardKnockdown: typeof character.hitsTowardKnockdown === 'number' &&
       Number.isFinite(character.hitsTowardKnockdown)
       ? Math.max(0, Math.min(3, character.hitsTowardKnockdown))

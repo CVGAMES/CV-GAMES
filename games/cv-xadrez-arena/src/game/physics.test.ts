@@ -333,6 +333,163 @@ test('single-hand punch only consumes a charge on hit, applies push/rotation/stu
   assert.equal(world2.characters.b.isKnockedDown, true);
 });
 
+test('a character can steer slowly during a non-knockdown stumble instead of getting locked in place', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const character = world.characters.w;
+  character.x = 0;
+  character.z = 0;
+  character.vx = 0;
+  character.vz = 0;
+  character.stumbleTimer = 0.22;
+  const startZ = character.z;
+
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveForward: 1 }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.ok(character.z < startZ, 'Movement input should still steer during the recovery window');
+  assert.ok(character.speedRatio > 0, 'The character should report movement during recovery');
+  assert.ok(character.stumbleTimer < 0.22, 'The recovery timer should keep counting down');
+});
+
+test('the E tactical dash advances in the chosen direction and enters cooldown', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const startZ = world.characters.w.z;
+  const events = stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveForward: 1, skillPressed: true }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.ok(events.some((event) => event.type === 'skill_dash'));
+  assert.ok(world.characters.w.z < startZ);
+  assert.ok(world.characters.w.tacticalDashTimer > 0);
+  assert.equal(world.characters.w.tacticalDashCooldown, 8);
+
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, skillPressed: true }, b: IDLE_INPUT },
+    Math.PI,
+    0.05,
+  );
+  assert.ok(Math.abs(world.characters.w.tacticalDashCooldown - 7.95) < 1e-9);
+});
+
+test('the owner can recover their dropped piece out of turn and moves more slowly while carrying it', () => {
+  const engine = new ChessMatchEngine();
+  assert.equal(engine.tryMove('e2', 'e4').accepted, true);
+  const world = createWorldPhysics(engine);
+  const pawn = [...world.pieces.values()].find((piece) => piece.color === 'w' && piece.originSquare === 'e4')!;
+  pawn.x = squareToWorld('e4').x;
+  pawn.y = 0;
+  pawn.z = squareToWorld('e4').z;
+  pawn.heldBy = null;
+  pawn.heldHands = 0;
+  pawn.fallingFromDrop = false;
+  pawn.combatDropTimer = 6;
+  pawn.settlingTarget = null;
+
+  const character = world.characters.w;
+  character.x = pawn.x;
+  character.z = pawn.z + 1.6;
+  character.yaw = Math.PI;
+  world.characters.b.x = 8;
+  world.characters.b.z = 8;
+
+  for (let index = 0; index < 20; index++) {
+    stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, leftHandHeld: true }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+  }
+
+  assert.equal(engine.getTurn(), 'b');
+  assert.equal(character.leftHand.grabbedPieceId, pawn.id);
+
+  const unladenEngine = new ChessMatchEngine();
+  const unladenWorld = createWorldPhysics(unladenEngine);
+  unladenWorld.characters.w.x = character.x;
+  unladenWorld.characters.w.z = character.z;
+  unladenWorld.characters.w.yaw = character.yaw;
+  unladenWorld.characters.b.x = 8;
+  unladenWorld.characters.b.z = 8;
+
+  for (let index = 0; index < 12; index++) {
+    stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, leftHandHeld: true, moveForward: 1 }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+    stepWorldPhysics(
+      unladenWorld,
+      unladenEngine,
+      { w: { ...IDLE_INPUT, moveForward: 1 }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+  }
+
+  assert.ok(
+    Math.hypot(character.vx, character.vz) < Math.hypot(
+      unladenWorld.characters.w.vx,
+      unladenWorld.characters.w.vz,
+    ),
+    'Carrying the recovered pawn should reduce movement speed',
+  );
+});
+
+test('punching a loose combat-dropped chess piece shoves it and spends one punch charge', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const pawn = [...world.pieces.values()].find((piece) => piece.color === 'w' && piece.originSquare === 'e2')!;
+  pawn.x = 0;
+  pawn.y = 0;
+  pawn.z = 0;
+  pawn.vx = 0;
+  pawn.vz = 0;
+  pawn.heldBy = null;
+  pawn.heldHands = 0;
+  pawn.fallingFromDrop = false;
+  pawn.combatDropTimer = 6;
+  pawn.settlingTarget = null;
+
+  world.characters.w.x = 0;
+  world.characters.w.z = 2.2;
+  world.characters.w.yaw = Math.PI;
+  world.characters.b.x = 8;
+  world.characters.b.z = 8;
+
+  const events: PhysicsEvent[] = [];
+  for (let index = 0; index < 9; index++) {
+    events.push(...stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, rightPunchPressed: index === 0 }, b: IDLE_INPUT },
+      Math.PI,
+      0.025,
+    ));
+  }
+
+  assert.ok(events.some((event) => event.type === 'piece_punch_hit' && event.pieceId === pawn.id));
+  assert.equal(world.characters.w.punchesRemaining, MAX_PUNCHES_PER_SEQUENCE - 1);
+  assert.ok(pawn.vz < -1, 'The piece should move away from the attacking character');
+  assert.ok(pawn.combatDropTimer > 0, 'The piece should remain loose and recoverable after being shoved');
+});
+
 test('6-punch limit across mixed hand combinations triggers 10s cooldown ONLY after 6th hit and auto-restores all 6 punches', () => {
   const sequences: Array<ReadonlyArray<'left' | 'right'>> = [
     ['left', 'left', 'left', 'left', 'left', 'left'],

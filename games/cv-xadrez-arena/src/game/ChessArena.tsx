@@ -49,7 +49,7 @@ import {
   type CharacterRig,
   type SharedAssets,
 } from './models';
-import { soundFX } from './sound';
+import { remoteEmoteSoundFX, soundFX } from './sound';
 import {
   CHAR_CAM_MAX_DIST,
   CHAR_CAM_MIN_DIST,
@@ -71,6 +71,7 @@ export interface PlayerCombatHud {
   cooldownSeconds: number;
   nextPunchRechargeSeconds: number;
   superPunchCooldownSeconds: number;
+  tacticalDashCooldownSeconds: number;
   energyPercent: number;
   isGrappling: boolean;
   isGrabbed: boolean;
@@ -122,7 +123,7 @@ export interface ArenaController {
   openEmoteWheel: () => void;
   setTouchMovement: (forward: number, right: number) => void;
   setTouchAction: (
-    action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch',
+    action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch' | 'skill',
     pressed: boolean,
   ) => void;
   reinitialize: () => void;
@@ -282,6 +283,10 @@ function interpolateOnlineCharacter(
   result.stunTimer = mix(before.stunTimer, after.stunTimer);
   result.stumbleTimer = mix(before.stumbleTimer, after.stumbleTimer);
   result.stumbleTwist = mix(before.stumbleTwist, after.stumbleTwist);
+  result.tacticalDashTimer = mix(before.tacticalDashTimer, after.tacticalDashTimer);
+  result.tacticalDashCooldown = mix(before.tacticalDashCooldown, after.tacticalDashCooldown);
+  result.tacticalDashDirX = mix(before.tacticalDashDirX, after.tacticalDashDirX);
+  result.tacticalDashDirZ = mix(before.tacticalDashDirZ, after.tacticalDashDirZ);
   result.knockdownBlend = mix(before.knockdownBlend, after.knockdownBlend);
   result.hitFlashTimer = mix(before.hitFlashTimer, after.hitFlashTimer);
   result.punchesRemaining = mix(before.punchesRemaining, after.punchesRemaining);
@@ -477,7 +482,10 @@ export function ChessArena({
       emoteWheelWasAimLockedRef.current = false;
       setEmoteWheelOpen(false);
       setEmoteWheelSelected(null);
-      soundFX.stopEmoteMusic();
+      if (!(onlineModeRef.current && (phase === 'paused' || phase === 'settings'))) {
+        soundFX.stopEmoteMusic();
+        remoteEmoteSoundFX.stopEmoteMusic();
+      }
       if (document.pointerLockElement) {
         try {
           document.exitPointerLock?.();
@@ -685,6 +693,8 @@ export function ChessArena({
     let remoteOnlineInput: CharacterInput = ONLINE_IDLE_INPUT;
     let localEmoteWasActive = false;
     let remoteEmoteWasActive = false;
+    let remoteEmoteVariant: EmoteVariant | null = null;
+    let remoteDashWasActive = false;
     let lastOnlineFrameSentAt = 0;
 
     const pieceMeshes = new Map<string, THREE.Group>();
@@ -892,7 +902,7 @@ export function ChessArena({
     const keysDown = new Set<string>();
     const justPressed = new Set<string>();
     const combatInput = new CombatInputProcessor();
-    const touchActions = new Set<'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch'>();
+    const touchActions = new Set<'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch' | 'skill'>();
     let touchMoveForward = 0;
     let touchMoveRight = 0;
     let nextTouchPunchSide: 'left' | 'right' = 'left';
@@ -947,6 +957,7 @@ export function ChessArena({
         cooldownSeconds: Math.ceil(ch.punchSequenceCooldown),
         nextPunchRechargeSeconds: Math.ceil(ch.punchChargeRechargeCooldown),
         superPunchCooldownSeconds: Math.ceil(ch.superPunchCooldown),
+        tacticalDashCooldownSeconds: Math.ceil(ch.tacticalDashCooldown),
         energyPercent: Math.round(ch.combatEnergy),
         isGrappling: ch.grappleTargetColor !== null,
         isGrabbed: ch.grabbedByColor !== null,
@@ -1177,6 +1188,14 @@ export function ChessArena({
           spawnBurst(ev.x ?? 0, 1.4, ev.z ?? 0, burstCount, burstSpeed);
           if (ev.superPunch) triggerSuperShockwave(ev.x ?? 0, ev.z ?? 0, 0.56);
           hudDirty = true;
+        } else if (ev.type === 'piece_punch_hit') {
+          soundFX.playPunchHit(Boolean(ev.superPunch));
+          spawnBurst(ev.x ?? 0, 0.62, ev.z ?? 0, ev.superPunch ? 20 : 10, ev.superPunch ? 6.3 : 3.8);
+          hudDirty = true;
+        } else if (ev.type === 'skill_dash') {
+          soundFX.playTacticalDash();
+          spawnBurst(ev.x ?? 0, 0.55, ev.z ?? 0, 12, 4.5);
+          hudDirty = true;
         } else if (ev.type === 'combat_drop') {
           if (ev.color === hColor) suppressGrappleUntilRelease = true;
           hudDirty = true;
@@ -1314,6 +1333,12 @@ export function ChessArena({
         remoteRenderFrames.length = 0;
         remoteOnlineInput = ONLINE_IDLE_INPUT;
         lastOnlineFrameSentAt = 0;
+        localEmoteWasActive = false;
+        remoteEmoteWasActive = false;
+        remoteEmoteVariant = null;
+        remoteDashWasActive = false;
+        soundFX.stopEmoteMusic();
+        remoteEmoteSoundFX.stopEmoteMusic();
         const aColor: PlayerColor = hColor === 'w' ? 'b' : 'w';
         const lockMouse = options?.lockMouse ?? true;
 
@@ -1569,6 +1594,13 @@ export function ChessArena({
     soundFX.preloadCrybabyTaunt();
     soundFX.preloadCossackDance();
     soundFX.preloadDizzySpin();
+    remoteEmoteSoundFX.preloadSkeletonShield();
+    remoteEmoteSoundFX.preloadMacarena();
+    remoteEmoteSoundFX.preloadMoonwalk();
+    remoteEmoteSoundFX.preloadLaughTaunt();
+    remoteEmoteSoundFX.preloadCrybabyTaunt();
+    remoteEmoteSoundFX.preloadCossackDance();
+    remoteEmoteSoundFX.preloadDizzySpin();
 
     const triggerDanceEmote = (variant: EmoteVariant) => {
       const character = world.characters[humanColorRef.current];
@@ -1789,7 +1821,7 @@ export function ChessArena({
     };
 
     const setTouchAction = (
-      action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch',
+      action: 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch' | 'skill',
       pressed: boolean,
     ) => {
       if (touchActions.has(action) === pressed) return;
@@ -1830,6 +1862,8 @@ export function ChessArena({
         } else {
           justPressed.add('KeyG');
         }
+      } else if (action === 'skill' && pressed) {
+        justPressed.add('KeyE');
       }
     };
 
@@ -2242,6 +2276,7 @@ export function ChessArena({
         );
         const jumpPressedOnce = justPressed.has('Space');
         const superPunchPressedOnce = justPressed.has('KeyG');
+        const skillPressedOnce = justPressed.has('KeyE');
         const jumpHeld = keysDown.has('Space') || touchJumpHeld;
         const sprintHeld =
           touchSprintHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
@@ -2317,6 +2352,7 @@ export function ChessArena({
             leftPunchPressed: resolvedCombat.leftPunchPressed,
             rightPunchPressed: resolvedCombat.rightPunchPressed,
             superPunchPressed: isFirstSubstep ? superPunchPressedOnce : false,
+            skillPressed: isFirstSubstep ? skillPressedOnce : false,
             grappleHeld: suppressGrappleUntilRelease ? false : resolvedCombat.grappleHeld,
           };
 
@@ -2425,19 +2461,19 @@ export function ChessArena({
       }
 
       // Sync 3D character rigs (team appearance strictly follows White and Black chess colors)
-      const skeletonSyncTime = soundFX.getSkeletonShieldTime();
-      const macarenaSyncTime = soundFX.getMacarenaTime();
-      const dizzySpinSyncTime = soundFX.getDizzySpinTime();
-      const animationStateFor = (character: CharacterPhysicsState) => ({
+      const animationStateFor = (
+        character: CharacterPhysicsState,
+        emoteSound = soundFX,
+      ) => ({
         ...character,
         emoteSyncTime:
           character.emoteTimer > 0
             ? character.emoteVariant === 1
-              ? macarenaSyncTime
+              ? emoteSound.getMacarenaTime()
               : character.emoteVariant === 7
-                ? skeletonSyncTime
+                ? emoteSound.getSkeletonShieldTime()
                 : character.emoteVariant === 12
-                  ? dizzySpinSyncTime
+                  ? emoteSound.getDizzySpinTime()
                   : null
             : null,
         grappleTargetKnockedDown: character.grappleTargetColor
@@ -2457,29 +2493,45 @@ export function ChessArena({
             )
           : remoteCharacter;
         const remoteEmoteIsActive = displayedRemote.emoteTimer > 0;
-        if (remoteEmoteIsActive && !remoteEmoteWasActive) {
-          soundFX.playEmoteByVariant(
+        const remoteDashIsActive = displayedRemote.tacticalDashTimer > 0;
+        if (remoteDashIsActive && !remoteDashWasActive) {
+          soundFX.playTacticalDash();
+          spawnBurst(displayedRemote.x, 0.55, displayedRemote.z, 12, 4.5);
+        }
+        remoteDashWasActive = remoteDashIsActive;
+        const displayedRemoteVariant = remoteEmoteIsActive ? displayedRemote.emoteVariant : null;
+        if (
+          remoteEmoteIsActive &&
+          (!remoteEmoteWasActive || displayedRemoteVariant !== remoteEmoteVariant)
+        ) {
+          remoteEmoteSoundFX.playEmoteByVariant(
             displayedRemote.emoteVariant,
             getEmoteDurationSeconds(displayedRemote.emoteVariant),
           );
         }
-        if ((localEmoteWasActive && !localEmoteIsActive && !remoteEmoteIsActive) ||
-            (remoteEmoteWasActive && !remoteEmoteIsActive && !localEmoteIsActive)) {
+        if (localEmoteWasActive && !localEmoteIsActive) {
           soundFX.stopEmoteMusic();
         }
+        if (remoteEmoteWasActive && !remoteEmoteIsActive) {
+          remoteEmoteSoundFX.stopEmoteMusic();
+        }
         remoteEmoteWasActive = remoteEmoteIsActive;
+        remoteEmoteVariant = displayedRemoteVariant;
         if (remoteColor === 'w') {
-          updateCharacterRigAnimation(whiteRig, animationStateFor(displayedRemote), elapsed);
+          updateCharacterRigAnimation(whiteRig, animationStateFor(displayedRemote, remoteEmoteSoundFX), elapsed);
           updateCharacterRigAnimation(blackRig, animationStateFor(world.characters.b), elapsed);
         } else {
           updateCharacterRigAnimation(whiteRig, animationStateFor(world.characters.w), elapsed);
-          updateCharacterRigAnimation(blackRig, animationStateFor(displayedRemote), elapsed);
+          updateCharacterRigAnimation(blackRig, animationStateFor(displayedRemote, remoteEmoteSoundFX), elapsed);
         }
       } else {
         if (localEmoteWasActive && !localEmoteIsActive) {
           soundFX.stopEmoteMusic();
         }
+        if (remoteEmoteWasActive) remoteEmoteSoundFX.stopEmoteMusic();
         remoteEmoteWasActive = false;
+        remoteEmoteVariant = null;
+        remoteDashWasActive = false;
         updateCharacterRigAnimation(whiteRig, animationStateFor(world.characters.w), elapsed);
         updateCharacterRigAnimation(blackRig, animationStateFor(world.characters.b), elapsed);
       }
@@ -2701,6 +2753,7 @@ export function ChessArena({
     return () => {
       disposed = true;
       soundFX.stopEmoteMusic();
+      remoteEmoteSoundFX.stopEmoteMusic();
       emoteWheelOpenRef.current = false;
       emoteWheelSelectedRef.current = null;
       emoteWheelWasAimLockedRef.current = false;

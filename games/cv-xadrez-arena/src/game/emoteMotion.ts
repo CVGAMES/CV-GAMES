@@ -25,8 +25,10 @@ export function shouldCancelEmoteOnMovement(
   variant: EmoteVariant,
   moveForward: number,
   moveRight: number,
+  sprintHeld = false,
 ): boolean {
-  return (variant === 1 || variant === 7 || variant === 9 || variant === 10) && Math.hypot(moveForward, moveRight) > 0.08;
+  const hasMovement = Math.hypot(moveForward, moveRight) > 0.08;
+  return hasMovement && (sprintHeld || variant === 1 || variant === 7 || variant === 9 || variant === 10);
 }
 
 /**

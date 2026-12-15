@@ -11,6 +11,7 @@ import {
   Settings,
   Volume2,
   VolumeX,
+  Wind,
 } from 'lucide-react';
 import { CvBrandMark } from './components/CvBrandMark';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -49,7 +50,7 @@ import {
   type LoadingProgressState,
 } from './game/loadingProgress';
 import { normalizeGameSettings } from './game/settings';
-import { soundFX } from './game/sound';
+import { remoteEmoteSoundFX, soundFX } from './game/sound';
 
 const ChessArena = lazy(() => import('./game/ChessArena'));
 const MainMenuScreen = lazy(() =>
@@ -138,6 +139,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
         cooldownSeconds: 0,
         nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
+        tacticalDashCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -149,6 +151,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
         cooldownSeconds: 0,
         nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
+        tacticalDashCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -160,6 +163,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
         cooldownSeconds: 0,
         nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
+        tacticalDashCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -171,6 +175,7 @@ function createInitialHud(humanColor: PlayerColor, mouseLocked = false): HudSnap
         cooldownSeconds: 0,
         nextPunchRechargeSeconds: 0,
         superPunchCooldownSeconds: 0,
+        tacticalDashCooldownSeconds: 0,
         energyPercent: 100,
         isGrappling: false,
         isGrabbed: false,
@@ -333,6 +338,8 @@ export default function App() {
   useEffect(() => {
     soundFX.setMuted(settings.muted);
     soundFX.setVolumes(settings.masterVolume, settings.sfxVolume);
+    remoteEmoteSoundFX.setMuted(settings.muted);
+    remoteEmoteSoundFX.setVolumes(settings.masterVolume, settings.sfxVolume);
   }, [settings.muted, settings.masterVolume, settings.sfxVolume]);
 
   useEffect(() => {
@@ -347,6 +354,7 @@ export default function App() {
       controllerRef.current?.setTouchAction('jump', false);
       controllerRef.current?.setTouchAction('sprint', false);
       controllerRef.current?.setTouchAction('superPunch', false);
+      controllerRef.current?.setTouchAction('skill', false);
     }
   }, [phase]);
 
@@ -1083,6 +1091,24 @@ export default function App() {
                               G
                             </span>
                           </div>
+                          <div
+                            role="img"
+                            data-testid="tactical-dash-availability"
+                            data-ready={data.tacticalDashCooldownSeconds <= 0 ? 'true' : 'false'}
+                            aria-label={data.tacticalDashCooldownSeconds <= 0
+                              ? 'Impulso tático E pronto'
+                              : `Impulso tático E em recarga por ${data.tacticalDashCooldownSeconds} segundos`}
+                            title={data.tacticalDashCooldownSeconds <= 0
+                              ? 'Impulso tático pronto · tecla E'
+                              : `Impulso tático em recarga · ${data.tacticalDashCooldownSeconds}s · tecla E`}
+                            className={`flex h-8 items-center gap-1 rounded-lg border px-1.5 transition-colors ${data.tacticalDashCooldownSeconds <= 0 ? 'border-[#67e8f9]/70 bg-[#08334a] text-[#a5f3fc]' : 'border-white/15 bg-[#080e1e] text-[#94a3b8]'}`}
+                          >
+                            <Wind className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="rounded border border-current/40 px-1 font-mono-tabular text-[9px] font-black">E</span>
+                            <span className="font-mono-tabular text-[9px] font-bold">
+                              {data.tacticalDashCooldownSeconds > 0 ? `${data.tacticalDashCooldownSeconds}s` : 'PRONTO'}
+                            </span>
+                          </div>
                         </div>
                       )}
                       {data.isGrappling && (
@@ -1300,7 +1326,7 @@ export default function App() {
                 </div>
                 {onlineMode ? (
                   <div className="text-xs leading-relaxed text-[#e2e8f0]">
-                    <strong className="text-white">WASD</strong> mover · <strong className="text-white">Mouse</strong> câmera · <strong className="text-white">Botão esquerdo/direito</strong> pegar peças ou socar · segure os dois para agarrar · <strong className="text-white">G</strong> super soco (3 cargas se acertar, 1 se errar; recarga própria de 12s) · <strong className="text-white">ESC</strong> abre o menu; a partida online continua
+                    <strong className="text-white">WASD</strong> mover · <strong className="text-white">Mouse</strong> câmera · <strong className="text-white">Botão esquerdo/direito</strong> pegar peças ou socar · segure os dois para agarrar · <strong className="text-white">G</strong> super soco (3 cargas se acertar, 1 se errar; recarga própria de 12s) · <strong className="text-white">E</strong> impulso tático (recarga de 8s) · <strong className="text-white">ESC</strong> abre o menu; a partida online continua
                   </div>
                 ) : <div className="flex flex-wrap items-center justify-start md:justify-center gap-x-3.5 gap-y-1 text-xs text-[#e2e8f0]">
                   <span><strong className="text-white">WASD</strong> – Mover / Arrastar</span>
@@ -1310,6 +1336,8 @@ export default function App() {
                   <span><strong className="text-white">Botão esq / dir</strong> – Mão / Soco</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">G</strong> – Super soco (3 cargas se acertar, 1 se errar; recarga de 12s)</span>
+                  <span className="text-[#475569]" aria-hidden="true">·</span>
+                  <span><strong className="text-white">E</strong> – Impulso tático (avanço rápido, recarga de 8s)</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>
                   <span><strong className="text-white">Botão esq + dir</strong> – Agarrar oponente</span>
                   <span className="text-[#475569]" aria-hidden="true">·</span>

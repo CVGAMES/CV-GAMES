@@ -5,9 +5,17 @@ import {
   computeCharacterEmotePose,
   computePlantedPelvisY,
   getEmoteDurationSeconds,
+  shouldCancelEmoteOnMovement,
   SKELETON_SHIELD_HIT_TIMES,
   type EmoteVariant,
 } from './emoteMotion';
+
+test('running cancels every emote while ordinary movement keeps the moonwalk active', () => {
+  assert.equal(shouldCancelEmoteOnMovement(4, 1, 0), false);
+  assert.equal(shouldCancelEmoteOnMovement(4, 1, 0, true), true);
+  assert.equal(shouldCancelEmoteOnMovement(2, 0, 1, true), true);
+  assert.equal(shouldCancelEmoteOnMovement(4, 0, 0, true), false);
+});
 
 function assertFinitePose(variant: EmoteVariant, t: number) {
   const pose = computeCharacterEmotePose(variant, t);
