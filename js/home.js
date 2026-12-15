@@ -67,7 +67,7 @@
         <p class="card-meta">${game.category}</p>
         <div class="stars" aria-label="Avaliação visual: ${game.rating} de 5 estrelas">${ratingStars(game.rating)}</div>
         ${localVisits > 0 ? `<p class="card-local-stats">🎮 ${localVisits} ${localStatsLabel}</p>` : ''}
-        ${game.development === true
+        ${game.development === true && game.publicPlayable !== true
           ? `<button class="button button-primary" type="button" data-development-game-id="${game.id}">Jogar</button>`
           : `<a class="button button-primary" href="${game.href}"${game.externalPortal === true ? ' target="_blank" rel="noopener noreferrer"' : ''}${game.externalWarning === true ? ' data-external-warning="true"' : ''} data-play-game-id="${game.id}">Jogar</a>`}
       </div>
@@ -334,8 +334,9 @@
     const createSearchResult = (game) => {
       const result = document.createElement('a');
       result.className = 'search-result';
-      result.href = game.development === true ? '#jogos' : game.href;
-      if (game.development === true) result.dataset.developmentGameId = game.id;
+      const canOpenGame = game.development !== true || game.publicPlayable === true;
+      result.href = canOpenGame ? game.href : '#jogos';
+      if (!canOpenGame) result.dataset.developmentGameId = game.id;
       else result.dataset.playGameId = game.id;
       result.setAttribute('role', 'option');
       result.setAttribute('aria-label', `${game.title}, ${game.category}${game.externalPortal === true ? ', abre em outra aba' : ''}${game.externalWarning === true ? ', mostra aviso de site externo antes de abrir' : ''}`);
