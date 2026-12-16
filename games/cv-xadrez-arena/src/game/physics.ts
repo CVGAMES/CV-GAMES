@@ -59,6 +59,7 @@ import {
   STUN_FALL_DURATION,
   STUN_KNOCKDOWN_DURATION,
   STUN_STUMBLE_DURATION,
+  TACTICAL_DASH_DURATION_SECONDS,
   WALK_SPEED,
   findNearestSquare,
   squareToWorld,
@@ -218,9 +219,10 @@ export interface PhysicsEvent {
   outcome?: MoveOutcome;
 }
 
-export const TACTICAL_DASH_DURATION_SECONDS = 0.34;
+export { TACTICAL_DASH_DURATION_SECONDS };
 export const TACTICAL_DASH_COOLDOWN_SECONDS = 8;
 const TACTICAL_DASH_SPEED = 22.0;
+const TACTICAL_DASH_LEAP_VY = 6.2;
 
 export interface PendingPromotion {
   pieceId: string;
@@ -1232,8 +1234,16 @@ function stepCharacter(
     char.tacticalDashDirZ = dashZ;
     char.tacticalDashTimer = TACTICAL_DASH_DURATION_SECONDS;
     char.tacticalDashCooldown = TACTICAL_DASH_COOLDOWN_SECONDS;
+    char.yaw = Math.atan2(dashX, dashZ);
     char.emoteTimer = 0;
-    char.squashY = 1.12;
+    if (char.grounded || char.coyoteTimer > 0) {
+      char.vy = TACTICAL_DASH_LEAP_VY;
+      char.grounded = false;
+      char.coyoteTimer = 0;
+    } else {
+      char.vy = Math.max(char.vy, 3.8);
+    }
+    char.squashY = 1.16;
     events.push({ type: 'skill_dash', color: char.color, x: char.x, z: char.z });
   }
 
@@ -1581,9 +1591,11 @@ function stepCharacter(
     ? char.tacticalDashDirZ * TACTICAL_DASH_SPEED * carrySpeedFactor
     : wishZ * maxSpeed;
 
-  const accelLambda = char.grounded
-    ? (dashActive ? 24.0 : isGrappling ? 10.5 : 14.0)
-    : dashActive ? 12.0 : 5.5;
+  const accelLambda = dashActive
+    ? 24.0
+    : char.grounded
+      ? (isGrappling ? 10.5 : 14.0)
+      : 5.5;
   const prevVx = char.vx;
   const prevVz = char.vz;
   char.vx = dampValue(char.vx, targetVx, accelLambda, dt);
@@ -1592,7 +1604,7 @@ function stepCharacter(
   const horizSpeed = Math.hypot(char.vx, char.vz);
   char.speedRatio = Math.min(1.4, horizSpeed / WALK_SPEED);
 
-  // Rotate character toward opponent while grappling, otherwise toward movement direction
+  // Rotate character toward opponent while grappling, headfirst along dash, or toward movement direction
   if (isGrappling && char.grappleTargetColor) {
     const victim = world.characters[char.grappleTargetColor];
     const toVicX = victim.x - char.x;
@@ -1602,6 +1614,10 @@ function stepCharacter(
       const diff = normalizeAngle(desiredYaw - char.yaw);
       char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-14.0 * dt)));
     }
+  } else if (dashActive) {
+    const desiredYaw = Math.atan2(char.tacticalDashDirX, char.tacticalDashDirZ);
+    const diff = normalizeAngle(desiredYaw - char.yaw);
+    char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-22.0 * dt)));
   } else if (wishLen > 0.1) {
     const desiredYaw = Math.atan2(wishX, wishZ);
     const diff = normalizeAngle(desiredYaw - char.yaw);
@@ -1617,8 +1633,12 @@ function stepCharacter(
   const rightZ = -Math.sin(char.yaw);
   const fwdAccel = ax * forwardX + az * forwardZ;
   const sideAccel = ax * rightX + az * rightZ;
-  const targetPitch = Math.max(-0.28, Math.min(0.28, horizSpeed * 0.022 + fwdAccel * 0.004));
-  const targetRoll = Math.max(-0.24, Math.min(0.24, -sideAccel * 0.005));
+  const targetPitch = dashActive
+    ? 0
+    : Math.max(-0.28, Math.min(0.28, horizSpeed * 0.022 + fwdAccel * 0.004));
+  const targetRoll = dashActive
+    ? 0
+    : Math.max(-0.24, Math.min(0.24, -sideAccel * 0.005));
   char.leanPitch = dampValue(char.leanPitch, targetPitch, 10.0, dt);
   char.leanRoll = dampValue(char.leanRoll, targetRoll, 10.0, dt);
 
@@ -1643,8 +1663,8 @@ function stepCharacter(
     events.push({ type: 'jump', color: char.color, x: char.x, z: char.z });
   }
 
-  // Variable jump height cut when released early
-  if (!input.jumpHeld && char.vy > 3.5) {
+  // Variable jump height cut when released early (do not cut tactical dive leap arc)
+  if (!dashActive && !input.jumpHeld && char.vy > 3.5) {
     char.vy *= Math.pow(0.45, dt * 14);
   }
 

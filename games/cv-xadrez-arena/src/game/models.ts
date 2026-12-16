@@ -14,11 +14,13 @@ import {
   SUPER_PUNCH_WINDUP_END,
   RANKS,
   SQUARE_SIZE,
+  TACTICAL_DASH_DURATION_SECONDS,
   squareToWorld,
   type PieceType,
   type PlayerColor,
 } from './constants';
 import { computeCharacterEmotePose, getEmoteDurationSeconds, type EmoteVariant } from './emoteMotion';
+import { computeTacticalDashPose } from './tacticalDashPose';
 
 export interface CharacterRig {
   root: THREE.Group;
@@ -1453,6 +1455,7 @@ export function updateCharacterRigAnimation(
     emoteTimer?: number;
     emoteVariant?: EmoteVariant;
     emoteSyncTime?: number | null;
+    tacticalDashTimer?: number;
     speedRatio: number;
     leanPitch: number;
     leanRoll: number;
@@ -1551,11 +1554,27 @@ export function updateCharacterRigAnimation(
   rig.leftAnkle.rotation.set(0, 0, 0);
   rig.rightAnkle.rotation.set(0, 0, 0);
 
+  const dashRemaining = Math.max(0, state.tacticalDashTimer ?? 0);
+  const diving =
+    dashRemaining > 0 &&
+    kd < 0.12 &&
+    !isGrabbingOpponent &&
+    !isGrabbed &&
+    !stunned &&
+    !dancing &&
+    state.leftHand.punchTimer <= 0 &&
+    state.rightHand.punchTimer <= 0;
+  const dashPose = diving
+    ? computeTacticalDashPose(dashRemaining, TACTICAL_DASH_DURATION_SECONDS)
+    : null;
+  const diveBlend = dashPose ? dashPose.blend : 0;
+
   rig.root.position.set(state.x, 0, state.z);
-  rig.bodyPivot.position.y = state.y + kd * 0.42;
+  rig.bodyPivot.position.y = state.y + (dashPose ? dashPose.bodyLiftY : 0) + kd * 0.42;
+  rig.bodyPivot.rotation.order = dashPose ? 'YXZ' : 'XYZ';
   rig.bodyPivot.rotation.y = state.yaw;
-  // Backward ragdoll topple onto the chessboard when knocked down
-  rig.bodyPivot.rotation.x = -kd * (Math.PI * 0.46);
+  // Backward ragdoll topple when knocked down, or headfirst forward pool-dive pitch during E dash
+  rig.bodyPivot.rotation.x = -kd * (Math.PI * 0.46) + (dashPose ? dashPose.bodyPitchX * diveBlend : 0);
   rig.bodyPivot.rotation.z = kd * Math.sin(time * 9.0) * 0.14;
 
   // Squash & stretch (preserve volume roughly)
@@ -1564,7 +1583,10 @@ export function updateCharacterRigAnimation(
 
   // Contact shadow shrinks softly as character jumps higher (and widens slightly when knocked down)
   const heightFactor =
-    Math.max(0.45, 1 - (state.y + (emotePose ? emotePose.hopY : 0)) * 0.14) * (1 + kd * 0.45);
+    Math.max(
+      0.45,
+      1 - (state.y + (dashPose ? dashPose.bodyLiftY : 0) + (emotePose ? emotePose.hopY : 0)) * 0.14,
+    ) * (1 + kd * 0.45);
   rig.shadowDisc.scale.setScalar(0.95 * heightFactor);
 
   const strideAmp = Math.min(1, state.speedRatio);
@@ -1759,6 +1781,35 @@ export function updateCharacterRigAnimation(
     -1,
     armWalk,
   );
+
+  // Pool-dive tactical dash pose: throw body forward with arms straight ahead & legs trailing back
+  if (dashPose && diveBlend > 0) {
+    const mix = (base: number, target: number) => base + (target - base) * diveBlend;
+    rig.torso.rotation.x = mix(rig.torso.rotation.x, dashPose.torsoRotX);
+    rig.torso.rotation.z = mix(rig.torso.rotation.z, 0);
+    rig.chest.rotation.x = mix(rig.chest.rotation.x, dashPose.chestRotX);
+    rig.head.rotation.x = mix(rig.head.rotation.x, dashPose.headRotX);
+
+    rig.leftHip.rotation.x = mix(rig.leftHip.rotation.x, dashPose.leftHipX);
+    rig.leftHip.rotation.z = mix(rig.leftHip.rotation.z, dashPose.leftHipZ);
+    rig.leftKnee.rotation.x = mix(rig.leftKnee.rotation.x, dashPose.leftKneeX);
+    rig.leftAnkle.rotation.x = mix(rig.leftAnkle.rotation.x, dashPose.leftAnkleX);
+
+    rig.rightHip.rotation.x = mix(rig.rightHip.rotation.x, dashPose.rightHipX);
+    rig.rightHip.rotation.z = mix(rig.rightHip.rotation.z, dashPose.rightHipZ);
+    rig.rightKnee.rotation.x = mix(rig.rightKnee.rotation.x, dashPose.rightKneeX);
+    rig.rightAnkle.rotation.x = mix(rig.rightAnkle.rotation.x, dashPose.rightAnkleX);
+
+    rig.leftShoulder.rotation.x = mix(rig.leftShoulder.rotation.x, dashPose.leftShoulderX);
+    rig.leftShoulder.rotation.z = mix(rig.leftShoulder.rotation.z, dashPose.leftShoulderZ);
+    rig.leftUpperArm.rotation.y = mix(rig.leftUpperArm.rotation.y, dashPose.leftUpperArmY);
+    rig.leftElbow.rotation.x = mix(rig.leftElbow.rotation.x, dashPose.leftElbowX);
+
+    rig.rightShoulder.rotation.x = mix(rig.rightShoulder.rotation.x, dashPose.rightShoulderX);
+    rig.rightShoulder.rotation.z = mix(rig.rightShoulder.rotation.z, dashPose.rightShoulderZ);
+    rig.rightUpperArm.rotation.y = mix(rig.rightUpperArm.rotation.y, dashPose.rightUpperArmY);
+    rig.rightElbow.rotation.x = mix(rig.rightElbow.rotation.x, dashPose.rightElbowX);
+  }
 
   // Apply articulated multi-joint emote pose strictly when dancing (all non-emote states untouched).
   if (emotePose && leftPunch.windup <= 0 && leftPunch.thrust <= 0 && rightPunch.windup <= 0 && rightPunch.thrust <= 0) {

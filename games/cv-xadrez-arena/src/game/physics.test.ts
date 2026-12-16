@@ -390,6 +390,43 @@ test('the E tactical dash advances in the chosen direction and enters cooldown',
   assert.ok(Math.abs(world.characters.w.tacticalDashCooldown - (cooldownBeforeNextStep - 0.05)) < 1e-9);
 });
 
+test('the E tactical dash launches into a forward leap arc, turns toward the dash direction, and lands cleanly', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const startX = world.characters.w.x;
+
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveRight: 1, skillPressed: true }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.equal(world.characters.w.grounded, false, 'E dash should leap upward at launch');
+  assert.ok(world.characters.w.y > 0.1, 'Character should rise into a forward dive arc');
+  assert.ok(world.characters.w.x > startX, 'Dashing right should propel character toward +X');
+  assert.ok(
+    Math.abs(world.characters.w.yaw - Math.PI / 2) < 0.05,
+    'Character should turn headfirst into the dash direction',
+  );
+
+  let peakY = world.characters.w.y;
+  let sawLanding = false;
+  for (let i = 0; i < 12; i++) {
+    const stepEvents = stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.05);
+    peakY = Math.max(peakY, world.characters.w.y);
+    if (stepEvents.some((ev) => ev.type === 'land' && ev.color === 'w')) {
+      sawLanding = true;
+    }
+  }
+
+  assert.ok(peakY >= 0.4, `Expected noticeable leap arc peak, got ${peakY}`);
+  assert.equal(world.characters.w.grounded, true, 'Character should land cleanly on the arena floor');
+  assert.equal(world.characters.w.y, 0);
+  assert.equal(sawLanding, true, 'Landing from the dive dash should emit a land event');
+});
+
 test('the owner can recover their dropped piece out of turn and moves more slowly while carrying it', () => {
   const engine = new ChessMatchEngine();
   assert.equal(engine.tryMove('e2', 'e4').accepted, true);
