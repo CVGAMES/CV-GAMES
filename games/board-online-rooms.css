@@ -1,0 +1,32 @@
+.board-room-panel { display:grid; gap:.9rem; margin-top:1rem; padding:clamp(.9rem,2.5vw,1.25rem); border:1px solid rgba(86,205,235,.28); border-radius:1rem; background:radial-gradient(ellipse at 100% 0%,rgba(58,172,222,.12),transparent 52%),var(--surface); box-shadow:var(--shadow); }
+.board-room-panel[hidden] { display:none !important; }
+.board-room-heading { display:flex; align-items:center; gap:.75rem; }
+.board-room-icon { display:grid; width:2.8rem; flex:0 0 auto; aspect-ratio:1; place-items:center; border:1px solid rgba(82,207,239,.32); border-radius:.8rem; background:rgba(48,163,204,.12); color:#67ddf3; font-size:1.7rem; }
+.board-room-heading h3 { margin:0; font-size:clamp(1.05rem,2vw,1.3rem); letter-spacing:-.02em; }
+.board-room-heading p { margin:.18rem 0 0; color:var(--muted); font-size:.78rem; }
+.board-room-heading .board-room-eyebrow { margin:0 0 .2rem; color:#67ddf3; font-size:.57rem; font-weight:950; letter-spacing:.15em; }
+.board-room-actions { display:grid; grid-template-columns:minmax(10rem,.7fr) minmax(15rem,1.3fr); gap:.7rem; }
+.board-room-create,.board-room-join button,.board-room-live button { min-height:2.8rem; border:1px solid rgba(81,199,229,.4); border-radius:.72rem; background:linear-gradient(135deg,rgba(36,164,205,.24),rgba(36,164,205,.1)); color:var(--text); font:inherit; font-size:.82rem; font-weight:900; cursor:pointer; transition:transform .15s ease,border-color .15s ease,background .15s ease; }
+.board-room-create:hover,.board-room-join button:hover,.board-room-live button:hover,.board-room-create:focus-visible,.board-room-join button:focus-visible,.board-room-live button:focus-visible { transform:translateY(-1px); border-color:#69dcf4; background:rgba(36,164,205,.24); }
+.board-room-create:disabled,.board-room-join button:disabled { opacity:.55; cursor:wait; transform:none; }
+.board-room-join { display:grid; gap:.3rem; }
+.board-room-join label { color:var(--muted); font-size:.68rem; font-weight:850; }
+.board-room-join > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.4rem; }
+.board-room-join input { min-width:0; min-height:2.7rem; padding:0 .75rem; border:1px solid var(--line); border-radius:.68rem; outline:0; background:var(--bg-soft); color:var(--text); font:inherit; font-size:.88rem; font-weight:850; letter-spacing:.11em; text-transform:uppercase; }
+.board-room-join input:focus { border-color:#67ddf3; box-shadow:0 0 0 3px rgba(103,221,243,.12); }
+.board-room-join button { min-width:5rem; padding:0 .8rem; }
+.board-room-live { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; padding:.65rem; border:1px solid var(--line); border-radius:.75rem; background:var(--bg-soft); }
+.board-room-live[hidden] { display:none; }
+.board-room-live > div { display:flex; min-width:11rem; flex:1 1 auto; align-items:center; gap:.55rem; }
+.board-room-live p { margin:0; color:var(--text); font-size:.78rem; font-weight:800; }
+.board-room-pulse { width:.58rem; flex:0 0 auto; aspect-ratio:1; border-radius:50%; background:#f4bd65; box-shadow:0 0 0 4px rgba(244,189,101,.13); animation:board-room-pulse 1.2s ease-in-out infinite; }
+.board-room-pulse.is-ready { background:#75e0a5; box-shadow:0 0 0 4px rgba(117,224,165,.14); animation:none; }
+.board-room-live code { padding:.28rem .5rem; border:1px solid rgba(103,221,243,.3); border-radius:.5rem; background:rgba(103,221,243,.08); color:#83e5f5; font-size:.95rem; font-weight:950; letter-spacing:.16em; }
+.board-room-live button { min-height:2.25rem; padding:0 .7rem; font-size:.7rem; }
+.board-room-live .board-room-cancel { border-color:var(--line); background:transparent; color:var(--muted); }
+.board-room-note { margin:0; color:var(--muted); font-size:.68rem; line-height:1.5; }
+.board-room-note a { color:#76dff2; font-weight:850; }
+.board-room-note[data-error="true"] { color:#ffadad; }
+@keyframes board-room-pulse { 50% { opacity:.45; transform:scale(.82); } }
+@media(max-width:620px) { .board-room-actions { grid-template-columns:1fr; } .board-room-create { min-height:3rem; } .board-room-live { align-items:stretch; } .board-room-live > div { flex-basis:100%; } }
+@media(prefers-reduced-motion:reduce) { .board-room-pulse { animation:none; } }

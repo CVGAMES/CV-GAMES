@@ -32,8 +32,13 @@
     board:createInitialBoard(), turn:'w', started:false, selected:null, focusSquare:61,
     legalRoutes:[], continuation:null, pendingMove:null, lastMove:null, moveLog:[], turnNumber:1,
     undoStack:[], capturedBy:{ w:[], b:[] }, outcome:null, settings:readSettings(),
-    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null
+    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null,
+    onlineColor:null, onlineNames:{ w:'Brancas', b:'Pretas' }, onlineConnected:false, applyingRemote:false
   };
+  let onlineRoom = null;
+  function canControlCurrentTurn() {
+    return !state.computerThinking && (state.mode !== 'computer' || state.turn === 'w') && (state.mode !== 'online' || state.turn === state.onlineColor);
+  }
   const squareButtons = [];
   let computerTimer = 0;
   let suppressNextDragClick = false;
@@ -250,9 +255,9 @@
     for (let square = 0; square < 64; square += 1) {
       const button = squareButtons[square];
       const piece = state.board[square];
-      button.disabled = !state.started || isFinished() || (state.mode === 'computer' && (state.turn !== 'w' || state.computerThinking));
+      button.disabled = !state.started || isFinished() || !canControlCurrentTurn();
       clearSquareDecorations(button);
-      const canDrag = state.started && !isFinished() && !state.computerThinking && piece && colorOf(piece) === state.turn && (state.mode !== 'computer' || state.turn === 'w') && routesFromSquare(square).length > 0;
+      const canDrag = state.started && !isFinished() && canControlCurrentTurn() && piece && colorOf(piece) === state.turn && routesFromSquare(square).length > 0;
       if (canDrag) button.classList.add('is-draggable');
       if (state.drag?.moved && square === state.drag.from) button.classList.add('is-drag-source');
       if (state.drag?.target === square) button.classList.add(state.drag.targetLegal ? 'is-drop-target' : 'is-invalid-drop');
@@ -291,8 +296,8 @@
 
   function renderSeats() {
     const difficulty = window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty);
-    if (ui.whiteName) ui.whiteName.textContent = state.mode === 'computer' ? 'Você · Brancas' : 'Brancas';
-    if (ui.blackName) ui.blackName.textContent = state.mode === 'computer' ? 'Computador · Pretas' : 'Pretas';
+    if (ui.whiteName) ui.whiteName.textContent = state.mode === 'computer' ? 'Você · Brancas' : state.mode === 'online' ? state.onlineNames.w : 'Brancas';
+    if (ui.blackName) ui.blackName.textContent = state.mode === 'computer' ? 'Computador · Pretas' : state.mode === 'online' ? state.onlineNames.b : 'Pretas';
     if (ui.aiLevelBadge) {
       ui.aiLevelBadge.hidden = state.mode !== 'computer';
       ui.aiLevelBadge.textContent = state.mode === 'computer' ? `IA · ${difficulty?.name || 'Médio'}` : '';
@@ -318,7 +323,7 @@
   function renderStatus() {
     ui.statusCard.classList.remove('is-check','is-finished');
     let title = state.mode === 'computer' && state.turn === 'b' ? (state.computerThinking ? 'O computador está pensando…' : 'Vez do computador') : `Vez das ${sideLower(state.turn)}`;
-    let detail = state.mode === 'computer' && state.turn === 'b' ? `A IA está no nível ${window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty)?.name || 'Médio'}.` : state.continuation ? 'Continue a captura com a mesma peça.' : state.legalRoutes.some((route) => route.steps[0].captured !== null) ? 'Captura obrigatória: escolha uma peça marcada.' : 'Escolha uma peça para ver seus movimentos.';
+    let detail = state.mode === 'computer' && state.turn === 'b' ? `A IA está no nível ${window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty)?.name || 'Médio'}.` : state.mode === 'online' && !state.onlineConnected ? 'A conexão com o outro jogador foi interrompida. Aguarde a volta ou saia da sala.' : state.continuation ? 'Continue a captura com a mesma peça.' : state.legalRoutes.some((route) => route.steps[0].captured !== null) ? 'Captura obrigatória: escolha uma peça marcada.' : 'Escolha uma peça para ver seus movimentos.';
     let icon = state.turn === 'w' ? '●' : '◉';
     if (state.outcome?.type === 'win') {
       title = `Vitória das ${sideLower(state.outcome.winner)}`;
@@ -340,9 +345,9 @@
       ui.resultTitle.textContent = state.outcome.winner ? `Vitória das ${sideName(state.outcome.winner)}` : title;
       ui.resultDetail.textContent = detail;
     }
-    ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode();
+    ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode() || state.mode === 'online';
     ui.resign.disabled = !state.started || isFinished() || state.computerThinking;
-    ui.newGame.disabled = !state.started;
+    ui.newGame.disabled = !state.started || state.mode === 'online';
   }
 
   function renderHistory() {
@@ -506,6 +511,33 @@
     },140);
   }
 
+  function playOnlineRoute(route, stepIndex = 0, routeOptions = state.legalRoutes) {
+    if (!state.started || state.mode !== 'online' || isFinished() || state.turn === state.onlineColor) return;
+    const chosen = route.steps[stepIndex];
+    if (!chosen) return;
+    const matching = routeOptions.filter((candidate) => {
+      const step = candidate.steps[stepIndex];
+      return step && step.from === chosen.from && step.to === chosen.to && step.captured === chosen.captured;
+    });
+    if (!matching.length) return;
+    state.applyingRemote = true;
+    executeStep(matching,stepIndex);
+    state.applyingRemote = false;
+    if (!state.pendingMove || !state.continuation) return;
+    playOnlineRoute(route,state.continuation.stepIndex,state.continuation.routes);
+  }
+
+  function receiveOnlineMove(payload) {
+    if (state.mode !== 'online' || state.turn === state.onlineColor || state.pendingMove || state.continuation) return;
+    const steps = payload?.steps;
+    if (!Array.isArray(steps) || !steps.length || steps.length > 12) return;
+    const route = state.legalRoutes.find((candidate) => candidate.steps.length === steps.length && candidate.steps.every((step,index) => {
+      const received = steps[index];
+      return received && step.from === Number(received.from) && step.to === Number(received.to) && step.captured === (received.captured === null ? null : Number(received.captured));
+    }));
+    if (route) playOnlineRoute(route);
+  }
+
   function playTone(frequency, duration, type, volume) {
     window.CV_GAME_AUDIO?.playTone(frequency, duration, type, volume);
   }
@@ -513,6 +545,9 @@
   function finishTurn() {
     const move = state.pendingMove;
     if (!move) return;
+    const onlineMove = state.mode === 'online' && !state.applyingRemote
+      ? { steps:move.steps.map((step) => ({ from:step.from, to:step.to, captured:step.captured })) }
+      : null;
     const finalSquare = move.steps[move.steps.length - 1].to;
     const piece = state.board[finalSquare];
     let promoted = false;
@@ -556,6 +591,7 @@
     playTone(move.captured.length ? 245 : 420, move.captured.length ? .12 : .07, move.captured.length ? 'triangle' : 'sine', move.captured.length ? .055 : .035);
     if (promoted) playTone(720, .2, 'triangle', .05);
     render();
+    if (onlineMove) void onlineRoom?.sendMove(onlineMove);
     if (isAdryanMode()) {
       const aiCaptured = move.color === 'b' ? move.captured.length : 0;
       const aiWon = state.outcome?.winner === 'b';
@@ -603,7 +639,7 @@
   }
 
   function selectSquare(square) {
-    if (!state.started || isFinished() || state.computerThinking || (state.mode === 'computer' && state.turn !== 'w')) return;
+    if (!state.started || isFinished() || !canControlCurrentTurn()) return;
     state.focusSquare = square;
     const routes = routesForSelection();
     const stepIndex = currentStepIndex();
@@ -631,10 +667,10 @@
   function beginPieceDrag(event) {
     if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const squareButton = event.target.closest('[data-square]');
-    if (!squareButton || !boardElement.contains(squareButton) || !state.started || isFinished() || state.computerThinking) return;
+    if (!squareButton || !boardElement.contains(squareButton) || !state.started || isFinished() || !canControlCurrentTurn()) return;
     const from = Number(squareButton.dataset.square);
     const piece = state.board[from];
-    if (!piece || colorOf(piece) !== state.turn || (state.mode === 'computer' && state.turn !== 'w') || !routesFromSquare(from).length) return;
+    if (!piece || colorOf(piece) !== state.turn || !canControlCurrentTurn() || !routesFromSquare(from).length) return;
     state.drag = {
       pointerId:event.pointerId, from, piece, startX:event.clientX, startY:event.clientY,
       previousSelected:state.selected, previousFocus:state.focusSquare, moved:false,
@@ -739,13 +775,19 @@
     } catch { useFallback(); }
   }
 
-  function startGame(mode, difficulty = state.difficulty) {
+  function startGame(mode, difficulty = state.difficulty, onlineInfo = null) {
     window.clearTimeout(computerTimer);
     computerTimer = 0;
     if (state.drag) removeDragGhost(state.drag.ghost);
     state.drag = null;
     document.documentElement.classList.remove('checkers-piece-grabbing');
     state.mode = mode;
+    state.onlineColor = mode === 'online' ? onlineInfo?.color || null : null;
+    state.onlineConnected = mode === 'online';
+    state.onlineNames = mode === 'online'
+      ? { w:onlineInfo?.hostName || 'Anfitrião', b:onlineInfo?.guestName || 'Convidado' }
+      : { w:'Brancas', b:'Pretas' };
+    state.applyingRemote = false;
     state.difficulty = difficulty;
     state.computerThinking = false;
     state.board = createInitialBoard();
@@ -764,14 +806,17 @@
     state.started = true;
     lobby.hidden = true;
     gameView.hidden = false;
-    enterMatchFullscreen();
+    if (mode !== 'online') enterMatchFullscreen();
     render();
     squareButtons[state.focusSquare].focus({ preventScroll:true });
   }
 
   function startLocalGame() { startGame('local'); }
   function startComputerGame(difficulty = state.difficulty) { startGame('computer',difficulty); }
-  function startCurrentMode() { state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame(); }
+  function startCurrentMode() {
+    if (state.mode === 'online') { $('[data-mode-menu-return]')?.click(); return; }
+    state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame();
+  }
 
   function openDifficultyPicker() {
     if (modeChoices) modeChoices.hidden = true;
@@ -804,7 +849,7 @@
   }
 
   function undoMove() {
-    if (state.computerThinking) return;
+    if (state.computerThinking || state.mode === 'online') return;
     let snapshot = null;
     const plies = state.pendingMove ? 1 : state.mode === 'computer' && state.turn === 'w' && state.moveLog.length >= 2 ? 2 : 1;
     for (let index = 0; index < plies; index += 1) snapshot = state.undoStack.pop() || snapshot;
@@ -828,11 +873,12 @@
 
   async function resign() {
     if (isFinished() || !state.started) return;
-    const current = state.mode === 'computer' ? 'w' : state.turn;
+    const current = state.mode === 'computer' ? 'w' : state.mode === 'online' ? state.onlineColor : state.turn;
     if (!await window.CV_GAMES_DIALOG.confirm({
       title:'Desistir da partida?', message:`As ${sideLower(current)} querem desistir? A vitória será das ${sideLower(opponent(current))}.`,
       confirmText:'Desistir', cancelText:'Continuar jogando', tone:'danger'
     })) return;
+    if (state.mode === 'online') void onlineRoom?.sendResign(current);
     state.outcome = { type:'resignation', loser:current, winner:opponent(current) };
     if (isAdryanMode() && state.outcome.winner === 'b') window.CV_GAMES_ADRYAN.react(gameId,'win');
     state.continuation = null;
@@ -955,6 +1001,10 @@
     state.pendingMove = null;
     state.continuation = null;
     state.computerThinking = false;
+    state.mode = 'local';
+    state.onlineColor = null;
+    state.onlineConnected = false;
+    state.applyingRemote = false;
   });
   ui.undo.addEventListener('click', undoMove);
   ui.resign.addEventListener('click', resign);
@@ -990,4 +1040,22 @@
   render();
   updateFavorite();
   syncThemeButton();
+  onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
+    onStart:(info) => startGame('online',state.difficulty,info),
+    onConnection:(connected,opponentName) => {
+      state.onlineConnected = connected;
+      if (state.started && state.mode === 'online' && opponentName) {
+        state.onlineNames[state.onlineColor === 'w' ? 'b' : 'w'] = opponentName;
+      }
+      if (state.started && state.mode === 'online') render();
+    },
+    onMove:receiveOnlineMove,
+    onResign:(color) => {
+      if (state.mode !== 'online' || state.outcome || (color !== 'w' && color !== 'b') || color === state.onlineColor) return;
+      state.outcome = { type:'resignation', winner:state.onlineColor, loser:color };
+      state.selected = null;
+      render();
+      ui.resultNewGame.focus({ preventScroll:true });
+    }
+  });
 })();

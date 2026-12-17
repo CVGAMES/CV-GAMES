@@ -11,11 +11,12 @@ import {
   Smartphone,
   Volume2,
   VolumeX,
+  Wind,
 } from 'lucide-react';
 import type { ArenaController, HudSnapshot } from '../game/ChessArena';
 import { formatChessClock, MAX_PUNCHES_PER_SEQUENCE, PUNCH_CHARGE_RECHARGE_COOLDOWN } from '../game/constants';
 
-type TouchAction = 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch';
+type TouchAction = 'leftHand' | 'rightHand' | 'grapple' | 'punch' | 'jump' | 'sprint' | 'superPunch' | 'skill';
 
 interface MobileGameHudProps {
   hud: HudSnapshot;
@@ -406,8 +407,8 @@ export function MobileGameHud({
         )}
       </div>
 
-      <div className="pointer-events-auto absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-2 z-20 flex max-w-[55vw] flex-col items-end gap-1.5 sm:right-4">
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+      <div className="pointer-events-auto absolute bottom-[max(12px,env(safe-area-inset-bottom))] right-2 z-20 flex max-w-[78vw] flex-col items-end gap-1.5 sm:right-4">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           <TouchActionButton
             action="grapple"
             label="AGARRAR"
@@ -484,6 +485,21 @@ export function MobileGameHud({
             className="h-[clamp(52px,15vw,66px)] w-[clamp(52px,15vw,66px)]"
           >
             <Footprints className="h-5 w-5 text-[#a5f3fc]" />
+          </TouchActionButton>
+          <TouchActionButton
+            action="skill"
+            label="IMPULSO"
+            ariaLabel={combat.tacticalDashCooldownSeconds <= 0
+              ? 'Impulso tático pronto, toque para avançar rapidamente'
+              : `Impulso tático em recarga por ${combat.tacticalDashCooldownSeconds} segundos`}
+            controllerRef={controllerRef}
+            testId="mobile-tactical-dash-btn"
+            className={`relative h-[clamp(52px,15vw,66px)] w-[clamp(52px,15vw,66px)] ${combat.tacticalDashCooldownSeconds <= 0 ? 'border-[#67e8f9] shadow-[0_0_18px_rgba(34,211,238,0.24)]' : 'border-white/15'}`}
+          >
+            <Wind className={`h-5 w-5 ${combat.tacticalDashCooldownSeconds <= 0 ? 'text-[#67e8f9]' : 'text-[#94a3b8]'}`} />
+            <span className="rounded border border-white/25 px-1 font-mono text-[8px] font-black">
+              {combat.tacticalDashCooldownSeconds > 0 ? `${combat.tacticalDashCooldownSeconds}s` : 'E · OK'}
+            </span>
           </TouchActionButton>
         </div>
         <span className="rounded-full border border-white/10 bg-[#081326]/85 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.06em] text-[#9fb6c9]">

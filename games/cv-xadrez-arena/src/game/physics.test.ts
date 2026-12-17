@@ -333,6 +333,206 @@ test('single-hand punch only consumes a charge on hit, applies push/rotation/stu
   assert.equal(world2.characters.b.isKnockedDown, true);
 });
 
+test('a character can steer slowly during a non-knockdown stumble instead of getting locked in place', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const character = world.characters.w;
+  character.x = 0;
+  character.z = 0;
+  character.vx = 0;
+  character.vz = 0;
+  character.stumbleTimer = 0.22;
+  const startZ = character.z;
+
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveForward: 1 }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.ok(character.z < startZ, 'Movement input should still steer during the recovery window');
+  assert.ok(character.speedRatio > 0, 'The character should report movement during recovery');
+  assert.ok(character.stumbleTimer < 0.22, 'The recovery timer should keep counting down');
+});
+
+test('the E tactical dash advances in the chosen direction and enters cooldown', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const startZ = world.characters.w.z;
+  const events = stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveForward: 1, skillPressed: true }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.ok(events.some((event) => event.type === 'skill_dash'));
+  assert.ok(world.characters.w.z < startZ);
+  assert.ok(world.characters.w.tacticalDashTimer > 0);
+  assert.equal(world.characters.w.tacticalDashCooldown, 8);
+
+  for (let i = 0; i < 6; i++) {
+    stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.05);
+  }
+  assert.ok(startZ - world.characters.w.z >= 6.5, 'The dash should carry the player forward across a longer distance');
+
+  const cooldownBeforeNextStep = world.characters.w.tacticalDashCooldown;
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, skillPressed: true }, b: IDLE_INPUT },
+    Math.PI,
+    0.05,
+  );
+  assert.ok(Math.abs(world.characters.w.tacticalDashCooldown - (cooldownBeforeNextStep - 0.05)) < 1e-9);
+});
+
+test('the E tactical dash launches into a forward leap arc, turns toward the dash direction, and lands cleanly', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const startX = world.characters.w.x;
+
+  stepWorldPhysics(
+    world,
+    engine,
+    { w: { ...IDLE_INPUT, moveRight: 1, skillPressed: true }, b: IDLE_INPUT },
+    0,
+    0.05,
+  );
+
+  assert.equal(world.characters.w.grounded, false, 'E dash should leap upward at launch');
+  assert.ok(world.characters.w.y > 0.1, 'Character should rise into a forward dive arc');
+  assert.ok(world.characters.w.x > startX, 'Dashing right should propel character toward +X');
+  assert.ok(
+    Math.abs(world.characters.w.yaw - Math.PI / 2) < 0.05,
+    'Character should turn headfirst into the dash direction',
+  );
+
+  let peakY = world.characters.w.y;
+  let sawLanding = false;
+  for (let i = 0; i < 12; i++) {
+    const stepEvents = stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.05);
+    peakY = Math.max(peakY, world.characters.w.y);
+    if (stepEvents.some((ev) => ev.type === 'land' && ev.color === 'w')) {
+      sawLanding = true;
+    }
+  }
+
+  assert.ok(peakY >= 0.4, `Expected noticeable leap arc peak, got ${peakY}`);
+  assert.equal(world.characters.w.grounded, true, 'Character should land cleanly on the arena floor');
+  assert.equal(world.characters.w.y, 0);
+  assert.equal(sawLanding, true, 'Landing from the dive dash should emit a land event');
+});
+
+test('the owner can recover their dropped piece out of turn and moves more slowly while carrying it', () => {
+  const engine = new ChessMatchEngine();
+  assert.equal(engine.tryMove('e2', 'e4').accepted, true);
+  const world = createWorldPhysics(engine);
+  const pawn = [...world.pieces.values()].find((piece) => piece.color === 'w' && piece.originSquare === 'e4')!;
+  pawn.x = squareToWorld('e4').x;
+  pawn.y = 0;
+  pawn.z = squareToWorld('e4').z;
+  pawn.heldBy = null;
+  pawn.heldHands = 0;
+  pawn.fallingFromDrop = false;
+  pawn.combatDropTimer = 6;
+  pawn.settlingTarget = null;
+
+  const character = world.characters.w;
+  character.x = pawn.x;
+  character.z = pawn.z + 1.6;
+  character.yaw = Math.PI;
+  world.characters.b.x = 8;
+  world.characters.b.z = 8;
+
+  for (let index = 0; index < 20; index++) {
+    stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, leftHandHeld: true }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+  }
+
+  assert.equal(engine.getTurn(), 'b');
+  assert.equal(character.leftHand.grabbedPieceId, pawn.id);
+
+  const unladenEngine = new ChessMatchEngine();
+  const unladenWorld = createWorldPhysics(unladenEngine);
+  unladenWorld.characters.w.x = character.x;
+  unladenWorld.characters.w.z = character.z;
+  unladenWorld.characters.w.yaw = character.yaw;
+  unladenWorld.characters.b.x = 8;
+  unladenWorld.characters.b.z = 8;
+
+  for (let index = 0; index < 12; index++) {
+    stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, leftHandHeld: true, moveForward: 1 }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+    stepWorldPhysics(
+      unladenWorld,
+      unladenEngine,
+      { w: { ...IDLE_INPUT, moveForward: 1 }, b: IDLE_INPUT },
+      0,
+      0.025,
+    );
+  }
+
+  assert.ok(
+    Math.hypot(character.vx, character.vz) < Math.hypot(
+      unladenWorld.characters.w.vx,
+      unladenWorld.characters.w.vz,
+    ),
+    'Carrying the recovered pawn should reduce movement speed',
+  );
+});
+
+test('punching a loose combat-dropped chess piece shoves it and spends one punch charge', () => {
+  const engine = new ChessMatchEngine();
+  const world = createWorldPhysics(engine);
+  const pawn = [...world.pieces.values()].find((piece) => piece.color === 'w' && piece.originSquare === 'e2')!;
+  pawn.x = 0;
+  pawn.y = 0;
+  pawn.z = 0;
+  pawn.vx = 0;
+  pawn.vz = 0;
+  pawn.heldBy = null;
+  pawn.heldHands = 0;
+  pawn.fallingFromDrop = false;
+  pawn.combatDropTimer = 6;
+  pawn.settlingTarget = null;
+
+  world.characters.w.x = 0;
+  world.characters.w.z = 2.2;
+  world.characters.w.yaw = Math.PI;
+  world.characters.b.x = 8;
+  world.characters.b.z = 8;
+
+  const events: PhysicsEvent[] = [];
+  for (let index = 0; index < 9; index++) {
+    events.push(...stepWorldPhysics(
+      world,
+      engine,
+      { w: { ...IDLE_INPUT, rightPunchPressed: index === 0 }, b: IDLE_INPUT },
+      Math.PI,
+      0.025,
+    ));
+  }
+
+  assert.ok(events.some((event) => event.type === 'piece_punch_hit' && event.pieceId === pawn.id));
+  assert.equal(world.characters.w.punchesRemaining, MAX_PUNCHES_PER_SEQUENCE - 1);
+  assert.ok(pawn.vz < -1, 'The piece should move away from the attacking character');
+  assert.ok(pawn.combatDropTimer > 0, 'The piece should remain loose and recoverable after being shoved');
+});
+
 test('6-punch limit across mixed hand combinations triggers 10s cooldown ONLY after 6th hit and auto-restores all 6 punches', () => {
   const sequences: Array<ReadonlyArray<'left' | 'right'>> = [
     ['left', 'left', 'left', 'left', 'left', 'left'],
@@ -627,6 +827,11 @@ test('missing mid-sequence resets consecutive combo streak without consuming a p
   assert.equal(world.characters.w.comboHits, 1);
 
   world.characters.b.z = -6.0;
+  // The first hit briefly prevents the defender from receiving another swing.
+  // Clear that reaction so this input launches a real punch that misses at range.
+  world.characters.b.pushCooldown = 0;
+  world.characters.b.stunTimer = 0;
+  world.characters.b.isKnockedDown = false;
   for (let i = 0; i < 16; i++) {
     stepWorldPhysics(
       world,
@@ -757,7 +962,7 @@ test('two-hand grip protection keeps piece attached on 1st and 2nd punches and r
   assert.equal(verifyWorldIntegrity(world, engine), true);
 });
 
-test('two-hand grip protection does NOT activate for one-hand carry and releases immediately if a hand lets go', () => {
+test('two-hand grip protection does NOT activate for one-hand carry, and dropped pieces return after their recovery window', () => {
   const engine = new ChessMatchEngine();
   const world = createWorldPhysics(engine);
   const e2Pos = squareToWorld('e2');
@@ -801,23 +1006,34 @@ test('two-hand grip protection does NOT activate for one-hand carry and releases
   world.characters.b.yaw = -Math.PI / 2;
 
   const events: PhysicsEvent[] = [];
+  let pieceWasDropped = false;
   for (let i = 0; i < 40; i++) {
-    events.push(
-      ...stepWorldPhysics(
-        world,
-        engine,
-        {
-          w: { ...IDLE_INPUT, leftHandHeld: true },
-          b: { ...IDLE_INPUT, leftPunchPressed: i === 0, leftHandHeld: i === 0 },
-        },
-        0,
-        0.025,
-      ),
+    const frameEvents = stepWorldPhysics(
+      world,
+      engine,
+      {
+        w: { ...IDLE_INPUT, leftHandHeld: !pieceWasDropped },
+        b: { ...IDLE_INPUT, leftPunchPressed: i === 0, leftHandHeld: i === 0 },
+      },
+      0,
+      0.025,
     );
+    events.push(...frameEvents);
+    pieceWasDropped ||= frameEvents.some((event) => event.type === 'combat_drop' && event.pieceId === pawnId);
   }
   assert.ok(events.some((e) => e.type === 'combat_drop' && e.pieceId === pawnId));
-  assert.ok(events.some((e) => e.type === 'release_invalid'));
+  assert.equal(pawn.heldBy, null);
+  assert.equal(pawn.heldHands, 0);
+  assert.ok(pawn.combatDropTimer > 0, 'A combat-dropped piece stays loose and recoverable for a short time');
   assert.equal(pawn.originSquare, 'e2');
+  assert.equal(engine.getTurn(), 'w');
+
+  for (let i = 0; i < 300; i++) {
+    stepWorldPhysics(world, engine, { w: IDLE_INPUT, b: IDLE_INPUT }, 0, 0.025);
+  }
+  assert.equal(pawn.combatDropTimer, 0);
+  assert.equal(pawn.settlingTarget, null);
+  assert.ok(Math.hypot(pawn.x - e2Pos.x, pawn.z - e2Pos.z) < 0.03, 'Unused illegal drops return to their origin square');
   assert.equal(engine.getTurn(), 'w');
   assert.equal(verifyWorldIntegrity(world, engine), true);
 });

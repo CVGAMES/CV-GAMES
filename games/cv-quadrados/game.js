@@ -32,8 +32,13 @@
   const state = {
     started:false, current:'a', outcome:null, inputLocked:false, edgeOwners:new Map(), boxes:Array(25).fill(null),
     scores:{ a:0, b:0 }, history:[], undoStack:[], focusEdge:null, lastBoxCount:0,
-    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false
+    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false,
+    onlineColor:null, onlineNames:{ a:'Jogador Azul', b:'Jogador Coral' }, onlineConnected:false
   };
+  let onlineRoom = null;
+  function canPlayCurrentTurn() {
+    return !state.computerThinking && (state.mode === 'computer' ? state.current === 'a' : state.mode === 'online' ? state.current === state.onlineColor : true);
+  }
   function isAdryanMode() {
     return state.mode === 'computer' && state.difficulty === 'adryan'
       && window.CV_GAMES_ADRYAN?.isActive?.(gameId);
@@ -116,6 +121,7 @@
     return adjacent;
   }
   function playerName(player, compact = false) {
+    if (state.mode === 'online') return state.onlineNames[player] || colors[player].name;
     if (state.mode !== 'computer') return compact ? colors[player].name : `Jogador ${colors[player].name}`;
     return player === 'a' ? (compact ? 'Você' : 'Você · Azul') : (compact ? 'Computador' : 'Computador · Coral');
   }
@@ -241,15 +247,15 @@
       edge.group.classList.toggle('is-drawn',!open);
       edge.group.classList.toggle('owner-a',owner === 'a');
       edge.group.classList.toggle('owner-b',owner === 'b');
-      edge.group.classList.toggle('turn-a',open && state.started && !state.outcome && !state.inputLocked && !state.computerThinking && state.current === 'a');
-      edge.group.classList.toggle('turn-b',open && state.started && !state.outcome && !state.inputLocked && !state.computerThinking && state.current === 'b');
+      edge.group.classList.toggle('turn-a',open && state.started && !state.outcome && !state.inputLocked && canPlayCurrentTurn() && state.current === 'a');
+      edge.group.classList.toggle('turn-b',open && state.started && !state.outcome && !state.inputLocked && canPlayCurrentTurn() && state.current === 'b');
       edge.visible.classList.toggle('owner-a',owner === 'a');
       edge.visible.classList.toggle('owner-b',owner === 'b');
       edge.group.setAttribute('aria-label',open ? `Traçar linha ${edgeDescription(edge)}` : `Linha ${edgeDescription(edge)}, feita pelo jogador ${colors[owner].name}`);
-      edge.group.setAttribute('aria-disabled',String(!open || !state.started || Boolean(state.outcome) || state.inputLocked || state.computerThinking || (state.mode === 'computer' && state.current === 'b')));
+      edge.group.setAttribute('aria-disabled',String(!open || !state.started || Boolean(state.outcome) || state.inputLocked || !canPlayCurrentTurn()));
       edge.group.setAttribute('aria-pressed',String(!open));
-      edge.group.setAttribute('tabindex',open && state.started && !state.outcome && !state.inputLocked && !state.computerThinking && !(state.mode === 'computer' && state.current === 'b') && edge.key === state.focusEdge ? '0' : '-1');
-      edge.hit.setAttribute('pointer-events',open && state.started && !state.outcome && !state.inputLocked && !state.computerThinking && !(state.mode === 'computer' && state.current === 'b') ? 'stroke' : 'none');
+      edge.group.setAttribute('tabindex',open && state.started && !state.outcome && !state.inputLocked && canPlayCurrentTurn() && edge.key === state.focusEdge ? '0' : '-1');
+      edge.hit.setAttribute('pointer-events',open && state.started && !state.outcome && !state.inputLocked && canPlayCurrentTurn() ? 'stroke' : 'none');
     }
     for (let index = 0; index < boxes.length; index += 1) {
       const owner = state.boxes[index];
@@ -314,10 +320,10 @@
       const winner = state.outcome.winner;
       ui.statusCard.dataset.result = winner;
       ui.status.textContent = `${playerName(winner)} venceu!`;
-      ui.statusDetail.textContent = `${state.scores[winner]} quadrados conquistados. Comece outra partida para jogar novamente.`;
+      ui.statusDetail.textContent = `${state.scores[winner]} quadrados conquistados. ${state.mode === 'online' ? 'Volte à sala para criar outro duelo.' : 'Comece outra partida para jogar novamente.'}`;
       ui.statusMark.textContent = '★';
       ui.turnCard.dataset.player = 'finished';
-      ui.turnLabel.textContent = `Vitória do ${colors[winner].name}`;
+      ui.turnLabel.textContent = `Vitória de ${playerName(winner)}`;
     } else if (state.outcome?.type === 'draw') {
       ui.statusCard.dataset.result = 'draw';
       ui.status.textContent = 'Partida empatada';
@@ -336,19 +342,22 @@
       ui.statusDetail.textContent = `Preparando a jogada de ${playerName(state.current)}.`;
       ui.statusMark.textContent = '✦';
       ui.turnCard.dataset.player = state.current;
-      ui.turnLabel.textContent = `Próxima vez: Jogador ${colors[state.current].name}`;
+      ui.turnLabel.textContent = `Próxima vez: ${playerName(state.current)}`;
     } else {
-      ui.status.textContent = state.mode === 'computer' && state.current === 'a' ? 'Sua vez de jogar' : `Vez do jogador ${colors[state.current].name}`;
-      ui.statusDetail.textContent = state.lastBoxCount
-        ? `Fechou ${state.lastBoxCount} ${state.lastBoxCount === 1 ? 'quadrado' : 'quadrados'}! ${state.mode === 'computer' && state.current === 'a' ? 'Você' : 'Este jogador'} joga novamente.`
-        : 'Trace uma linha entre dois pontos vizinhos.';
+      ui.status.textContent = state.mode === 'computer' && state.current === 'a' ? 'Sua vez de jogar' : `Vez de ${playerName(state.current)}`;
+      ui.statusDetail.textContent = state.mode === 'online' && !state.onlineConnected
+        ? 'A conexão com o outro jogador foi interrompida. Aguarde a volta ou saia da sala.'
+        : state.lastBoxCount
+          ? `Fechou ${state.lastBoxCount} ${state.lastBoxCount === 1 ? 'quadrado' : 'quadrados'}! ${state.mode === 'computer' && state.current === 'a' ? 'Você' : playerName(state.current)} joga novamente.`
+          : 'Trace uma linha entre dois pontos vizinhos.';
       ui.statusMark.textContent = '●';
       ui.turnCard.dataset.player = state.current;
       ui.turnLabel.textContent = playerName(state.current);
     }
     ui.bonusNote.hidden = !(state.lastBoxCount && !state.outcome && !state.inputLocked && !state.computerThinking);
     ui.bonusNote.textContent = state.lastBoxCount === 1 ? 'Fechou um quadrado! Jogue novamente.' : `Fechou ${state.lastBoxCount} quadrados! Jogue novamente.`;
-    ui.undo.disabled = state.undoStack.length === 0 || state.inputLocked || state.computerThinking || isAdryanMode();
+    ui.undo.disabled = state.undoStack.length === 0 || state.inputLocked || state.computerThinking || isAdryanMode() || state.mode === 'online';
+    ui.newGame.disabled = state.mode === 'online';
     ui.resultOverlay.hidden = !state.outcome;
     if (state.outcome?.type === 'win') {
       const winner = state.outcome.winner;
@@ -374,12 +383,16 @@
       history:state.history.map((move) => ({ ...move })), focusEdge:state.focusEdge, lastBoxCount:state.lastBoxCount
     });
   }
-  function applyEdge(key, computerMove = false) {
+  function applyEdge(key, computerMove = false, remoteMove = false) {
     const edge = edgeMap.get(key);
-    if (!edge || !state.started || state.outcome || state.inputLocked || state.edgeOwners.has(key)) return;
+    if (!edge || !state.started || state.outcome || (state.inputLocked && !remoteMove) || state.edgeOwners.has(key)) return;
+    if (remoteMove && inputUnlockTimeout !== null) {
+      window.clearTimeout(inputUnlockTimeout);
+      inputUnlockTimeout = null;
+    }
     if (computerMove) {
       if (state.mode !== 'computer' || state.current !== 'b' || !state.computerThinking) return;
-    } else if (state.computerThinking || (state.mode === 'computer' && state.current === 'b')) return;
+    } else if (state.computerThinking || (state.mode === 'computer' && state.current === 'b') || (state.mode === 'online' && (remoteMove ? state.current === state.onlineColor : state.current !== state.onlineColor))) return;
     recordSnapshot();
     const player = state.current;
     state.edgeOwners.set(key,player);
@@ -438,6 +451,7 @@
     state.focusEdge = nearestOpenEdge(key)?.key || null;
     state.inputLocked = !state.outcome;
     render();
+    if (state.mode === 'online' && !remoteMove) void onlineRoom?.sendMove({ key });
     if (state.inputLocked) {
       inputUnlockTimeout = window.setTimeout(() => {
         inputUnlockTimeout = null;
@@ -484,7 +498,7 @@
     } catch { useFallback(); }
   }
 
-  function startMatch(mode = state.mode, difficulty = state.difficulty) {
+  function startMatch(mode = state.mode, difficulty = state.difficulty, onlineInfo = null) {
     if (inputUnlockTimeout !== null) window.clearTimeout(inputUnlockTimeout);
     window.clearTimeout(computerTimer);
     inputUnlockTimeout = null;
@@ -492,6 +506,11 @@
     state.inputLocked = false;
     state.computerThinking = false;
     state.mode = mode;
+    state.onlineColor = mode === 'online' ? onlineInfo?.color || null : null;
+    state.onlineConnected = mode === 'online';
+    state.onlineNames = mode === 'online'
+      ? { a:onlineInfo?.hostName || 'Anfitrião', b:onlineInfo?.guestName || 'Convidado' }
+      : { a:'Jogador Azul', b:'Jogador Coral' };
     state.difficulty = difficulty === 'adryan' ? 'adryan' : window.CV_GAMES_AI_DIFFICULTY?.set(gameId,difficulty) || difficulty;
     state.started = true;
     state.current = 'a';
@@ -505,7 +524,7 @@
     state.focusEdge = edges[0]?.key || null;
     lobby.hidden = true;
     gameView.hidden = false;
-    enterMatchFullscreen();
+    if (mode !== 'online') enterMatchFullscreen();
     if (window.CV_GAMES_STATS?.recordPlay) window.CV_GAMES_STATS.recordPlay(gameId);
     render();
     if (state.focusEdge) edgeMap.get(state.focusEdge).group.focus({ preventScroll:true });
@@ -545,7 +564,7 @@
     state.lastBoxCount = snapshot.lastBoxCount;
   }
   function undoMove() {
-    if (!state.undoStack.length || state.inputLocked || state.computerThinking) return;
+    if (!state.undoStack.length || state.inputLocked || state.computerThinking || state.mode === 'online') return;
     const undoLastPlayerGroup = (player) => {
       let changed = false;
       while (state.history.at(-1)?.player === player && state.undoStack.length) {
@@ -566,7 +585,7 @@
     if (state.focusEdge) edgeMap.get(state.focusEdge)?.group.focus({ preventScroll:true });
   }
   function focusNextEdge(currentKey,dx,dy) {
-    if (state.inputLocked || state.computerThinking || !state.started || state.outcome || (state.mode === 'computer' && state.current === 'b')) return;
+    if (state.inputLocked || !canPlayCurrentTurn() || !state.started || state.outcome) return;
     const current = edgeMap.get(currentKey);
     if (!current) return;
     const candidates = edges.filter((edge) => !state.edgeOwners.has(edge.key) && edge.key !== currentKey);
@@ -658,11 +677,16 @@
     state.computerThinking = false;
     state.started = false;
     state.mode = 'local';
+    state.onlineColor = null;
+    state.onlineConnected = false;
     closeDifficultyPicker();
   });
   ui.undo.addEventListener('click',undoMove);
   ui.newGame.addEventListener('click',newGame);
-  ui.nextMatch.addEventListener('click',() => startMatch());
+  ui.nextMatch.addEventListener('click',() => {
+    if (state.mode === 'online') $('[data-mode-menu-return]')?.click();
+    else startMatch();
+  });
   ui.favorite?.addEventListener('click',toggleFavorite);
   function syncThemeButton() {
     const button = $('[data-theme-toggle]');
@@ -686,4 +710,22 @@
   createBoard();
   updateFavorite();
   syncThemeButton();
+  onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
+    onStart:(info) => startMatch('online',state.difficulty,info),
+    onConnection:(connected,opponentName) => {
+      state.onlineConnected = connected;
+      if (state.started && state.mode === 'online') {
+        if (opponentName) state.onlineNames[state.onlineColor === 'a' ? 'b' : 'a'] = opponentName;
+        render();
+      }
+    },
+    onMove:(move) => {
+      if (state.mode === 'online' && move && typeof move.key === 'string') applyEdge(move.key,false,true);
+    },
+    onResign:() => {
+      if (state.mode !== 'online' || state.outcome) return;
+      state.outcome = { type:'win', winner:state.onlineColor, reason:'Seu adversário saiu da partida.' };
+      render();
+    }
+  });
 })();

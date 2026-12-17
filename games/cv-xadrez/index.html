@@ -49,6 +49,15 @@
         <button class="chess-mode-card chess-mode-local" type="button" data-start-local><span class="chess-mode-icon" aria-hidden="true">♟♙</span><span class="chess-mode-tag">DISPONÍVEL AGORA</span><strong>2 jogadores locais</strong><span>Uma pessoa joga de brancas e outra de pretas, alternando no mesmo computador ou tablet.</span><b>Começar partida <span aria-hidden="true">→</span></b></button>
         <button class="chess-mode-card chess-mode-local chess-mode-computer" type="button" data-start-computer><span class="chess-mode-icon" aria-hidden="true">♞✦</span><span class="chess-mode-tag">ESCOLHA O DESAFIO</span><strong>Você vs. computador</strong><span>Escolha a dificuldade da IA e veja como ela joga antes de começar.</span><b>Escolher dificuldade <span aria-hidden="true">→</span></b></button>
       </div>
+      <section class="chess-time-picker" aria-labelledby="chess-time-heading">
+        <div class="chess-time-copy"><p class="chess-kicker">RITMO DA PARTIDA</p><h3 id="chess-time-heading">Escolha o relógio</h3><p>Defina o tempo antes de começar. A configuração vale contra a IA e no modo local.</p></div>
+        <div class="chess-time-options" role="group" aria-label="Controle de tempo do xadrez">
+          <button type="button" data-time-control="none" aria-pressed="true"><strong>Sem relógio</strong><span>Treino livre</span></button>
+          <button type="button" data-time-control="3+2" aria-pressed="false"><strong>3 + 2</strong><span>Blitz</span></button>
+          <button type="button" data-time-control="10+0" aria-pressed="false"><strong>10 + 0</strong><span>Rápido</span></button>
+          <button type="button" data-time-control="15+10" aria-pressed="false"><strong>15 + 10</strong><span>Clássico</span></button>
+        </div>
+      </section>
       <p class="chess-lobby-footnote" data-lobby-footnote>Brancas começam. No modo local, o tabuleiro acompanha quem está na vez.</p>
       <section class="cv-ai-difficulty-picker" data-ai-difficulty-picker data-ai-difficulty-key="cv-xadrez" data-difficulty="medium" hidden aria-labelledby="chess-ai-heading">
         <header class="cv-ai-difficulty-heading"><div class="cv-ai-difficulty-heading-copy"><p>PREPARE O DUELO</p><h3 id="chess-ai-heading">Ajuste o desafio da IA</h3></div><button class="cv-ai-difficulty-back" type="button" data-difficulty-back>← <span>Modos</span></button></header>
@@ -85,14 +94,14 @@
 
       <div class="chess-play-layout">
         <div class="chess-board-stack" data-board-stack data-bottom-side="white">
-          <section class="chess-player-seat" data-player-card="black" aria-label="Jogador das pretas"><span class="seat-piece seat-black" aria-hidden="true">♚</span><div class="seat-copy"><strong data-black-name>Pretas</strong><span data-black-state>Esperando a vez</span><em class="chess-ai-level-badge" data-ai-level-badge hidden></em></div><span class="seat-turn-indicator" aria-hidden="true"></span></section>
+          <section class="chess-player-seat" data-player-card="black" aria-label="Jogador das pretas"><span class="seat-piece seat-black" aria-hidden="true">♚</span><div class="seat-copy"><strong data-black-name>Pretas</strong><span data-black-state>Esperando a vez</span><em class="chess-ai-level-badge" data-ai-level-badge hidden></em></div><strong class="chess-clock" data-clock="b" hidden>10:00</strong><span class="seat-turn-indicator" aria-hidden="true"></span></section>
           <div class="chess-board-wrap"><div class="chess-board" data-board role="grid" aria-label="Tabuleiro de xadrez"></div></div>
-          <section class="chess-player-seat" data-player-card="white" aria-label="Jogador das brancas"><span class="seat-piece seat-white" aria-hidden="true">♔</span><div class="seat-copy"><strong data-white-name>Brancas</strong><span data-white-state>Jogam primeiro</span></div><span class="seat-turn-indicator" aria-hidden="true"></span></section>
+          <section class="chess-player-seat" data-player-card="white" aria-label="Jogador das brancas"><span class="seat-piece seat-white" aria-hidden="true">♔</span><div class="seat-copy"><strong data-white-name>Brancas</strong><span data-white-state>Jogam primeiro</span></div><strong class="chess-clock" data-clock="w" hidden>10:00</strong><span class="seat-turn-indicator" aria-hidden="true"></span></section>
         </div>
 
         <aside class="chess-sidebar" aria-label="Informações da partida">
           <section class="chess-status-card"><span class="chess-status-icon" data-status-icon aria-hidden="true">♙</span><div><p class="chess-kicker">ESTADO DA PARTIDA</p><h2 data-game-status aria-live="polite">Vez das brancas</h2><p data-status-detail>Escolha uma peça para ver seus movimentos.</p></div></section>
-          <section class="chess-side-card chess-history-card"><div class="chess-card-heading"><h2>Movimentos</h2><span data-move-count>0 lances</span></div><div class="chess-move-list" data-move-list aria-live="polite"><p class="chess-empty-history">A partida começa com 1. e4, 1. d4 ou qualquer jogada legal.</p></div></section>
+          <section class="chess-side-card chess-history-card"><div class="chess-card-heading"><h2>Movimentos</h2><span data-move-count>0 lances</span></div><div class="chess-move-list" data-move-list aria-live="polite"><p class="chess-empty-history">A partida começa com 1. e4, 1. d4 ou qualquer jogada legal.</p></div><button class="chess-export-pgn" type="button" data-export-pgn disabled>Copiar PGN</button></section>
           <section class="chess-side-card chess-captured-summary"><h2>Material capturado</h2><div class="chess-capture-row"><div class="chess-capture-heading"><strong>Brancas</strong><span data-white-material>—</span></div><div class="captured-pieces" data-white-captured aria-label="Peças capturadas pelas brancas">—</div></div><div class="chess-capture-row"><div class="chess-capture-heading"><strong>Pretas</strong><span data-black-material>—</span></div><div class="captured-pieces" data-black-captured aria-label="Peças capturadas pelas pretas">—</div></div></section>
           <div class="chess-side-actions"><button class="chess-new-game" type="button" data-new-game>＋ Nova partida</button><p>Tabuleiro local · sem conta · sem conexão</p></div>
         </aside>

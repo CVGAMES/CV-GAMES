@@ -353,7 +353,10 @@
     const title = createElement('h3', '', game.title);
     const category = createElement('p', '', game.category);
     if (game.development === true) {
-      const status = createElement('p', 'profile-game-development', 'EM DESENVOLVIMENTO · ACESSO PRIVADO');
+      const statusText = game.publicPlayable === true
+        ? 'EM DESENVOLVIMENTO · JOGÁVEL'
+        : 'EM DESENVOLVIMENTO · ACESSO PRIVADO';
+      const status = createElement('p', 'profile-game-development', statusText);
       body.append(title, status, category);
     } else {
       body.append(title, category);

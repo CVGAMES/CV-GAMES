@@ -7,13 +7,14 @@ import {
 } from './constants';
 import type { EmoteVariant } from './emoteMotion';
 
-const SKELETON_SHIELD_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
-const MACARENA_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/macarena-emote.mp3`;
-const MOONWALK_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/moonwalk.mp3`;
-const LAUGH_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/laugh-taunt.mp3`;
-const CRYBABY_TAUNT_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/crybaby-taunt.mp3`;
-const COSSACK_DANCE_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/kazotsky-kick.mp3`;
-const DIZZY_SPIN_AUDIO_URL = `${import.meta.env.BASE_URL}assets/aistudio/ventilador-concertado.mp3`;
+const ASSET_BASE_URL = import.meta.env?.BASE_URL ?? '/';
+const SKELETON_SHIELD_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/skeleton-with-shield_5533991a.mp3`;
+const MACARENA_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/macarena-emote.mp3`;
+const MOONWALK_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/moonwalk.mp3`;
+const LAUGH_TAUNT_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/laugh-taunt.mp3`;
+const CRYBABY_TAUNT_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/crybaby-taunt.mp3`;
+const COSSACK_DANCE_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/kazotsky-kick.mp3`;
+const DIZZY_SPIN_AUDIO_URL = `${ASSET_BASE_URL}assets/aistudio/ventilador-concertado.mp3`;
 
 export function computeEffectiveGain(
   baseGain: number,
@@ -320,6 +321,23 @@ class SoundFX {
     gain.connect(ctx.destination);
     osc.start(t);
     osc.stop(t + 0.16);
+  }
+
+  playTacticalDash(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(310, t);
+    osc.frequency.exponentialRampToValueAtTime(105, t + 0.19);
+    gain.gain.setValueAtTime(this.scaleGain(0.085), t);
+    gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.21);
   }
 
   playEmote(): void {
@@ -979,4 +997,7 @@ class SoundFX {
 }
 
 export const soundFX = new SoundFX();
+// Online opponents need their own emote channel so their music can play over
+// the local player's emote without either track stopping the other.
+export const remoteEmoteSoundFX = new SoundFX();
 

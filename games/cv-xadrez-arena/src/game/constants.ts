@@ -42,6 +42,7 @@ export const GRAVITY = 28.0;
 export const JUMP_SPEED = 10.2;
 export const WALK_SPEED = 7.4;
 export const SPRINT_SPEED = 11.4;
+export const TACTICAL_DASH_DURATION_SECONDS = 0.48;
 
 export const MAX_PUNCHES_PER_SEQUENCE = 6;
 export const PUNCH_SEQUENCE_COOLDOWN = 10.0;

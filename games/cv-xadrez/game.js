@@ -18,6 +18,7 @@
   const settingsKey = 'cv-games-chess-settings-v2';
   const legacySettingsKey = 'cv-games-chess-settings-v1';
   const favoriteKey = 'cv-games-favorites';
+  const timeControlStorageKey = 'cv-games-chess-time-control-v1';
   const gameId = 'cv-xadrez';
   const symbols = {
     wK:'♔', wQ:'♕', wR:'♖', wB:'♗', wN:'♘', wP:'♙',
@@ -28,6 +29,12 @@
   const searchValues = { Q:900, R:500, B:330, N:320, P:100, K:0 };
   const mateScore = 100000;
   const defaultSettings = { rotate:false, showMoves:true, coordinates:true };
+  const timeControls = Object.freeze({
+    none:{ minutes:0, increment:0, label:'Sem relógio' },
+    '3+2':{ minutes:3, increment:2, label:'3 + 2' },
+    '10+0':{ minutes:10, increment:0, label:'10 + 0' },
+    '15+10':{ minutes:15, increment:10, label:'15 + 10' }
+  });
 
   const ui = {
     startLocal:$('[data-start-local]'), startComputer:$('[data-start-computer]'), turnLabel:$('[data-turn-label]'), turnPanel:$('[data-live-turn]'),
@@ -38,17 +45,20 @@
     whiteMaterial:$('[data-white-material]'), blackMaterial:$('[data-black-material]'),
     favorite:$('[data-game-favorite]'), aiLevelBadge:$('[data-ai-level-badge]'),
     whiteName:$('[data-white-name]'), blackName:$('[data-black-name]'),
-    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultNewGame:$('[data-result-new-game]')
+    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultNewGame:$('[data-result-new-game]'),
+    exportPgn:$('[data-export-pgn]')
   };
   const state = {
     position:Chess.createInitialPosition(), legalMoves:[], selected:null, lastMove:null, outcome:null, focusSquare:60,
     moveLog:[], undoStack:[], repetitions:new Map(), capturedBy:{ w:[], b:[] },
     settings:readSettings(), promotionMove:null, started:false,
-    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null
+    mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null,
+    timeControlKey:readTimeControl(), clocks:{ w:0, b:0 }, clockIncrementMs:0, clockLastTick:0
   };
   const squareButtons = [];
   let computerTimer = 0;
   let suppressNextDragClick = false;
+  let lastClockPaint = 0;
 
   function readSettings() {
     try {
@@ -65,12 +75,61 @@
   function saveSettings() {
     try { localStorage.setItem(settingsKey, JSON.stringify(state.settings)); } catch { /* Preferências continuam nesta sessão. */ }
   }
+  function readTimeControl() {
+    try { return timeControls[localStorage.getItem(timeControlStorageKey)] ? localStorage.getItem(timeControlStorageKey) : 'none'; }
+    catch { return 'none'; }
+  }
+  function updateTimeControlSelection() {
+    document.querySelectorAll('[data-time-control]').forEach((button) => {
+      button.setAttribute('aria-pressed',String(button.dataset.timeControl === state.timeControlKey));
+    });
+  }
+  function selectTimeControl(key) {
+    if (!timeControls[key] || state.started) return;
+    state.timeControlKey = key;
+    try { localStorage.setItem(timeControlStorageKey,key); } catch { /* A preferência vale nesta sessão. */ }
+    updateTimeControlSelection();
+  }
+  function formatClock(milliseconds) {
+    const seconds = Math.max(0,Math.ceil(milliseconds / 1000));
+    const minutesPart = Math.floor(seconds / 60);
+    const secondsPart = seconds % 60;
+    return `${minutesPart}:${String(secondsPart).padStart(2,'0')}`;
+  }
+  function renderClocks() {
+    const enabled = state.clocks.w > 0 || state.clocks.b > 0;
+    for (const color of ['w','b']) {
+      const clock = document.querySelector(`[data-clock="${color}"]`);
+      const card = $(`[data-player-card="${color === 'w' ? 'white' : 'black'}"]`);
+      if (!clock || !card) continue;
+      clock.hidden = !enabled;
+      clock.textContent = formatClock(state.clocks[color]);
+      clock.classList.toggle('is-low-time',enabled && state.clocks[color] <= 10000);
+      clock.setAttribute('aria-label',`${sideName(color)}: ${formatClock(state.clocks[color])}`);
+      card.classList.toggle('is-clock-active',enabled && color === state.position.turn && !isFinished());
+    }
+  }
+  function tickClock(now = Date.now()) {
+    if (!state.started || isFinished() || !state.clockLastTick || !state.clockIncrementMs && !timeControls[state.timeControlKey]?.minutes) return true;
+    const current = state.position.turn;
+    state.clocks[current] = Math.max(0,state.clocks[current] - Math.max(0,now - state.clockLastTick));
+    state.clockLastTick = now;
+    if (state.clocks[current] <= 0) {
+      state.outcome = { type:'timeout', loser:current, winner:current === 'w' ? 'b' : 'w' };
+      state.computerThinking = false;
+      render();
+      ui.resultNewGame.focus({ preventScroll:true });
+      return false;
+    }
+    if (now - lastClockPaint >= 200) { renderClocks(); lastClockPaint = now; }
+    return true;
+  }
   function colorName(color) { return color === 'w' ? 'brancas' : 'pretas'; }
   function sideName(color) { return color === 'w' ? 'Brancas' : 'Pretas'; }
   function pieceDescription(piece) { return piece ? `${piece[0] === 'w' ? 'peça branca' : 'peça preta'}: ${names[piece[1]]}` : 'casa vazia'; }
   function pieceAt(position, square) { return position.board[square]; }
   function currentPositionKey() { return Chess.positionKey(state.position); }
-  function isFinished() { return Boolean(state.outcome && ['checkmate','stalemate','fivefold','seventy-five-move','insufficient','claimed-draw','resignation'].includes(state.outcome.type)); }
+  function isFinished() { return Boolean(state.outcome && ['checkmate','stalemate','fivefold','seventy-five-move','insufficient','claimed-draw','resignation','timeout'].includes(state.outcome.type)); }
   function isAdryanMode() {
     return state.mode === 'computer' && state.difficulty === 'adryan'
       && window.CV_GAMES_ADRYAN?.isActive?.(gameId);
@@ -200,6 +259,7 @@
     ui.whiteMaterial.textContent = whitePoints ? `+${whitePoints}` : '—';
     ui.blackMaterial.textContent = blackPoints ? `+${blackPoints}` : '—';
     ui.turnPanel.dataset.turn = current;
+    renderClocks();
   }
 
   function renderStatus() {
@@ -226,6 +286,11 @@
       title = 'Empate reivindicado'; detail = outcome.reason; icon = '½'; ui.statusCard.classList.add('is-finished');
     } else if (outcome.type === 'resignation') {
       title = `Vitória das ${colorName(outcome.winner)}`; detail = outcome.adryan ? 'A IA pediu reforços e mudou o resultado. Modo ADRYAN!' : `${sideName(outcome.loser)} desistiram da partida.`; icon = '⚑'; ui.statusCard.classList.add('is-finished');
+    } else if (outcome.type === 'timeout') {
+      title = `Tempo esgotado — ${colorName(outcome.winner)} venceram`;
+      detail = `O relógio das ${colorName(outcome.loser)} chegou a zero.`;
+      icon = '◷';
+      ui.statusCard.classList.add('is-finished');
     } else if (outcome.check) {
       title = `Xeque nas ${colorName(current)}`; detail = `As ${colorName(current)} precisam responder ao xeque.`; icon = '♔'; ui.statusCard.classList.add('is-check');
     }
@@ -240,11 +305,12 @@
     }
     ui.drawClaim.disabled = !(outcome.claimable && !isFinished());
     ui.drawClaim.title = outcome.claimable ? 'Reivindicar empate por repetição ou pela regra dos 50 lances' : 'Disponível após uma posição ocorrer três vezes ou 50 lances sem captura ou movimento de peão';
-    ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode();
+    ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode() || state.clockIncrementMs > 0 || Boolean(timeControls[state.timeControlKey]?.minutes);
   }
 
   function renderHistory() {
     ui.moveCount.textContent = `${state.moveLog.length} ${state.moveLog.length === 1 ? 'lance' : 'lances'}`;
+    if (ui.exportPgn) ui.exportPgn.disabled = state.moveLog.length === 0;
     if (!state.moveLog.length) {
       const empty = document.createElement('p');
       empty.className = 'chess-empty-history';
@@ -268,10 +334,68 @@
     ui.moveList.scrollTop = ui.moveList.scrollHeight;
   }
 
+  function pgnResult() {
+    if (!isFinished()) return '*';
+    if (state.outcome?.winner === 'w') return '1-0';
+    if (state.outcome?.winner === 'b') return '0-1';
+    return '1/2-1/2';
+  }
+
+  function buildPgn() {
+    const escapeHeader = (value) => String(value).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\r\n]/g,' ');
+    const result = pgnResult();
+    const timeControl = timeControls[state.timeControlKey] || timeControls.none;
+    const timeTag = timeControl.minutes ? `${timeControl.minutes * 60}+${timeControl.increment}` : '-';
+    const rows = new Map();
+    state.moveLog.forEach((move) => {
+      if (!rows.has(move.number)) rows.set(move.number,{});
+      rows.get(move.number)[move.color] = move.san;
+    });
+    const moves = [...rows].map(([number,turn]) => `${number}. ${turn.w || ''}${turn.b ? ` ${turn.b}` : ''}`).join(' ');
+    const outcome = state.outcome?.type || 'em andamento';
+    const headers = [
+      ['Event','CV Games — Xadrez'],
+      ['Site','https://cvgames.com.br/games/cv-xadrez/'],
+      ['Date',new Date().toISOString().slice(0,10).replaceAll('-','.')],
+      ['White',state.mode === 'computer' ? 'Você' : 'Jogador das brancas'],
+      ['Black',state.mode === 'computer' ? 'Computador' : 'Jogador das pretas'],
+      ['TimeControl',timeTag],
+      ['Result',result],
+      ['Termination',outcome]
+    ].map(([key,value]) => `[${key} "${escapeHeader(value)}"]`).join('\n');
+    return `${headers}\n\n${moves}${moves ? ' ' : ''}${result}`;
+  }
+
+  async function copyPgn() {
+    if (!ui.exportPgn || !state.moveLog.length) return;
+    const text = buildPgn();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly','');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      field.select();
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
+      field.remove();
+    }
+    ui.status.textContent = copied ? 'Partida copiada em PGN' : 'Não foi possível copiar. Tente novamente.';
+    ui.statusDetail.textContent = copied ? 'Cole o texto em um analisador ou compartilhe com seu amigo.' : 'Seu navegador bloqueou o acesso à área de transferência.';
+    if (copied) {
+      ui.exportPgn.textContent = 'PGN copiado';
+      window.setTimeout(() => { if (ui.exportPgn) ui.exportPgn.textContent = 'Copiar PGN'; },1600);
+    }
+  }
+
   function render() {
     state.legalMoves = Chess.getLegalMoves(state.position);
     const key = currentPositionKey();
-    state.outcome = state.outcome?.type === 'claimed-draw' || state.outcome?.type === 'resignation'
+    state.outcome = ['claimed-draw','resignation','timeout'].includes(state.outcome?.type)
       ? state.outcome
       : Chess.getOutcome(state.position, state.repetitions.get(key) || 1);
     if (isAdryanMode() && state.outcome.draw) {
@@ -416,11 +540,17 @@
   function playMove(move, fromComputer = false) {
     if (!state.started || isFinished()) return;
     if (state.mode === 'computer' && (fromComputer ? state.position.turn !== 'b' : state.position.turn !== 'w')) return;
+    if (!tickClock()) return;
     const before = state.position;
     const san = Chess.moveToSan(before, move, state.legalMoves);
     const adryanMode = isAdryanMode();
     saveSnapshot();
     const result = Chess.applyMove(before, move);
+    if (timeControls[state.timeControlKey]?.minutes) {
+      state.clocks[before.turn] += state.clockIncrementMs;
+      state.clockLastTick = Date.now();
+      lastClockPaint = 0;
+    }
     state.position = result.position;
     state.lastMove = { from:move.from, to:move.to };
     state.focusSquare = move.to;
@@ -623,6 +753,12 @@
     computerTimer = 0;
     state.mode = mode;
     state.difficulty = difficulty;
+    const timeControl = timeControls[state.timeControlKey] || timeControls.none;
+    const startingTime = timeControl.minutes * 60 * 1000;
+    state.clocks = { w:startingTime, b:startingTime };
+    state.clockIncrementMs = timeControl.increment * 1000;
+    state.clockLastTick = startingTime ? Date.now() : 0;
+    lastClockPaint = 0;
     state.computerThinking = false;
     state.position = Chess.createInitialPosition();
     state.selected = null;
@@ -677,7 +813,7 @@
   }
 
   function undoMove() {
-    if (state.computerThinking) return;
+    if (state.computerThinking || state.clockLastTick) return;
     let snapshot = null;
     const plies = state.mode === 'computer' && state.position.turn === 'w' && state.moveLog.length >= 2 ? 2 : 1;
     for (let index = 0; index < plies; index += 1) snapshot = state.undoStack.pop() || snapshot;
@@ -856,6 +992,9 @@
   settingsDialog.addEventListener('click',(event) => { if (event.target === settingsDialog) closeDialog(settingsDialog); });
   promotionDialog.addEventListener('click',(event) => { if (event.target === promotionDialog) event.preventDefault(); });
   ui.favorite?.addEventListener('click',toggleFavorite);
+  document.querySelectorAll('[data-time-control]').forEach((button) => button.addEventListener('click',() => selectTimeControl(button.dataset.timeControl)));
+  ui.exportPgn?.addEventListener('click',copyPgn);
+  updateTimeControlSelection();
   function syncThemeButton() {
     const button = $('[data-theme-toggle]');
     if (!button) return;
@@ -874,6 +1013,8 @@
     if (event.key.toLowerCase() === 'u' && state.started && !event.repeat && !event.ctrlKey && !event.metaKey) undoMove();
     if (event.key === 'Escape' && settingsDialog.open) closeDialog(settingsDialog);
   });
+
+  window.setInterval(() => tickClock(),100);
 
   prepareMenu();
   createBoard();

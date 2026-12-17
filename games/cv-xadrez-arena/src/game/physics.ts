@@ -59,6 +59,7 @@ import {
   STUN_FALL_DURATION,
   STUN_KNOCKDOWN_DURATION,
   STUN_STUMBLE_DURATION,
+  TACTICAL_DASH_DURATION_SECONDS,
   WALK_SPEED,
   findNearestSquare,
   squareToWorld,
@@ -100,6 +101,10 @@ export interface CharacterPhysicsState {
   walkCycle: number;
   emoteTimer: number;
   emoteVariant: EmoteVariant;
+  tacticalDashTimer: number;
+  tacticalDashCooldown: number;
+  tacticalDashDirX: number;
+  tacticalDashDirZ: number;
   speedRatio: number;
   leanPitch: number;
   leanRoll: number;
@@ -172,6 +177,7 @@ export interface CharacterInput {
   leftPunchPressed?: boolean;
   rightPunchPressed?: boolean;
   superPunchPressed?: boolean;
+  skillPressed?: boolean;
   grappleHeld?: boolean;
   grappleResistBoost?: number;
 }
@@ -190,6 +196,8 @@ export interface PhysicsEvent {
     | 'punch_swing'
     | 'super_punch_swing'
     | 'punch_hit'
+    | 'piece_punch_hit'
+    | 'skill_dash'
     | 'combat_drop'
     | 'stun_recover'
     | 'grapple_attempt'
@@ -210,6 +218,11 @@ export interface PhysicsEvent {
   superPunch?: boolean;
   outcome?: MoveOutcome;
 }
+
+export { TACTICAL_DASH_DURATION_SECONDS };
+export const TACTICAL_DASH_COOLDOWN_SECONDS = 8;
+const TACTICAL_DASH_SPEED = 20.5;
+const TACTICAL_DASH_LEAP_VY = 6.2;
 
 export interface PendingPromotion {
   pieceId: string;
@@ -247,6 +260,10 @@ function createInitialCharacter(color: PlayerColor): CharacterPhysicsState {
     walkCycle: 0,
     emoteTimer: 0,
     emoteVariant: 1,
+    tacticalDashTimer: 0,
+    tacticalDashCooldown: 0,
+    tacticalDashDirX: 0,
+    tacticalDashDirZ: 0,
     speedRatio: 0,
     leanPitch: 0,
     leanRoll: 0,
@@ -647,7 +664,8 @@ function findGrabbablePieceForCharacter(
       blockedReason = 'wrong_color';
       continue;
     }
-    if (engine.getTurn() !== char.color) {
+    const recoveringOwnCombatDrop = piece.combatDropTimer > 0 && piece.color === char.color;
+    if (engine.getTurn() !== char.color && !recoveringOwnCombatDrop) {
       blockedReason = 'wrong_turn';
       continue;
     }
@@ -737,7 +755,7 @@ export function evaluateGrabVsGrapplePriority(
   let bestPieceDist = Infinity;
   let bestPieceDot = -1;
 
-  if (!world.pendingPromotion && !hasAnyFallingDropPiece(world) && engine.getTurn() === char.color) {
+  if (!world.pendingPromotion && !hasAnyFallingDropPiece(world)) {
     for (const side of ['left', 'right'] as const) {
       const cand = findGrabbablePieceForCharacter(char, world, engine, side, [], false);
       if (!cand) continue;
@@ -1101,7 +1119,7 @@ function maintainHeldHandsDuringReaction(
   events: PhysicsEvent[],
   dt: number,
 ): void {
-  if (char.isKnockedDown || char.stunTimer > 0 || char.stumbleTimer > 0) {
+  if (char.isKnockedDown || char.stunTimer > 0) {
     settleSuperPunchAsMiss(char, char.leftHand);
     settleSuperPunchAsMiss(char, char.rightHand);
     char.leftHand.punchTimer = 0;
@@ -1161,7 +1179,12 @@ function stepCharacter(
   dt: number,
   events: PhysicsEvent[],
 ): void {
-  if (shouldCancelEmoteOnMovement(char.emoteVariant, input.moveForward, input.moveRight)) {
+  if (shouldCancelEmoteOnMovement(
+    char.emoteVariant,
+    input.moveForward,
+    input.moveRight,
+    input.sprintHeld,
+  )) {
     char.emoteTimer = 0;
   }
   if (
@@ -1180,6 +1203,49 @@ function stepCharacter(
   char.emoteTimer = Math.max(0, char.emoteTimer - dt * emoteTimeScale);
   const isObserver = world.cameraMode === 'observer';
   char.superPunchCooldown = Math.max(0, char.superPunchCooldown - dt);
+  char.tacticalDashTimer = Math.max(0, char.tacticalDashTimer - dt);
+  char.tacticalDashCooldown = Math.max(0, char.tacticalDashCooldown - dt);
+
+  if (
+    input.skillPressed &&
+    !isObserver &&
+    !world.pendingPromotion &&
+    !char.isKnockedDown &&
+    char.stunTimer <= 0 &&
+    char.stumbleTimer <= 0 &&
+    !char.grappleTargetColor &&
+    !char.grabbedByColor &&
+    char.grappleAttemptTimer <= 0 &&
+    char.tacticalDashCooldown <= 0
+  ) {
+    const refRightX = -refForwardZ;
+    const refRightZ = refForwardX;
+    let dashX = refForwardX * input.moveForward + refRightX * input.moveRight;
+    let dashZ = refForwardZ * input.moveForward + refRightZ * input.moveRight;
+    const dashLength = Math.hypot(dashX, dashZ);
+    if (dashLength > 0.08) {
+      dashX /= dashLength;
+      dashZ /= dashLength;
+    } else {
+      dashX = Math.sin(char.yaw);
+      dashZ = Math.cos(char.yaw);
+    }
+    char.tacticalDashDirX = dashX;
+    char.tacticalDashDirZ = dashZ;
+    char.tacticalDashTimer = TACTICAL_DASH_DURATION_SECONDS;
+    char.tacticalDashCooldown = TACTICAL_DASH_COOLDOWN_SECONDS;
+    char.yaw = Math.atan2(dashX, dashZ);
+    char.emoteTimer = 0;
+    if (char.grounded || char.coyoteTimer > 0) {
+      char.vy = TACTICAL_DASH_LEAP_VY;
+      char.grounded = false;
+      char.coyoteTimer = 0;
+    } else {
+      char.vy = Math.max(char.vy, 3.8);
+    }
+    char.squashY = 1.16;
+    events.push({ type: 'skill_dash', color: char.color, x: char.x, z: char.z });
+  }
 
   if (isObserver || world.pendingPromotion) {
     // Decelerate to rest cleanly
@@ -1418,9 +1484,43 @@ function stepCharacter(
 
   if (char.stumbleTimer > 0) {
     char.stumbleTimer = Math.max(0, char.stumbleTimer - dt);
-    char.vx = dampValue(char.vx, 0, char.grounded ? 5.8 : 2.0, dt);
-    char.vz = dampValue(char.vz, 0, char.grounded ? 5.8 : 2.0, dt);
-    char.speedRatio = dampValue(char.speedRatio, 0, 8.0, dt);
+    const refRightX = -refForwardZ;
+    const refRightZ = refForwardX;
+    let recoveryWishX = refForwardX * input.moveForward + refRightX * input.moveRight;
+    let recoveryWishZ = refForwardZ * input.moveForward + refRightZ * input.moveRight;
+    const recoveryWishLength = Math.hypot(recoveryWishX, recoveryWishZ);
+    if (recoveryWishLength > 1e-4) {
+      recoveryWishX /= Math.max(1, recoveryWishLength);
+      recoveryWishZ /= Math.max(1, recoveryWishLength);
+    }
+    const heldPieceId = char.leftHand.grabbedPieceId || char.rightHand.grabbedPieceId;
+    const heldPiece = heldPieceId ? world.pieces.get(heldPieceId) : undefined;
+    const carryFactor = heldPiece
+      ? 0.78 - (PIECE_WEIGHT[heldPiece.type] - 0.8) * 0.08
+      : 1;
+    const recoverySpeed = (input.sprintHeld ? SPRINT_SPEED * 0.62 : WALK_SPEED * 0.48) * carryFactor;
+    char.vx = dampValue(
+      char.vx,
+      recoveryWishX * recoverySpeed,
+      char.grounded ? 8.0 : 4.2,
+      dt,
+    );
+    char.vz = dampValue(
+      char.vz,
+      recoveryWishZ * recoverySpeed,
+      char.grounded ? 8.0 : 4.2,
+      dt,
+    );
+    const recoveryHorizontalSpeed = Math.hypot(char.vx, char.vz);
+    char.speedRatio = Math.min(1.25, recoveryHorizontalSpeed / WALK_SPEED);
+    if (recoveryWishLength > 0.1) {
+      const desiredYaw = Math.atan2(recoveryWishX, recoveryWishZ);
+      const diff = normalizeAngle(desiredYaw - char.yaw);
+      char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-6.0 * dt)));
+    }
+    if (char.grounded && recoveryHorizontalSpeed > 0.2) {
+      char.walkCycle += recoveryHorizontalSpeed * dt * 2.1;
+    }
     char.leanPitch = dampValue(char.leanPitch, -0.30, 10.0, dt);
     char.leanRoll = dampValue(char.leanRoll, 0, 8.0, dt);
     char.squashY = dampValue(char.squashY, 1.0, 12.0, dt);
@@ -1483,10 +1583,19 @@ function stepCharacter(
       1 - Math.min(0.45, victim.grappleStruggleMeter * 0.28 + activeResist);
     maxSpeed = GRAPPLE_DRAG_SPEED * resistancePenalty;
   }
-  const targetVx = wishX * maxSpeed;
-  const targetVz = wishZ * maxSpeed;
+  const dashActive = char.tacticalDashTimer > 0;
+  const targetVx = dashActive
+    ? char.tacticalDashDirX * TACTICAL_DASH_SPEED * carrySpeedFactor
+    : wishX * maxSpeed;
+  const targetVz = dashActive
+    ? char.tacticalDashDirZ * TACTICAL_DASH_SPEED * carrySpeedFactor
+    : wishZ * maxSpeed;
 
-  const accelLambda = char.grounded ? (isGrappling ? 10.5 : 14.0) : 5.5;
+  const accelLambda = dashActive
+    ? 24.0
+    : char.grounded
+      ? (isGrappling ? 10.5 : 14.0)
+      : 5.5;
   const prevVx = char.vx;
   const prevVz = char.vz;
   char.vx = dampValue(char.vx, targetVx, accelLambda, dt);
@@ -1495,7 +1604,7 @@ function stepCharacter(
   const horizSpeed = Math.hypot(char.vx, char.vz);
   char.speedRatio = Math.min(1.4, horizSpeed / WALK_SPEED);
 
-  // Rotate character toward opponent while grappling, otherwise toward movement direction
+  // Rotate character toward opponent while grappling, headfirst along dash, or toward movement direction
   if (isGrappling && char.grappleTargetColor) {
     const victim = world.characters[char.grappleTargetColor];
     const toVicX = victim.x - char.x;
@@ -1505,6 +1614,10 @@ function stepCharacter(
       const diff = normalizeAngle(desiredYaw - char.yaw);
       char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-14.0 * dt)));
     }
+  } else if (dashActive) {
+    const desiredYaw = Math.atan2(char.tacticalDashDirX, char.tacticalDashDirZ);
+    const diff = normalizeAngle(desiredYaw - char.yaw);
+    char.yaw = normalizeAngle(char.yaw + diff * (1 - Math.exp(-22.0 * dt)));
   } else if (wishLen > 0.1) {
     const desiredYaw = Math.atan2(wishX, wishZ);
     const diff = normalizeAngle(desiredYaw - char.yaw);
@@ -1520,8 +1633,12 @@ function stepCharacter(
   const rightZ = -Math.sin(char.yaw);
   const fwdAccel = ax * forwardX + az * forwardZ;
   const sideAccel = ax * rightX + az * rightZ;
-  const targetPitch = Math.max(-0.28, Math.min(0.28, horizSpeed * 0.022 + fwdAccel * 0.004));
-  const targetRoll = Math.max(-0.24, Math.min(0.24, -sideAccel * 0.005));
+  const targetPitch = dashActive
+    ? 0
+    : Math.max(-0.28, Math.min(0.28, horizSpeed * 0.022 + fwdAccel * 0.004));
+  const targetRoll = dashActive
+    ? 0
+    : Math.max(-0.24, Math.min(0.24, -sideAccel * 0.005));
   char.leanPitch = dampValue(char.leanPitch, targetPitch, 10.0, dt);
   char.leanRoll = dampValue(char.leanRoll, targetRoll, 10.0, dt);
 
@@ -1546,8 +1663,8 @@ function stepCharacter(
     events.push({ type: 'jump', color: char.color, x: char.x, z: char.z });
   }
 
-  // Variable jump height cut when released early
-  if (!input.jumpHeld && char.vy > 3.5) {
+  // Variable jump height cut when released early (do not cut tactical dive leap arc)
+  if (!dashActive && !input.jumpHeld && char.vy > 3.5) {
     char.vy *= Math.pow(0.45, dt * 14);
   }
 
@@ -1897,9 +2014,8 @@ function resolveCombatHits(
   for (const attackerColor of ['w', 'b'] as const) {
     const attacker = world.characters[attackerColor];
     const defender = world.characters[attackerColor === 'w' ? 'b' : 'w'];
-
-    // Do not consume or resolve punches against an opponent who is down or still recovering.
-    if (defender.isKnockedDown || defender.stunTimer > 0 || defender.pushCooldown > 0) continue;
+    const defenderCanBeHit =
+      !defender.isKnockedDown && defender.stunTimer <= 0 && defender.pushCooldown <= 0;
 
     const fwdX = Math.sin(attacker.yaw);
     const fwdZ = Math.cos(attacker.yaw);
@@ -1930,8 +2046,6 @@ function resolveCombatHits(
       const toDefX = defender.x - attacker.x;
       const toDefZ = defender.z - attacker.z;
       const centerDist = Math.hypot(toDefX, toDefZ);
-      if (centerDist > maxCenterDist) continue;
-
       const strikeProgress =
         1 - (hand.punchTimer - activeEnd) / (windupEnd - activeEnd);
       const maxReach = isSuperPunch ? SUPER_PUNCH_REACH : PUNCH_REACH;
@@ -1945,6 +2059,76 @@ function resolveCombatHits(
       const fistX = attacker.x + fwdX * reach + leftX * sideSign * 0.30;
       const fistY = attacker.y + 1.48;
       const fistZ = attacker.z + fwdZ * reach + leftZ * sideSign * 0.30;
+
+      // A dropped piece can be shoved while it is loose. It uses the same
+      // active punch window and consumes the strike's charge just like a hit.
+      let droppedPieceHit: PiecePhysicsState | null = null;
+      let droppedPieceHitDistance = Infinity;
+      for (const piece of world.pieces.values()) {
+        if (
+          piece.captured ||
+          piece.heldBy ||
+          piece.fallingFromDrop ||
+          piece.combatDropTimer <= 0 ||
+          piece.settlingTarget
+        ) continue;
+        const pieceCenterY = piece.y + PIECE_HEIGHT[piece.type] * 0.45;
+        if (Math.abs(pieceCenterY - fistY) > 1.15) continue;
+        const { dist, t } = distPointToSegmentXZ(
+          piece.x,
+          piece.z,
+          shoulderX,
+          shoulderZ,
+          fistX,
+          fistZ,
+        );
+        const hitRadius = PIECE_COLLISION_RADIUS[piece.type] * 0.72 + (isSuperPunch ? 0.38 : 0.25);
+        if (t > 0.05 && dist <= hitRadius && dist < droppedPieceHitDistance) {
+          droppedPieceHit = piece;
+          droppedPieceHitDistance = dist;
+        }
+      }
+      if (droppedPieceHit) {
+        hand.punchHitRegistered = true;
+        if (!hand.punchChargeConsumed) {
+          hand.punchChargeConsumed = true;
+          const chargeCost = isSuperPunch ? 3 : 1;
+          for (let charge = 0; charge < chargeCost; charge++) {
+            consumeCombatCharge(attacker);
+          }
+        }
+        const shoveX = droppedPieceHit.x - attacker.x;
+        const shoveZ = droppedPieceHit.z - attacker.z;
+        const shoveLength = Math.hypot(shoveX, shoveZ);
+        const dirX = shoveLength > 1e-4 ? shoveX / shoveLength : fwdX;
+        const dirZ = shoveLength > 1e-4 ? shoveZ / shoveLength : fwdZ;
+        const shoveForce = isSuperPunch ? 8.2 : 5.1;
+        droppedPieceHit.fallingFromDrop = false;
+        droppedPieceHit.heldBy = null;
+        droppedPieceHit.heldHands = 0;
+        droppedPieceHit.settlingTarget = null;
+        droppedPieceHit.y = BOARD_SURFACE_Y;
+        droppedPieceHit.vy = 0;
+        droppedPieceHit.vx = Math.max(-8, Math.min(8, droppedPieceHit.vx * 0.25 + dirX * shoveForce));
+        droppedPieceHit.vz = Math.max(-8, Math.min(8, droppedPieceHit.vz * 0.25 + dirZ * shoveForce));
+        droppedPieceHit.tiltX = Math.max(-0.32, Math.min(0.32, dirZ * 0.18));
+        droppedPieceHit.tiltZ = Math.max(-0.32, Math.min(0.32, -dirX * 0.18));
+        droppedPieceHit.combatDropTimer = Math.max(droppedPieceHit.combatDropTimer, 1.25);
+        events.push({
+          type: 'piece_punch_hit',
+          color: attacker.color,
+          side,
+          superPunch: isSuperPunch,
+          pieceId: droppedPieceHit.id,
+          x: droppedPieceHit.x,
+          z: droppedPieceHit.z,
+        });
+        break;
+      }
+
+      // Do not consume or resolve punches against an opponent who is down or still recovering.
+      if (centerDist > maxCenterDist) continue;
+      if (!defenderCanBeHit) continue;
 
       // Check defender's torso center and both upper-body shoulders so hits connect cleanly even when carrying pieces
       const centerSeg = distPointToSegmentXZ(
@@ -2117,11 +2301,10 @@ function resolveCombatHits(
       endGrapplePair(world, defender.color, 'break', events);
     }
 
-    // Two-hand grip can soften the first hits, but it never keeps a piece attached after impact.
+    // A two-hand grip can protect the carried piece against the first two normal hits.
+    // One-hand carries still drop immediately, and a third hit breaks the two-hand grip.
     let twoHandProtected = false;
-    // Any confirmed hit breaks the carry grip; this also prevents stale online
-    // button state from keeping a piece attached during a stumble or fall.
-    let shouldReleasePiece = Boolean(
+    let shouldReleasePiece = !twoHandPiece && Boolean(
       defender.leftHand.grabbedPieceId || defender.rightHand.grabbedPieceId,
     );
     if (twoHandPiece) {
