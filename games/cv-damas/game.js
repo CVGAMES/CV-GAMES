@@ -835,7 +835,7 @@
     if (lobbyFootnote) lobbyFootnote.hidden = false;
     if (lobbyCopy) {
       lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
-      lobbyCopy.querySelector('p:last-child').textContent = 'Jogue no mesmo dispositivo ou desafie o computador. Capturas são obrigatórias e a sequência que captura mais peças tem prioridade.';
+      lobbyCopy.querySelector('p:last-child').textContent = 'Encontre alguém online, treine contra o computador ou jogue no mesmo dispositivo. Não precisa vincular uma conta.';
     }
     ui.startComputer?.focus({ preventScroll:true });
   }

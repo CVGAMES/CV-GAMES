@@ -14,6 +14,9 @@
 .checkers-kicker { margin:0 0 .35rem; color:#9de1bf; font-size:.65rem; font-weight:950; letter-spacing:.16em; }
 .checkers-lobby-copy h2 { margin:0; font-size:clamp(1.5rem,3vw,2rem); letter-spacing:-.04em; }
 .checkers-lobby-copy > p:last-child { margin:.45rem 0 0; color:var(--muted); }
+.checkers-local-play { margin-top:1.15rem; padding-top:1.05rem; border-top:1px solid var(--line); }
+.checkers-local-heading h3 { margin:0; font-size:1rem; letter-spacing:-.02em; }
+.checkers-local-heading p:last-child { margin:.28rem 0 0; color:var(--muted); font-size:.78rem; }
 .checkers-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin-top:1.15rem; }
 .checkers-mode-grid[hidden],.checkers-lobby-footnote[hidden] { display:none !important; }
 .checkers-mode-card { display:flex; min-height:14rem; flex-direction:column; align-items:flex-start; gap:.5rem; padding:1.1rem; border:1px solid var(--line); border-radius:1rem; background:var(--bg-soft); color:var(--text); text-align:left; }

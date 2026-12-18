@@ -31,17 +31,44 @@
     let presenceTimer = 0;
     let startTimer = 0;
     let initialPresenceResolve = null;
+    let queueChannel = null;
+    let queueIdentity = null;
+    let queueSessionId = '';
+    let queueJoinedAt = 0;
+    let queueLocalState = 'idle';
+    let queueTracked = false;
+    let queueDisposed = false;
+    let queueCompleting = false;
+    let queueOffer = null;
+    let queuePendingOffer = null;
+    let queueOfferRetryTimer = 0;
+    let queueAcceptRetryTimer = 0;
+    let queueOfferExpiryTimer = 0;
+    let lastQueueOfferAt = 0;
+    let lastQueueAcceptAt = 0;
 
     container.hidden = false;
     container.classList.add('board-room-panel');
     container.innerHTML = `
-      <div class="board-room-heading"><span class="board-room-icon" aria-hidden="true">⌁</span><div><p class="board-room-eyebrow">JOGUE PELA INTERNET</p><h3>Sala privada com amigos</h3><p>Crie uma sala e envie o código para a outra pessoa.</p></div></div>
-      <div class="board-room-actions">
-        <button class="board-room-create" type="button" data-room-create>＋ Criar sala</button>
-        <form class="board-room-join" data-room-join-form><label for="board-room-code">Entrar com código</label><div><input id="board-room-code" data-room-code maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1-DEFGH" aria-label="Código da sala"><button type="submit">Entrar</button></div></form>
+      <div class="board-room-heading"><span class="board-room-icon" aria-hidden="true">⌁</span><div><p class="board-room-eyebrow">JOGUE PELA INTERNET</p><h3>Partidas online</h3><p>Encontre alguém para jogar agora ou convide um amigo para sua sala.</p></div></div>
+      <div class="board-online-grid">
+        <article class="board-online-card board-quick-card">
+          <div class="board-online-card-heading"><span aria-hidden="true">⚡</span><div><p class="board-room-eyebrow">SEM ESPERA PARA COMBINAR</p><h4>Partida rápida</h4></div></div>
+          <p class="board-online-description">Entra na fila e conecta você automaticamente com outra pessoa deste jogo.</p>
+          <button class="board-quick-start" type="button" data-quick-start>Procurar partida</button>
+          <div class="board-queue-live" data-queue-live hidden aria-live="polite"><div><span class="board-room-pulse"></span><p data-queue-status>Entrando na fila…</p></div><strong data-queue-count>1 na fila</strong></div>
+        </article>
+        <article class="board-online-card board-private-card">
+          <div class="board-online-card-heading"><span aria-hidden="true">✉</span><div><p class="board-room-eyebrow">SÓ PARA QUEM TEM O CÓDIGO</p><h4>Sala privada</h4></div></div>
+          <p class="board-online-description">Crie uma sala para convidar alguém ou entre com o código que recebeu.</p>
+          <div class="board-room-actions">
+            <button class="board-room-create" type="button" data-room-create>＋ Criar sala</button>
+            <form class="board-room-join" data-room-join-form><label for="board-room-code">Código da sala</label><div><input id="board-room-code" data-room-code maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1-DEFGH" aria-label="Código da sala"><button type="submit">Entrar</button></div></form>
+          </div>
+        </article>
       </div>
       <div class="board-room-live" data-room-live hidden aria-live="polite"><div><span class="board-room-pulse" data-room-pulse></span><p data-room-status>Conectando à sala…</p></div><code data-room-code-display hidden></code><button type="button" data-room-copy hidden>Copiar código</button><button type="button" class="board-room-cancel" data-room-cancel>Cancelar</button></div>
-      <p class="board-room-note" data-room-note>Para jogar online, entre com sua conta Google e conclua seu nick no <a href="../../perfil.html">Perfil CV Games</a>.</p>
+      <p class="board-room-note" data-room-note>Você pode entrar como <strong>Jogador</strong>, sem vincular conta. Essas partidas ainda não contam para um ranking online.</p>
     `;
 
     const createButton = container.querySelector('[data-room-create]');
@@ -54,12 +81,22 @@
     const copyButton = container.querySelector('[data-room-copy]');
     const cancelButton = container.querySelector('[data-room-cancel]');
     const pulse = container.querySelector('[data-room-pulse]');
+    const quickButton = container.querySelector('[data-quick-start]');
+    const queueLive = container.querySelector('[data-queue-live]');
+    const queueStatus = container.querySelector('[data-queue-status]');
+    const queueCount = container.querySelector('[data-queue-count]');
+
+    function setRoomControlsDisabled(disabled) {
+      const unavailable = disabled || Boolean(currentRoom && !closed);
+      createButton.disabled = unavailable;
+      codeInput.disabled = unavailable;
+      joinForm.querySelector('button').disabled = unavailable;
+    }
 
     function showError(message) {
       livePanel.hidden = true;
-      createButton.disabled = false;
-      codeInput.disabled = false;
-      joinForm.querySelector('button').disabled = false;
+      setRoomControlsDisabled(false);
+      quickButton.disabled = false;
       note.textContent = message;
       note.dataset.error = 'true';
     }
@@ -70,9 +107,8 @@
       statusText.textContent = message;
       livePanel.dataset.state = 'connecting';
       pulse.classList.remove('is-ready');
-      createButton.disabled = true;
-      codeInput.disabled = true;
-      joinForm.querySelector('button').disabled = true;
+      setRoomControlsDisabled(true);
+      quickButton.disabled = true;
       codeDisplay.hidden = true;
       copyButton.hidden = true;
       container.scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -86,12 +122,16 @@
     }
 
     async function getIdentity() {
-      const session = await auth.getAuthorizedSession();
-      if (!session?.user?.id) throw new Error('Entre com o Google no Perfil CV Games para criar ou entrar em uma sala online.');
-      const profile = await auth.getProfile({ session });
-      const nickname = String(profile?.nickname_display || profile?.nickname || '').trim();
-      if (!nickname) throw new Error('Finalize seu nick na página Perfil antes de jogar online.');
-      return { nickname:nickname.slice(0,24), playerId:crypto.randomUUID() };
+      let session = null;
+      try { session = await auth.getAuthorizedSession(); } catch { session = null; }
+      if (session?.user?.id) {
+        try {
+          const profile = await auth.getProfile({ session });
+          const nickname = String(profile?.nickname_display || profile?.nickname || '').trim();
+          if (nickname) return { nickname:nickname.slice(0,24), playerId:crypto.randomUUID(), accountId:session.user.id };
+        } catch { /* A conta ainda pode jogar como convidada. */ }
+      }
+      return { nickname:'Jogador', playerId:crypto.randomUUID(), accountId:'' };
     }
 
     function roomTopic(code) { return `cv-board:${gameId}:${code}`; }
@@ -128,6 +168,270 @@
         type:'broadcast', event:'cv-board',
         payload:{ ...details, type, senderId:self.playerId, senderName:self.nickname }
       }).then((status) => status === 'ok').catch(() => false);
+    }
+
+    function quickMembers() {
+      if (!queueChannel) return [];
+      const unique = new Map();
+      for (const item of flattenPresence(queueChannel)) {
+        if (item?.gameId === gameId && typeof item.sessionId === 'string' &&
+            ['searching','offering','paired'].includes(item.quickMatchState)) {
+          unique.set(item.sessionId, item);
+        }
+      }
+      return [...unique.values()].sort((a,b) => Number(a.joinedAt) - Number(b.joinedAt) || a.sessionId.localeCompare(b.sessionId));
+    }
+
+    function waitingCount() {
+      const waiting = quickMembers().filter((item) => item.quickMatchState === 'searching' || item.quickMatchState === 'offering');
+      const hasSelf = waiting.some((item) => item.sessionId === queueSessionId);
+      return Math.max(waiting.length, queueLocalState === 'searching' || queueLocalState === 'offering' ? (hasSelf ? waiting.length : waiting.length + 1) : 0);
+    }
+
+    function publishQueue(message, status = 'searching') {
+      if (status === 'idle') {
+        queueLive.hidden = true;
+        quickButton.disabled = false;
+        quickButton.textContent = 'Procurar partida';
+        setRoomControlsDisabled(false);
+        return;
+      }
+      queueLive.hidden = false;
+      queueStatus.textContent = message;
+      queueCount.textContent = `${waitingCount()} ${waitingCount() === 1 ? 'pessoa' : 'pessoas'} na fila`;
+      queueLive.dataset.state = status;
+      quickButton.disabled = status === 'matched' || status === 'connecting';
+      quickButton.textContent = status === 'matched' ? 'Conectando à partida…' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
+      setRoomControlsDisabled(status !== 'error');
+    }
+
+    async function trackQueue(state, invitationSessionId = '', code = '', role = 'host') {
+      if (!queueChannel || queueDisposed) return false;
+      queueLocalState = state;
+      try {
+        const result = await queueChannel.track({
+          gameId,
+          sessionId:queueSessionId,
+          joinedAt:queueJoinedAt,
+          quickMatchState:state,
+          ...(state === 'offering' ? { invitationSessionId, roomCode:code } : {}),
+          ...(state === 'paired' ? { opponentSessionId:invitationSessionId, roomCode:code, matchRole:role } : {})
+        });
+        if (result !== 'ok' && !queueDisposed) throw new Error('A fila perdeu a conexão. Tente procurar partida novamente.');
+        return result === 'ok';
+      } catch (error) {
+        if (!queueDisposed) failQueue(error?.message || 'A fila perdeu a conexão. Tente procurar partida novamente.');
+        return false;
+      }
+    }
+
+    function sendQueue(event, payload) {
+      if (!queueChannel || queueDisposed) return Promise.resolve(false);
+      return queueChannel.send({ type:'broadcast', event, payload }).then((status) => status === 'ok').catch(() => false);
+    }
+
+    function clearQueueTimers() {
+      window.clearInterval(queueOfferRetryTimer);
+      window.clearInterval(queueAcceptRetryTimer);
+      window.clearTimeout(queueOfferExpiryTimer);
+      queueOfferRetryTimer = 0;
+      queueAcceptRetryTimer = 0;
+      queueOfferExpiryTimer = 0;
+    }
+
+    async function removeQueueChannel() {
+      const channel = queueChannel;
+      queueChannel = null;
+      queueDisposed = true;
+      clearQueueTimers();
+      if (channel) {
+        try { await channel.untrack(); } catch { /* A desconexão libera a presença automaticamente. */ }
+        try { await client.removeChannel(channel); } catch { /* O canal já pode ter sido encerrado. */ }
+      }
+    }
+
+    function failQueue(message) {
+      if (queueDisposed) return;
+      void removeQueueChannel();
+      queueTracked = false;
+      queueLocalState = 'idle';
+      queueCompleting = false;
+      publishQueue(message, 'error');
+    }
+
+    async function cancelQuickMatch(force = false) {
+      if (queueCompleting && !force) return;
+      if (force) queueCompleting = false;
+      const wasActive = Boolean(queueChannel);
+      await removeQueueChannel();
+      queueIdentity = null;
+      queueSessionId = '';
+      queueTracked = false;
+      queueLocalState = 'idle';
+      queuePendingOffer = null;
+      queueOffer = null;
+      queueCompleting = false;
+      if (wasActive || !queueLive.hidden) publishQueue('', 'idle');
+    }
+
+    function sendOfferIfNeeded() {
+      if (!queueOffer || queueDisposed || queueLocalState !== 'offering') return;
+      if (Date.now() - lastQueueOfferAt < 1400) return;
+      lastQueueOfferAt = Date.now();
+      void sendQueue('quick-offer', { fromSessionId:queueSessionId, toSessionId:queueOffer.guestSessionId, code:queueOffer.code });
+    }
+
+    function sendAcceptIfNeeded() {
+      if (!queuePendingOffer || queueDisposed || queueLocalState !== 'searching') return;
+      if (Date.now() - lastQueueAcceptAt < 1100) return;
+      lastQueueAcceptAt = Date.now();
+      void sendQueue('quick-accept', { fromSessionId:queueSessionId, toSessionId:queuePendingOffer.leaderSessionId, code:queuePendingOffer.code });
+    }
+
+    async function startMatchedRoom(role, code, opponentSessionId, opponentNickname) {
+      if (queueCompleting || queueDisposed || !queueIdentity) return;
+      queueCompleting = true;
+      clearQueueTimers();
+      publishQueue(`Partida encontrada com ${opponentNickname}. Conectando…`, 'matched');
+      if (!await trackQueue('paired', opponentSessionId, code, role) || queueDisposed) return;
+      if (role === 'host') {
+        await sendQueue('quick-commit', { fromSessionId:queueSessionId, toSessionId:opponentSessionId, code, nickname:'Jogador' });
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        if (queueDisposed) return;
+      }
+      const identity = queueIdentity;
+      await removeQueueChannel();
+      queueIdentity = null;
+      queueSessionId = '';
+      queueTracked = false;
+      queueCompleting = false;
+      publishQueue('', 'idle');
+      if (role === 'host') await createRoom(code, identity);
+      else await joinRoom(code, identity, 8000);
+    }
+
+    async function beginQueueOffer(guest) {
+      if (queueLocalState !== 'searching' || queueDisposed || queueOffer) return;
+      const code = makeCode();
+      queueOffer = { guestSessionId:guest.sessionId, code };
+      lastQueueOfferAt = 0;
+      if (!await trackQueue('offering', guest.sessionId, code, 'host') || queueDisposed) return;
+      publishQueue('Encontramos alguém. Aguardando a confirmação da outra pessoa…');
+      sendOfferIfNeeded();
+      queueOfferRetryTimer = window.setInterval(sendOfferIfNeeded, 1500);
+      queueOfferExpiryTimer = window.setTimeout(async () => {
+        if (queueLocalState !== 'offering' || queueDisposed || queueCompleting) return;
+        clearQueueTimers();
+        queueOffer = null;
+        lastQueueOfferAt = 0;
+        if (!await trackQueue('searching') || queueDisposed) return;
+        publishQueue('Continuamos procurando uma partida.');
+        syncQueue();
+      }, 12000);
+    }
+
+    async function completeAsHost(guest) {
+      if (queueCompleting || queueDisposed || !queueOffer) return;
+      const code = queueOffer.code;
+      const guestName = String(guest.nickname || 'Jogador').slice(0,24);
+      await startMatchedRoom('host', code, guest.sessionId, guestName);
+    }
+
+    async function completeAsGuest(leaderSessionId, code, leaderNickname) {
+      if (queueCompleting || queueDisposed || queueLocalState !== 'searching') return;
+      const name = String(leaderNickname || 'Jogador').slice(0,24);
+      await startMatchedRoom('guest', code, leaderSessionId, name);
+    }
+
+    function syncQueue() {
+      if (!queueChannel || queueDisposed || !queueTracked || queueCompleting) return;
+      const members = quickMembers();
+      const count = waitingCount();
+      queueCount.textContent = `${count} ${count === 1 ? 'pessoa' : 'pessoas'} na fila`;
+
+      const pairedHost = members.find((item) => item.quickMatchState === 'paired' && item.matchRole === 'host' && item.opponentSessionId === queueSessionId && typeof item.roomCode === 'string');
+      if (pairedHost && queueLocalState === 'searching') {
+        queuePendingOffer = { leaderSessionId:pairedHost.sessionId, code:pairedHost.roomCode };
+        void completeAsGuest(pairedHost.sessionId, pairedHost.roomCode, pairedHost.nickname);
+        return;
+      }
+
+      const invitation = members.find((item) => item.quickMatchState === 'offering' && item.invitationSessionId === queueSessionId && typeof item.roomCode === 'string');
+      if (invitation && queueLocalState === 'searching') {
+        queuePendingOffer = { leaderSessionId:invitation.sessionId, code:invitation.roomCode };
+        sendAcceptIfNeeded();
+        if (!queueAcceptRetryTimer) queueAcceptRetryTimer = window.setInterval(sendAcceptIfNeeded, 1200);
+        return;
+      }
+
+      if (queueLocalState === 'offering') { sendOfferIfNeeded(); return; }
+      if (queueLocalState !== 'searching') return;
+      const reserved = new Set();
+      for (const member of members) {
+        if (member.quickMatchState === 'offering') {
+          reserved.add(member.sessionId);
+          if (member.invitationSessionId) reserved.add(member.invitationSessionId);
+        }
+      }
+      const waiting = members.filter((item) => item.quickMatchState === 'searching' && !reserved.has(item.sessionId));
+      if (waiting.length >= 2 && waiting[0].sessionId === queueSessionId) void beginQueueOffer(waiting[1]);
+    }
+
+    function handleQueueOffer({ payload } = {}) {
+      const message = payload || {};
+      if (queueDisposed || message.toSessionId !== queueSessionId || typeof message.fromSessionId !== 'string' || typeof message.code !== 'string' || queueLocalState !== 'searching') return;
+      const invitation = quickMembers().find((item) => item.sessionId === message.fromSessionId && item.quickMatchState === 'offering' && item.invitationSessionId === queueSessionId && item.roomCode === message.code);
+      if (!invitation) return;
+      queuePendingOffer = { leaderSessionId:message.fromSessionId, code:message.code };
+      sendAcceptIfNeeded();
+    }
+
+    function handleQueueAccept({ payload } = {}) {
+      const message = payload || {};
+      if (queueDisposed || queueLocalState !== 'offering' || !queueOffer || message.toSessionId !== queueSessionId || message.fromSessionId !== queueOffer.guestSessionId || message.code !== queueOffer.code) return;
+      const guest = quickMembers().find((item) => item.sessionId === queueOffer.guestSessionId);
+      if (guest) void completeAsHost(guest);
+    }
+
+    function handleQueueCommit({ payload } = {}) {
+      const message = payload || {};
+      if (queueDisposed || queueLocalState !== 'searching' || message.toSessionId !== queueSessionId || typeof message.fromSessionId !== 'string' || typeof message.code !== 'string') return;
+      if (!queuePendingOffer || queuePendingOffer.leaderSessionId !== message.fromSessionId || queuePendingOffer.code !== message.code) return;
+      void completeAsGuest(message.fromSessionId, message.code, String(message.nickname || 'Jogador'));
+    }
+
+    async function startQuickMatch() {
+      if (queueChannel && !queueCompleting) { await cancelQuickMatch(); return; }
+      if (!client) { publishQueue('O serviço online não está disponível agora.', 'error'); return; }
+      queueDisposed = false;
+      queueCompleting = false;
+      queueTracked = false;
+      queueLocalState = 'connecting';
+      queueOffer = null;
+      queuePendingOffer = null;
+      lastQueueOfferAt = 0;
+      lastQueueAcceptAt = 0;
+      publishQueue('Conectando à fila…', 'connecting');
+      try {
+        queueIdentity = await getIdentity();
+        queueSessionId = queueIdentity.playerId;
+        queueJoinedAt = Date.now();
+        const channel = client.channel(`cv-board-queue:${gameId}`, {
+          config:{ private:true, broadcast:{ ack:true, self:false }, presence:{ key:queueSessionId } }
+        });
+        queueChannel = channel;
+        channel.on('presence', { event:'sync' }, syncQueue);
+        channel.on('broadcast', { event:'quick-offer' }, handleQueueOffer);
+        channel.on('broadcast', { event:'quick-accept' }, handleQueueAccept);
+        channel.on('broadcast', { event:'quick-commit' }, handleQueueCommit);
+        await subscribe(channel);
+        queueTracked = await trackQueue('searching');
+        if (!queueTracked || queueDisposed) return;
+        publishQueue('Você está na fila. Aguarde outra pessoa ou cancele a busca.');
+        syncQueue();
+      } catch (error) {
+        failQueue(error?.message || 'Não foi possível entrar na fila agora.');
+      }
     }
 
     function currentPlayers() {
@@ -201,10 +505,10 @@
         channel.subscribe((status) => {
           if (settled) return;
           if (status === 'SUBSCRIBED') { settled = true; window.clearTimeout(timeout); resolve(); }
-          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             settled = true;
             window.clearTimeout(timeout);
-            reject(new Error('O canal online não foi autorizado. Aplique a migração de salas privadas do CV Games no Supabase e tente novamente.'));
+            reject(new Error('O serviço de partidas online não autorizou a conexão. As políticas online de CV Quadrados e Damas precisam estar ativas no Supabase.'));
           }
         });
       });
@@ -227,11 +531,10 @@
       return channel;
     }
 
-    async function createRoom() {
-      setBusy('Validando seu perfil e criando uma sala…');
+    async function createRoom(code = makeCode(), identityOverride = null) {
+      setBusy('Preparando sua sala online…');
       try {
-        const identity = await getIdentity();
-        const code = makeCode();
+        const identity = identityOverride || await getIdentity();
         const channel = createChannel(code, identity, 'host');
         await subscribe(channel);
         const tracked = await channel.track(self);
@@ -263,15 +566,15 @@
       });
     }
 
-    async function joinRoom(value) {
+    async function joinRoom(value, identityOverride = null, hostTimeout = 1800) {
       const code = String(value || '').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,9);
       if (code.length !== 9) { showError('O código precisa ter 9 letras ou números.'); return; }
       setBusy('Procurando a sala…');
       try {
-        const identity = await getIdentity();
+        const identity = identityOverride || await getIdentity();
         const channel = createChannel(code, identity, 'guest');
         await subscribe(channel);
-        const peers = await waitForHost();
+        const peers = await waitForHost(hostTimeout);
         const hosts = peers.filter((item) => item.role === 'host');
         if (hosts.length !== 1 || peers.some((item) => item.role === 'guest')) {
           await leave();
@@ -296,6 +599,7 @@
     }
 
     async function leave() {
+      await cancelQuickMatch(true);
       const channel = currentRoom;
       if (presenceTimer) window.clearTimeout(presenceTimer);
       if (startTimer) window.clearTimeout(startTimer);
@@ -313,15 +617,15 @@
       callbacks.onConnection?.(false, '');
       if (!container.isConnected) return;
       livePanel.hidden = true;
-      createButton.disabled = false;
-      codeInput.disabled = false;
-      joinForm.querySelector('button').disabled = false;
-      note.innerHTML = 'Para jogar online, entre com sua conta Google e conclua seu nick no <a href="../../perfil.html">Perfil CV Games</a>.';
+      setRoomControlsDisabled(false);
+      quickButton.disabled = false;
+      note.innerHTML = 'Você pode entrar como <strong>Jogador</strong>, sem vincular conta. Essas partidas ainda não contam para um ranking online.';
       note.dataset.error = 'false';
     }
 
-    createButton.addEventListener('click', createRoom);
+    createButton.addEventListener('click', () => { void createRoom(); });
     joinForm.addEventListener('submit', (event) => { event.preventDefault(); void joinRoom(codeInput.value); });
+    quickButton.addEventListener('click', () => { void startQuickMatch(); });
     cancelButton.addEventListener('click', () => { void leave(); });
     copyButton.addEventListener('click', async () => {
       try {

@@ -543,7 +543,7 @@
     modeChoices.hidden = false;
     lobbyFootnote.hidden = false;
     lobbyCopy.querySelector('h2').textContent = 'Quem vai jogar?';
-    lobbyCopy.querySelector('p:last-child').textContent = 'Dispute o tabuleiro com alguém no mesmo dispositivo ou enfrente o computador.';
+    lobbyCopy.querySelector('p:last-child').textContent = 'Encontre alguém online, treine contra o computador ou jogue no mesmo dispositivo. Não precisa vincular uma conta.';
   }
   async function newGame() {
     if (state.history.length && !await window.CV_GAMES_DIALOG.confirm({
