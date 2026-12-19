@@ -33,6 +33,7 @@
     let peerId = '';
     let peerName = '';
     let started = false;
+    let roomRound = 0;
     let closed = false;
     let presenceTimer = 0;
     let startTimer = 0;
@@ -114,6 +115,15 @@
       quickButton.disabled = false;
       note.textContent = message;
       note.dataset.error = 'true';
+      if (queueLive.dataset.state === 'matched') {
+        queueLive.hidden = false;
+        queueLive.dataset.state = 'error';
+        queueStatus.textContent = message;
+        queueCount.hidden = false;
+        pulse.classList.remove('is-ready');
+        quickLabel.textContent = 'Tentar novamente';
+        callbacks.onQueue?.({ message, status:'error', count:0 });
+      }
     }
 
     function setBusy(message) {
@@ -167,14 +177,20 @@
         peerId = String(message.senderId);
         peerName = String(message.hostName || 'Anfitrião').slice(0,24);
         started = true;
+        roomRound = 1;
         showStatus(`Partida iniciada contra ${String(message.guestName || self.nickname).slice(0,24)}.`, 'ready');
+        clearQueueDisplay();
         callbacks.onConnection?.(true, peerName);
-        callbacks.onStart({ color:colorsFor(gameId).guest, role:'guest', hostName:peerName, guestName:self.nickname, code:activeCode });
+        callbacks.onStart({ ...matchInfo('guest', roomRound), hostName:peerName, guestName:self.nickname });
         return;
       }
       if (message.senderId !== peerId) return;
       if (message.type === 'move') callbacks.onMove?.(message.move);
       else if (message.type === 'resign') callbacks.onResign?.(message.color);
+      else if (message.type === 'next-round') receiveNextRound(message.round);
+      else if (message.type === 'rematch-request') {
+        if (callbacks.isMatchOver?.() === true) callbacks.onRematchRequest?.(String(message.senderName || peerName).slice(0,24));
+      } else if (message.type === 'rematch-start') receiveRematch(message.round);
     }
 
     function send(type, details = {}) {
@@ -206,6 +222,9 @@
     function publishQueue(message, status = 'searching') {
       if (status === 'idle') {
         queueLive.hidden = true;
+        queueLive.dataset.state = 'idle';
+        queueCount.hidden = false;
+        pulse.classList.remove('is-ready');
         quickButton.disabled = false;
         quickLabel.textContent = 'Procurar partida';
         setRoomControlsDisabled(false);
@@ -215,11 +234,24 @@
       queueLive.hidden = false;
       queueStatus.textContent = message;
       queueCount.textContent = `${waitingCount()} ${waitingCount() === 1 ? 'pessoa' : 'pessoas'} na fila`;
+      queueCount.hidden = status === 'matched';
       queueLive.dataset.state = status;
+      pulse.classList.toggle('is-ready', status === 'matched');
       quickButton.disabled = status === 'matched' || status === 'connecting';
-      quickLabel.textContent = status === 'matched' ? 'Conectando à partida…' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
+      quickLabel.textContent = status === 'matched' ? 'Partida encontrada!' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
       setRoomControlsDisabled(status !== 'error');
       callbacks.onQueue?.({ message, status, count:waitingCount() });
+    }
+
+    function clearQueueDisplay() {
+      queueLive.hidden = true;
+      queueLive.dataset.state = 'idle';
+      queueCount.hidden = false;
+      pulse.classList.remove('is-ready');
+      quickButton.disabled = false;
+      quickLabel.textContent = 'Procurar partida';
+      setRoomControlsDisabled(false);
+      callbacks.onQueue?.({ message:'', status:'idle', count:0 });
     }
 
     async function trackQueue(state, invitationSessionId = '', code = '', role = 'host') {
@@ -322,7 +354,6 @@
       queueSessionId = '';
       queueTracked = false;
       queueCompleting = false;
-      publishQueue('', 'idle');
       if (role === 'host') await createRoom(code, identity);
       else await joinRoom(code, identity, 8000);
     }
@@ -461,6 +492,27 @@
       return Boolean(queueChannel);
     }
 
+    async function nextRound() {
+      if (!currentRoom || closed || !started || callbacks.isMatchOver?.() !== true) return false;
+      const round = roomRound + 1;
+      if (!await send('next-round', { round })) return false;
+      receiveNextRound(round);
+      return true;
+    }
+
+    async function requestRematch() {
+      if (!currentRoom || closed || !started || callbacks.isMatchOver?.() !== true) return false;
+      return send('rematch-request');
+    }
+
+    async function acceptRematch() {
+      if (!currentRoom || closed || !started || callbacks.isMatchOver?.() !== true) return false;
+      const round = roomRound + 1;
+      if (!await send('rematch-start', { round })) return false;
+      receiveRematch(round);
+      return true;
+    }
+
     function currentPlayers() {
       return flattenPresence(currentRoom).filter((item) => item.gameId === gameId && item.playerId);
     }
@@ -512,8 +564,10 @@
               return;
             }
             started = true;
+            roomRound = 1;
             showStatus(`Partida iniciada contra ${peerName}.`, 'ready');
-            callbacks.onStart({ color:colorsFor(gameId).host, role:'host', hostName:self.nickname, guestName:peerName, code:activeCode });
+            clearQueueDisplay();
+            callbacks.onStart({ ...matchInfo('host', roomRound), hostName:self.nickname, guestName:peerName });
           }, 240);
         }
       } else {
@@ -532,6 +586,30 @@
 
     function opponentColor() {
       return isHost ? colorsFor(gameId).guest : colorsFor(gameId).host;
+    }
+
+    function matchInfo(role, round = roomRound) {
+      const colors = colorsFor(gameId);
+      return {
+        color:role === 'host' ? colors.host : colors.guest,
+        role,
+        hostName:isHost ? self?.nickname || 'Anfitrião' : peerName || 'Anfitrião',
+        guestName:isHost ? peerName || 'Convidado' : self?.nickname || 'Convidado',
+        code:activeCode,
+        round
+      };
+    }
+
+    function receiveNextRound(round) {
+      if (!Number.isSafeInteger(round) || round !== roomRound + 1 || callbacks.isMatchOver?.() !== true) return;
+      roomRound = round;
+      callbacks.onNextRound?.({ round });
+    }
+
+    function receiveRematch(round) {
+      if (!Number.isSafeInteger(round) || round !== roomRound + 1 || callbacks.isMatchOver?.() !== true) return;
+      roomRound = round;
+      callbacks.onRematchStart?.(matchInfo(isHost ? 'host' : 'guest', round));
     }
 
     function ownColor() {
@@ -564,6 +642,7 @@
       peerId = '';
       peerName = '';
       started = false;
+      roomRound = 0;
       closed = false;
       activeCode = code;
       const channel = client.channel(roomTopic(code), {
@@ -692,6 +771,9 @@
       sendMove:(move) => send('move',{ move }),
       sendResign:(color) => send('resign',{ color }),
       queueAgain,
+      nextRound,
+      requestRematch,
+      acceptRematch,
       leave,
       isActive:() => Boolean(currentRoom && !closed),
       code:() => activeCode

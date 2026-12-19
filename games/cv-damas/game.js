@@ -1086,7 +1086,7 @@
       ui.resultQueueStatus.hidden = !active;
       ui.resultNewGame.disabled = status === 'connecting' || status === 'matched';
       ui.resultNewGame.textContent = status === 'connecting' ? 'Conectando à fila…'
-        : status === 'matched' ? 'Conectando à partida…'
+        : status === 'matched' ? 'Partida encontrada!'
           : status === 'error' ? '↻ Tentar novamente'
             : active ? 'Cancelar busca' : '↻ Próxima partida online';
       if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;

@@ -56,7 +56,7 @@
     moveLog:[], undoStack:[], repetitions:new Map(), capturedBy:{ w:[], b:[] },
     settings:readSettings(), promotionMove:null, started:false,
     mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null,
-    onlineColor:null, onlineNames:{ w:'Brancas', b:'Pretas' }, onlineConnected:false,
+    onlineColor:null, onlineNames:{ w:'Brancas', b:'Pretas' }, onlineConnected:false, onlineRematchStatus:'',
     timeControlKey:readTimeControl(), clocks:{ w:0, b:0 }, clockIncrementMs:0, clockLastTick:0
   };
   const squareButtons = [];
@@ -137,6 +137,7 @@
   function pieceAt(position, square) { return position.board[square]; }
   function currentPositionKey() { return Chess.positionKey(state.position); }
   function isFinished() { return Boolean(state.outcome && ['checkmate','stalemate','fivefold','seventy-five-move','insufficient','claimed-draw','resignation','timeout'].includes(state.outcome.type)); }
+  function isDrawOutcome(outcome = state.outcome) { return Boolean(outcome && ['stalemate','fivefold','seventy-five-move','insufficient','claimed-draw'].includes(outcome.type)); }
   function isAdryanMode() {
     return state.mode === 'computer' && state.difficulty === 'adryan'
       && window.CV_GAMES_ADRYAN?.isActive?.(gameId);
@@ -310,6 +311,7 @@
     } else if (outcome.check) {
       title = `Xeque nas ${colorName(current)}`; detail = `As ${colorName(current)} precisam responder ao xeque.`; icon = '♔'; ui.statusCard.classList.add('is-check');
     }
+    if (isDrawOutcome() && state.mode === 'online') detail += ' Vocês podem pedir uma revanche com o mesmo adversário.';
     ui.status.textContent = title;
     ui.statusDetail.textContent = detail;
     ui.statusIcon.textContent = icon;
@@ -326,9 +328,23 @@
     ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode() || state.clockIncrementMs > 0 || Boolean(timeControls[state.timeControlKey]?.minutes);
     if (state.mode === 'online' && state.outcome) {
       if (ui.resultQueueStatus.dataset.searching !== 'true') {
-        ui.resultNewGame.textContent = '↻ Próxima partida online';
-        ui.resultNewGame.disabled = false;
-        ui.resultQueueStatus.hidden = true;
+        if (isDrawOutcome() && state.onlineConnected) {
+          const rematch = state.onlineRematchStatus;
+          ui.resultNewGame.textContent = rematch === 'incoming' ? 'Aceitar revanche'
+            : rematch === 'sent' ? 'Aguardando revanche…'
+              : rematch === 'accepting' ? 'Iniciando revanche…'
+                : rematch === 'error' ? '↻ Procurar outra partida' : '↻ Revanche com mesmo adversário';
+          ui.resultNewGame.disabled = rematch === 'sent' || rematch === 'accepting';
+          ui.resultQueueStatus.hidden = !rematch;
+          if (rematch) ui.resultQueueStatus.textContent = rematch === 'incoming' ? 'Seu adversário quer jogar outra partida com você.'
+            : rematch === 'sent' ? 'Pedido de revanche enviado. Aguardando seu adversário…'
+              : rematch === 'accepting' ? 'Preparando a revanche…'
+                : 'Não foi possível combinar a revanche. Você pode procurar outro adversário.';
+        } else {
+          ui.resultNewGame.textContent = '↻ Próxima partida online';
+          ui.resultNewGame.disabled = false;
+          ui.resultQueueStatus.hidden = true;
+        }
       }
     } else {
       ui.resultNewGame.textContent = '＋ Nova partida';
@@ -818,6 +834,7 @@
     state.capturedBy = { w:[], b:[] };
     state.repetitions = new Map([[currentPositionKey(),1]]);
     state.outcome = null;
+    state.onlineRematchStatus = '';
     state.started = true;
     lobby.hidden = true;
     gameView.hidden = false;
@@ -831,7 +848,32 @@
   function startComputerGame(difficulty = state.difficulty) { startGame('computer',difficulty); }
   function startOnlineGame(info) { startGame('online',state.difficulty,info); }
   function startCurrentMode() {
-    if (state.mode === 'online') { void onlineRoom?.queueAgain(); return; }
+    if (state.mode === 'online') {
+      if (!isDrawOutcome() || !state.onlineConnected) { void onlineRoom?.queueAgain(); return; }
+      if (state.onlineRematchStatus === 'incoming') {
+        state.onlineRematchStatus = 'accepting';
+        render();
+        void onlineRoom?.acceptRematch().then((ok) => {
+          if (!ok && state.mode === 'online' && isDrawOutcome()) {
+            state.onlineRematchStatus = 'error';
+            render();
+          }
+        });
+      } else if (state.onlineRematchStatus === 'error') {
+        state.onlineRematchStatus = '';
+        void onlineRoom?.queueAgain();
+      } else if (!state.onlineRematchStatus) {
+        state.onlineRematchStatus = 'sent';
+        render();
+        void onlineRoom?.requestRematch().then((ok) => {
+          if (!ok && state.mode === 'online' && isDrawOutcome() && state.onlineRematchStatus === 'sent') {
+            state.onlineRematchStatus = 'error';
+            render();
+          }
+        });
+      }
+      return;
+    }
     state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame();
   }
 
@@ -1122,12 +1164,21 @@
       ui.resultQueueStatus.hidden = !active;
       ui.resultNewGame.disabled = status === 'connecting' || status === 'matched';
       ui.resultNewGame.textContent = status === 'connecting' ? 'Conectando à fila…'
-        : status === 'matched' ? 'Conectando à partida…'
+        : status === 'matched' ? 'Partida encontrada!'
           : status === 'error' ? '↻ Tentar novamente'
             : active ? 'Cancelar busca' : '↻ Próxima partida online';
       if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
     },
     isMatchOver:() => isFinished(),
+    onRematchRequest:() => {
+      if (state.mode !== 'online' || !isDrawOutcome() || !state.onlineConnected) return;
+      state.onlineRematchStatus = 'incoming';
+      render();
+    },
+    onRematchStart:(info) => {
+      state.onlineRematchStatus = '';
+      startOnlineGame(info);
+    },
     onConnection:(connected, opponentName) => {
       state.onlineConnected = connected;
       if (opponentName && state.mode === 'online') state.onlineNames[state.onlineColor === 'w' ? 'b' : 'w'] = opponentName;

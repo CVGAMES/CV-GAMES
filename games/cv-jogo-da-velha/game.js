@@ -28,11 +28,12 @@
   const state = {
     board:Array(9).fill(null), current:'x', starter:'x', started:false, outcome:null,
     mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', winningCells:[], history:[], undoStack:[], focusSquare:4,
-    onlineColor:null, onlineNames:{ x:'Jogador X', o:'Jogador O' }, onlineConnected:false, onlineScores:{ x:0, o:0, draws:0 },
+    onlineColor:null, onlineRole:null, onlineNames:{ x:'Jogador X', o:'Jogador O' }, onlineConnected:false, onlineScores:{ x:0, o:0, draws:0 },
     scores:readScores()
   };
   const cells = [];
   let computerTimer = 0;
+  let onlineRoundTimer = 0;
   let onlineRoom = null;
 
   function readScores() {
@@ -200,14 +201,16 @@
     const completedRounds = scores.x + scores.o + scores.draws;
     ui.roundLabel.textContent = `Rodada ${Math.max(1,completedRounds + (state.outcome ? 0 : 1))} · ${playerName(state.starter)} começa`;
     ui.resultOverlay.hidden = !state.outcome;
-    if (ui.resultKicker) ui.resultKicker.textContent = state.mode === 'online' ? '✦ FIM DA PARTIDA' : '✦ FIM DA RODADA';
+    if (ui.resultKicker) ui.resultKicker.textContent = state.mode === 'online' ? '✦ RESULTADO DA RODADA' : '✦ FIM DA RODADA';
     if (state.outcome?.type === 'win') {
       ui.resultTitle.textContent = state.mode === 'computer' || state.mode === 'online' ? `${playerName(state.outcome.winner)} ganhou!` : `Jogador ${playerName(state.outcome.winner)} ganhou!`;
       ui.resultScore.textContent = `Venceu esta rodada com três símbolos em linha.`;
       ui.resultBreakdown.textContent = `Placar geral: ${state.mode === 'computer' ? `Você ${scores.x}  ·  Computador ${scores.o}` : state.mode === 'online' ? `${state.onlineNames.x} ${scores.x}  ·  ${state.onlineNames.o} ${scores.o}` : `X ${scores.x}  ·  O ${scores.o}`}  ·  Empates ${scores.draws}`;
     } else if (state.outcome?.type === 'draw') {
       ui.resultTitle.textContent = 'Deu velha!';
-      ui.resultScore.textContent = 'Esta rodada terminou empatada.';
+      ui.resultScore.textContent = state.mode === 'online'
+        ? 'Rodada empatada. A próxima rodada com o mesmo adversário começará automaticamente.'
+        : 'Esta rodada terminou empatada.';
       ui.resultBreakdown.textContent = `Placar geral: ${state.mode === 'computer' ? `Você ${scores.x}  ·  Computador ${scores.o}` : state.mode === 'online' ? `${state.onlineNames.x} ${scores.x}  ·  ${state.onlineNames.o} ${scores.o}` : `X ${scores.x}  ·  O ${scores.o}`}  ·  Empates ${scores.draws}`;
     }
     if (state.outcome?.type === 'resignation') {
@@ -217,9 +220,12 @@
     }
     if (state.mode === 'online' && state.outcome) {
       if (ui.resultQueueStatus.dataset.searching !== 'true') {
-        ui.resultNextRound.textContent = '↻ Próxima partida online';
+        ui.resultNextRound.textContent = state.outcome.type === 'resignation' ? '↻ Procurar próxima partida' : '＋ Continuar para próxima rodada';
         ui.resultNextRound.disabled = false;
-        ui.resultQueueStatus.hidden = true;
+        if (state.outcome.type === 'draw') {
+          ui.resultQueueStatus.hidden = false;
+          ui.resultQueueStatus.textContent = 'Vocês continuam na mesma partida. A nova rodada começa em instantes.';
+        } else ui.resultQueueStatus.hidden = true;
       }
     } else {
       ui.resultNextRound.textContent = '＋ Próxima rodada';
@@ -235,7 +241,9 @@
   }
   function startRound(starter) {
     window.clearTimeout(computerTimer);
+    window.clearTimeout(onlineRoundTimer);
     computerTimer = 0;
+    onlineRoundTimer = 0;
     state.board = Array(9).fill(null);
     state.starter = starter;
     state.current = starter;
@@ -279,6 +287,7 @@
   function startLocalGame() {
     state.mode = 'local';
     state.onlineColor = null;
+    state.onlineRole = null;
     state.onlineConnected = false;
     state.onlineNames = { x:'Jogador X', o:'Jogador O' };
     state.started = true;
@@ -330,6 +339,7 @@
     state.difficulty = difficulty === 'adryan' ? 'adryan' : window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium';
     state.mode = 'computer';
     state.onlineColor = null;
+    state.onlineRole = null;
     state.onlineConnected = false;
     state.onlineNames = { x:'Jogador X', o:'Jogador O' };
     state.started = true;
@@ -344,6 +354,7 @@
     computerTimer = 0;
     state.mode = 'online';
     state.onlineColor = info?.color === 'o' ? 'o' : 'x';
+    state.onlineRole = info?.role === 'guest' ? 'guest' : 'host';
     state.onlineConnected = true;
     state.onlineNames = {
       x:String(info?.hostName || 'Anfitrião').slice(0,24),
@@ -470,12 +481,24 @@
     if (adryanMode && state.outcome) window.CV_GAMES_ADRYAN.react(gameId,state.outcome.winner === 'o' ? 'win' : 'end');
     if (!state.outcome) window.CV_GAME_AUDIO?.playTone(player === 'x' ? 480 : 360, .065, 'sine', .035);
     render();
-    if (state.outcome) ui.resultNextRound.focus({ preventScroll:true });
-    else if (state.mode === 'computer' && state.current === 'o') queueComputerMove();
+    if (state.outcome) {
+      ui.resultNextRound.focus({ preventScroll:true });
+      if (state.mode === 'online' && state.outcome.type === 'draw' && state.onlineRole === 'host') {
+        window.clearTimeout(onlineRoundTimer);
+        onlineRoundTimer = window.setTimeout(() => {
+          onlineRoundTimer = 0;
+          if (state.mode === 'online' && state.outcome?.type === 'draw') void onlineRoom?.nextRound();
+        },2500);
+      }
+    } else if (state.mode === 'computer' && state.current === 'o') queueComputerMove();
     else cells[index].focus({ preventScroll:true });
   }
   function startNextRound() {
-    if (state.mode === 'online') { void onlineRoom?.queueAgain(); return; }
+    if (state.mode === 'online') {
+      if (state.outcome?.type === 'resignation') void onlineRoom?.queueAgain();
+      else void onlineRoom?.nextRound();
+      return;
+    }
     startRound(state.starter === 'x' ? 'o' : 'x');
   }
   async function newRound() {
@@ -603,10 +626,13 @@
   });
   document.addEventListener('cv-game-return-to-mode-menu', () => {
     window.clearTimeout(computerTimer);
+    window.clearTimeout(onlineRoundTimer);
     computerTimer = 0;
+    onlineRoundTimer = 0;
     state.started = false;
     state.mode = 'local';
     state.onlineColor = null;
+    state.onlineRole = null;
     state.onlineConnected = false;
     state.onlineNames = { x:'Jogador X', o:'Jogador O' };
     if (onlinePanel) onlinePanel.hidden = true;
@@ -657,12 +683,13 @@
       ui.resultQueueStatus.hidden = !active;
       ui.resultNextRound.disabled = status === 'connecting' || status === 'matched';
       ui.resultNextRound.textContent = status === 'connecting' ? 'Conectando à fila…'
-        : status === 'matched' ? 'Conectando à partida…'
+        : status === 'matched' ? 'Partida encontrada!'
           : status === 'error' ? '↻ Tentar novamente'
             : active ? 'Cancelar busca' : '↻ Próxima partida online';
       if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
     },
     isMatchOver:() => Boolean(state.outcome),
+    onNextRound:() => startRound(state.starter === 'x' ? 'o' : 'x'),
     onConnection:(connected, opponentName) => {
       state.onlineConnected = connected;
       if (opponentName && state.mode === 'online') state.onlineNames[state.onlineColor === 'x' ? 'o' : 'x'] = opponentName;

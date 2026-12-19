@@ -36,7 +36,7 @@
     started:false, current:'a', outcome:null, inputLocked:false, edgeOwners:new Map(), boxes:Array(25).fill(null),
     scores:{ a:0, b:0 }, history:[], undoStack:[], focusEdge:null, lastBoxCount:0,
     mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false,
-    onlineColor:null, onlineNames:{ a:'Jogador Azul', b:'Jogador Coral' }, onlineConnected:false
+    onlineColor:null, onlineNames:{ a:'Jogador Azul', b:'Jogador Coral' }, onlineConnected:false, onlineRematchStatus:''
   };
   let onlineRoom = null;
   function canPlayCurrentTurn() {
@@ -315,8 +315,22 @@
     ui.aiLevelBadge.textContent = state.mode === 'computer' ? `IA · ${difficulty?.name || 'Médio'}` : '';
     if (!ui.resultQueueStatus.dataset.searching) {
       ui.nextMatch.disabled = false;
-      ui.nextMatch.textContent = state.mode === 'online' ? '↻ Próxima partida online' : '↻ Próxima partida';
-      ui.resultQueueStatus.hidden = true;
+      if (state.mode === 'online' && state.outcome?.type === 'draw' && state.onlineConnected) {
+        const rematch = state.onlineRematchStatus;
+        ui.nextMatch.disabled = rematch === 'sent' || rematch === 'accepting';
+        ui.nextMatch.textContent = rematch === 'incoming' ? 'Aceitar revanche'
+          : rematch === 'sent' ? 'Aguardando revanche…'
+            : rematch === 'accepting' ? 'Iniciando revanche…'
+              : rematch === 'error' ? '↻ Procurar outra partida' : '↻ Revanche com mesmo adversário';
+        ui.resultQueueStatus.hidden = !['incoming','sent','accepting','error'].includes(rematch);
+        if (rematch === 'incoming') ui.resultQueueStatus.textContent = 'Seu adversário quer jogar outra partida com você.';
+        else if (rematch === 'sent') ui.resultQueueStatus.textContent = 'Pedido de revanche enviado. Aguardando seu adversário…';
+        else if (rematch === 'accepting') ui.resultQueueStatus.textContent = 'Preparando a revanche…';
+        else if (rematch === 'error') ui.resultQueueStatus.textContent = 'Não foi possível combinar a revanche. Você pode procurar outro adversário.';
+      } else {
+        ui.nextMatch.textContent = state.mode === 'online' ? '↻ Próxima partida online' : '↻ Próxima partida';
+        ui.resultQueueStatus.hidden = true;
+      }
     }
     if (!state.started) {
       ui.status.textContent = 'Pronto para jogar';
@@ -335,7 +349,9 @@
     } else if (state.outcome?.type === 'draw') {
       ui.statusCard.dataset.result = 'draw';
       ui.status.textContent = 'Partida empatada';
-      ui.statusDetail.textContent = 'Os dois jogadores conquistaram a mesma quantidade de quadrados.';
+      ui.statusDetail.textContent = state.mode === 'online'
+        ? 'Os dois jogadores conquistaram a mesma quantidade de quadrados. Você pode pedir uma revanche com o mesmo adversário.'
+        : 'Os dois jogadores conquistaram a mesma quantidade de quadrados.';
       ui.statusMark.textContent = '½';
       ui.turnCard.dataset.player = 'finished';
       ui.turnLabel.textContent = 'Empate';
@@ -374,7 +390,9 @@
       ui.resultBreakdown.textContent = `Azul ${state.scores.a}  ·  Coral ${state.scores.b}`;
     } else if (state.outcome?.type === 'draw') {
       ui.resultTitle.textContent = 'Empate!';
-      ui.resultScore.textContent = `Cada jogador marcou ${state.scores.a} de ${boxes.length} quadrados.`;
+      ui.resultScore.textContent = state.mode === 'online'
+        ? `Cada jogador marcou ${state.scores.a} de ${boxes.length} quadrados. Peça uma revanche para continuar com o mesmo adversário.`
+        : `Cada jogador marcou ${state.scores.a} de ${boxes.length} quadrados.`;
       ui.resultBreakdown.textContent = `Azul ${state.scores.a}  ·  Coral ${state.scores.b}`;
     }
   }
@@ -514,6 +532,7 @@
     state.inputLocked = false;
     state.computerThinking = false;
     state.mode = mode;
+    state.onlineRematchStatus = '';
     state.onlineColor = mode === 'online' ? onlineInfo?.color || null : null;
     state.onlineConnected = mode === 'online';
     state.onlineNames = mode === 'online'
@@ -721,7 +740,30 @@
   ui.undo.addEventListener('click',undoMove);
   ui.newGame.addEventListener('click',newGame);
   ui.nextMatch.addEventListener('click',() => {
-    if (state.mode === 'online') void onlineRoom?.queueAgain();
+    if (state.mode === 'online' && state.outcome?.type === 'draw' && state.onlineConnected) {
+      if (state.onlineRematchStatus === 'incoming') {
+        state.onlineRematchStatus = 'accepting';
+        render();
+        void onlineRoom?.acceptRematch().then((ok) => {
+          if (!ok && state.mode === 'online' && state.outcome?.type === 'draw') {
+            state.onlineRematchStatus = 'error';
+            render();
+          }
+        });
+      } else if (state.onlineRematchStatus === 'error') {
+        state.onlineRematchStatus = '';
+        void onlineRoom?.queueAgain();
+      } else if (!state.onlineRematchStatus) {
+        state.onlineRematchStatus = 'sent';
+        render();
+        void onlineRoom?.requestRematch().then((ok) => {
+          if (!ok && state.mode === 'online' && state.outcome?.type === 'draw' && state.onlineRematchStatus === 'sent') {
+            state.onlineRematchStatus = 'error';
+            render();
+          }
+        });
+      }
+    } else if (state.mode === 'online') void onlineRoom?.queueAgain();
     else startMatch();
   });
   ui.favorite?.addEventListener('click',toggleFavorite);
@@ -756,12 +798,21 @@
       ui.resultQueueStatus.hidden = !active;
       ui.nextMatch.disabled = status === 'connecting' || status === 'matched';
       ui.nextMatch.textContent = status === 'connecting' ? 'Conectando à fila…'
-        : status === 'matched' ? 'Conectando à partida…'
+        : status === 'matched' ? 'Partida encontrada!'
           : status === 'error' ? '↻ Tentar novamente'
             : active ? 'Cancelar busca' : '↻ Próxima partida online';
       if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
     },
     isMatchOver:() => Boolean(state.outcome),
+    onRematchRequest:() => {
+      if (state.mode !== 'online' || state.outcome?.type !== 'draw' || !state.onlineConnected) return;
+      state.onlineRematchStatus = 'incoming';
+      render();
+    },
+    onRematchStart:(info) => {
+      state.onlineRematchStatus = '';
+      startMatch('online',state.difficulty,info);
+    },
     onConnection:(connected,opponentName) => {
       state.onlineConnected = connected;
       if (state.started && state.mode === 'online') {
