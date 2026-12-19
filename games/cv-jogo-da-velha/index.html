@@ -24,7 +24,7 @@
   root.dataset.performance = theme === 'christmas' ? 'light' : 'normal';
 }());
 </script>
-  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
+  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="../result-actions.css?v=result-actions-v1"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
   <script src="../../js/progress-reset.js?v=google-account-clean-slate-v1" defer></script><script src="../../js/profile-store.js?v=google-account-profile-v1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../../js/supabase-config.js" defer></script><script src="../../js/account-auth.js?v=google-nick-login-v1" defer></script><script src="../../data/jogos.js" defer></script><script src="../../js/stats.js" defer></script><script src="../../js/achievements.js" defer></script><script src="../../js/account-progress.js?v=google-account-progress-v1" defer></script><script src="../../js/site-dialog.js" defer></script><script src="../fullscreen.js" defer></script><script src="../audio-controls.js" defer></script><script src="../ai-difficulty.js" defer></script><script src="../adryan-mode/adryan-mode.js" defer></script><script src="game.js" defer></script><script src="../mode-menu-return.js" defer></script>
   <script src="../../js/cv-input-capabilities.js"></script>
   <link rel="stylesheet" href="../../css/christmas-theme.css?v=cv-site-static-20261128">
@@ -110,7 +110,7 @@
           <h2 data-result-title>Jogador O ganhou!</h2>
           <p class="ttt-result-score" data-result-score>Venceu esta rodada.</p>
           <p class="ttt-result-breakdown" data-result-breakdown></p>
-          <button class="ttt-result-next-round" type="button" data-result-next-round>＋ Próxima rodada</button>
+          <div class="cv-result-actions"><button class="ttt-result-next-round" type="button" data-result-next-round>＋ Próxima rodada</button><button class="cv-result-menu-button" type="button" data-result-menu-return>Voltar ao menu</button></div>
         </section>
       </div>
       <p class="ttt-keyboard-tip">Toque em uma casa para jogar.<span data-hardware-hint> No computador, use o mouse ou navegue pelo tabuleiro com as setas do teclado.</span></p>

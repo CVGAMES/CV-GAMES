@@ -7,14 +7,14 @@
   const confirmReturn = async () => {
     if (typeof window.CV_GAMES_DIALOG?.confirm === 'function') {
       return window.CV_GAMES_DIALOG.confirm({
-        title:'Voltar à escolha da partida?',
-        message:'A partida atual será encerrada. Você poderá escolher novamente como quer jogar.',
+        title:'Sair da partida?',
+        message:'A partida será encerrada. Quer voltar ao menu?',
         confirmText:'Voltar ao menu',
-        cancelText:'Continuar jogando',
+        cancelText:'Continuar',
         tone:'danger'
       });
     }
-    return window.confirm('A partida atual será encerrada. Voltar à escolha da partida?');
+    return window.confirm('A partida será encerrada. Quer voltar ao menu?');
   };
 
   const exitFullscreen = async (view) => {
@@ -30,20 +30,7 @@
     }
   };
 
-  document.addEventListener('click', async (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[data-mode-menu-return]') : null;
-    if (!button || button.disabled) return;
-    const view = button.closest('[data-game-view]');
-    const lobby = document.querySelector('[data-lobby]');
-    if (!view || !lobby) return;
-
-    event.preventDefault();
-    button.disabled = true;
-    let confirmed = false;
-    try { confirmed = await confirmReturn(); } catch { confirmed = false; }
-    button.disabled = false;
-    if (!confirmed) { button.focus({ preventScroll:true }); return; }
-
+  const returnToMenu = async (view, lobby) => {
     await exitFullscreen(view);
     view.querySelectorAll('dialog[open]').forEach((dialog) => {
       if (typeof dialog.close === 'function') dialog.close();
@@ -56,5 +43,31 @@
     lobby.hidden = false;
     lobby.scrollIntoView({ behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center' });
     lobby.querySelector('[data-start-local]:not(:disabled), [data-start-computer]:not(:disabled)')?.focus({ preventScroll:true });
+  };
+
+  document.addEventListener('click', async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const resultButton = target?.closest('[data-result-menu-return]');
+    const toolbarButton = target?.closest('[data-mode-menu-return]');
+    const button = resultButton || toolbarButton;
+    if (!button || button.disabled) return;
+    const view = button.closest('[data-game-view]');
+    const lobby = document.querySelector('[data-lobby]');
+    if (!view || !lobby) return;
+
+    event.preventDefault();
+    if (resultButton) {
+      button.disabled = true;
+      try { await returnToMenu(view, lobby); }
+      finally { button.disabled = false; }
+      return;
+    }
+
+    button.disabled = true;
+    let confirmed = false;
+    try { confirmed = await confirmReturn(); } catch { confirmed = false; }
+    button.disabled = false;
+    if (!confirmed) { button.focus({ preventScroll:true }); return; }
+    await returnToMenu(view, lobby);
   });
 })();

@@ -203,6 +203,7 @@
         quickButton.disabled = false;
         quickLabel.textContent = 'Procurar partida';
         setRoomControlsDisabled(false);
+        callbacks.onQueue?.({ message:'', status, count:0 });
         return;
       }
       queueLive.hidden = false;
@@ -212,6 +213,7 @@
       quickButton.disabled = status === 'matched' || status === 'connecting';
       quickLabel.textContent = status === 'matched' ? 'Conectando à partida…' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
       setRoomControlsDisabled(status !== 'error');
+      callbacks.onQueue?.({ message, status, count:waitingCount() });
     }
 
     async function trackQueue(state, invitationSessionId = '', code = '', role = 'host') {
@@ -441,6 +443,16 @@
       } catch (error) {
         failQueue(error?.message || 'Não foi possível entrar na fila agora.');
       }
+    }
+
+    async function queueAgain() {
+      if (queueChannel && !queueCompleting) {
+        await cancelQuickMatch();
+        return false;
+      }
+      await leave(false);
+      await startQuickMatch();
+      return Boolean(queueChannel);
     }
 
     function currentPlayers() {
@@ -675,6 +687,7 @@
     return Object.freeze({
       sendMove:(move) => send('move',{ move }),
       sendResign:(color) => send('resign',{ color }),
+      queueAgain,
       leave,
       isActive:() => Boolean(currentRoom && !closed),
       code:() => activeCode

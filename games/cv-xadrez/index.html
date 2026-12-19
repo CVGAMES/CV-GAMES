@@ -24,7 +24,7 @@
   root.dataset.performance = theme === 'christmas' ? 'light' : 'normal';
 }());
 </script>
-  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css?v=mode-cards-v1"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
+  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css?v=mode-cards-v1"><link rel="stylesheet" href="../result-actions.css?v=result-actions-v1"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
   <script src="../../js/progress-reset.js?v=google-account-clean-slate-v1" defer></script><script src="../../js/profile-store.js?v=google-account-profile-v1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../../js/supabase-config.js" defer></script><script src="../../js/account-auth.js?v=google-nick-login-v1" defer></script><script src="../../data/jogos.js" defer></script><script src="../../js/stats.js" defer></script><script src="../../js/achievements.js" defer></script><script src="../../js/account-progress.js?v=google-account-progress-v1" defer></script><script src="../../js/site-dialog.js" defer></script><script src="../fullscreen.js" defer></script><script src="../audio-controls.js" defer></script><script src="engine.js" defer></script><script src="../ai-difficulty.js" defer></script><script src="../adryan-mode/adryan-mode.js" defer></script><script src="game.js?v=mode-cards-v1" defer></script><script src="../mode-menu-return.js" defer></script>
   <script src="../../js/cv-input-capabilities.js"></script>
   <link rel="stylesheet" href="../../css/christmas-theme.css?v=cv-site-static-20261128">
@@ -114,7 +114,7 @@
           <span class="chess-result-kicker" aria-hidden="true">✦ FIM DA PARTIDA</span>
           <h2 data-result-title>Vitória das brancas</h2>
           <p data-result-detail>Xeque-mate.</p>
-          <button class="chess-result-new-game" type="button" data-result-new-game>＋ Nova partida</button>
+          <div class="cv-result-actions"><button class="chess-result-new-game" type="button" data-result-new-game>＋ Nova partida</button><button class="cv-result-menu-button" type="button" data-result-menu-return>Voltar ao menu</button></div>
         </section>
       </div>
       <p class="chess-keyboard-tip">Arraste uma peça para uma casa marcada ou toque na peça e depois na casa.<span data-hardware-hint> No computador, também pode clicar nas casas ou usar as setas do teclado para navegar.</span></p>

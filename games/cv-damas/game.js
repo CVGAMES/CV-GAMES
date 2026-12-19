@@ -28,7 +28,7 @@
     moveList:$('[data-move-list]'), moveCount:$('[data-move-count]'), whiteCaptured:$('[data-white-captured]'), blackCaptured:$('[data-black-captured]'),
     whiteMaterial:$('[data-white-material]'), blackMaterial:$('[data-black-material]'), favorite:$('[data-game-favorite]'),
     aiLevelBadge:$('[data-ai-level-badge]'), whiteName:$('[data-white-name]'), blackName:$('[data-black-name]'),
-    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultNewGame:$('[data-result-new-game]')
+    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultQueueStatus:$('[data-result-queue-status]'), resultNewGame:$('[data-result-new-game]')
   };
 
   const state = {
@@ -344,6 +344,11 @@
     ui.statusIcon.textContent = icon;
     ui.turnLabel.textContent = state.started ? (isFinished() ? title : state.mode === 'computer' && state.turn === 'b' ? (state.computerThinking ? 'Computador pensando…' : 'Vez do computador') : `Vez das ${sideLower(state.turn)}`) : 'Aguardando partida';
     ui.resultOverlay.hidden = !isFinished();
+    if (!ui.resultQueueStatus.dataset.searching) {
+      ui.resultNewGame.disabled = false;
+      ui.resultNewGame.textContent = state.mode === 'online' ? '↻ Próxima partida online' : '＋ Próxima partida';
+      ui.resultQueueStatus.hidden = true;
+    }
     if (isFinished()) {
       ui.resultTitle.textContent = state.outcome.winner ? `Vitória das ${sideName(state.outcome.winner)}` : title;
       ui.resultDetail.textContent = detail;
@@ -809,7 +814,7 @@
     state.started = true;
     lobby.hidden = true;
     gameView.hidden = false;
-    if (mode !== 'online') enterMatchFullscreen();
+    enterMatchFullscreen();
     render();
     squareButtons[state.focusSquare].focus({ preventScroll:true });
   }
@@ -817,7 +822,7 @@
   function startLocalGame() { startGame('local'); }
   function startComputerGame(difficulty = state.difficulty) { startGame('computer',difficulty); }
   function startCurrentMode() {
-    if (state.mode === 'online') { $('[data-mode-menu-return]')?.click(); return; }
+    if (state.mode === 'online') { void onlineRoom?.queueAgain(); return; }
     state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame();
   }
 
@@ -1074,6 +1079,18 @@
   syncThemeButton();
   onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
     onStart:(info) => startGame('online',state.difficulty,info),
+    onQueue:({ message, status, count }) => {
+      if (!state.outcome || state.mode !== 'online') return;
+      const active = status !== 'idle';
+      ui.resultQueueStatus.dataset.searching = active ? 'true' : '';
+      ui.resultQueueStatus.hidden = !active;
+      ui.resultNewGame.disabled = status === 'connecting' || status === 'matched';
+      ui.resultNewGame.textContent = status === 'connecting' ? 'Conectando à fila…'
+        : status === 'matched' ? 'Conectando à partida…'
+          : status === 'error' ? '↻ Tentar novamente'
+            : active ? 'Cancelar busca' : '↻ Próxima partida online';
+      if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
+    },
     isMatchOver:() => Boolean(state.outcome),
     onConnection:(connected,opponentName) => {
       state.onlineConnected = connected;

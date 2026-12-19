@@ -30,7 +30,7 @@
     progress:$('[data-progress]'), progressLabel:$('[data-progress-label]'), progressFill:$('[data-progress-fill]'),
     moveCount:$('[data-move-count]'), moveList:$('[data-move-list]'), favorite:$('[data-game-favorite]'),
     aiLevelBadge:$('[data-ai-level-badge]'), resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultScore:$('[data-result-score]'),
-    resultBreakdown:$('[data-result-breakdown]'), nextMatch:$('[data-next-match]')
+    resultBreakdown:$('[data-result-breakdown]'), resultQueueStatus:$('[data-result-queue-status]'), nextMatch:$('[data-next-match]')
   };
   const state = {
     started:false, current:'a', outcome:null, inputLocked:false, edgeOwners:new Map(), boxes:Array(25).fill(null),
@@ -313,6 +313,11 @@
     const difficulty = window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty);
     ui.aiLevelBadge.hidden = state.mode !== 'computer';
     ui.aiLevelBadge.textContent = state.mode === 'computer' ? `IA · ${difficulty?.name || 'Médio'}` : '';
+    if (!ui.resultQueueStatus.dataset.searching) {
+      ui.nextMatch.disabled = false;
+      ui.nextMatch.textContent = state.mode === 'online' ? '↻ Próxima partida online' : '↻ Próxima partida';
+      ui.resultQueueStatus.hidden = true;
+    }
     if (!state.started) {
       ui.status.textContent = 'Pronto para jogar';
       ui.statusDetail.textContent = 'Escolha uma linha entre dois pontos vizinhos.';
@@ -323,7 +328,7 @@
       const winner = state.outcome.winner;
       ui.statusCard.dataset.result = winner;
       ui.status.textContent = `${playerName(winner)} venceu!`;
-      ui.statusDetail.textContent = `${state.scores[winner]} quadrados conquistados. ${state.mode === 'online' ? 'Volte à sala para criar outro duelo.' : 'Comece outra partida para jogar novamente.'}`;
+      ui.statusDetail.textContent = `${state.scores[winner]} quadrados conquistados. ${state.mode === 'online' ? 'Escolha uma próxima partida online ou volte ao menu.' : 'Comece outra partida para jogar novamente.'}`;
       ui.statusMark.textContent = '★';
       ui.turnCard.dataset.player = 'finished';
       ui.turnLabel.textContent = `Vitória de ${playerName(winner)}`;
@@ -527,7 +532,7 @@
     state.focusEdge = edges[0]?.key || null;
     lobby.hidden = true;
     gameView.hidden = false;
-    if (mode !== 'online') enterMatchFullscreen();
+    enterMatchFullscreen();
     if (window.CV_GAMES_STATS?.recordPlay) window.CV_GAMES_STATS.recordPlay(gameId);
     render();
     if (state.focusEdge) edgeMap.get(state.focusEdge).group.focus({ preventScroll:true });
@@ -716,7 +721,7 @@
   ui.undo.addEventListener('click',undoMove);
   ui.newGame.addEventListener('click',newGame);
   ui.nextMatch.addEventListener('click',() => {
-    if (state.mode === 'online') $('[data-mode-menu-return]')?.click();
+    if (state.mode === 'online') void onlineRoom?.queueAgain();
     else startMatch();
   });
   ui.favorite?.addEventListener('click',toggleFavorite);
@@ -744,6 +749,18 @@
   syncThemeButton();
   onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
     onStart:(info) => startMatch('online',state.difficulty,info),
+    onQueue:({ message, status, count }) => {
+      if (!state.outcome || state.mode !== 'online') return;
+      const active = status !== 'idle';
+      ui.resultQueueStatus.dataset.searching = active ? 'true' : '';
+      ui.resultQueueStatus.hidden = !active;
+      ui.nextMatch.disabled = status === 'connecting' || status === 'matched';
+      ui.nextMatch.textContent = status === 'connecting' ? 'Conectando à fila…'
+        : status === 'matched' ? 'Conectando à partida…'
+          : status === 'error' ? '↻ Tentar novamente'
+            : active ? 'Cancelar busca' : '↻ Próxima partida online';
+      if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
+    },
     isMatchOver:() => Boolean(state.outcome),
     onConnection:(connected,opponentName) => {
       state.onlineConnected = connected;
