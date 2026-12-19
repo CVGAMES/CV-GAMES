@@ -1,4 +1,4 @@
--- Salas privadas e fila rápida de CV QUADRADOS e CV DAMAS.
+-- Salas privadas e fila rápida de CV QUADRADOS, CV DAMAS, CV XADREZ e JOGO DA VELHA.
 -- Execute pelo painel do Supabase Realtime > Policies, ou com o proprietário
 -- de realtime.messages. A tabela é do sistema e pode rejeitar esta migração
 -- quando executada como postgres pelo SQL Editor.
@@ -18,8 +18,8 @@ to anon, authenticated
 using (
   extension in ('broadcast', 'presence')
   and (
-    realtime.topic() ~ '^cv-board:(cv-damas|cv-quadrados):[A-HJ-NP-Z2-9]{9}$'
-    or realtime.topic() ~ '^cv-board-queue:(cv-damas|cv-quadrados)$'
+    realtime.topic() ~ '^cv-board:(cv-damas|cv-quadrados|cv-xadrez|cv-jogo-da-velha):[A-HJ-NP-Z2-9]{9}$'
+    or realtime.topic() ~ '^cv-board-queue:(cv-damas|cv-quadrados|cv-xadrez|cv-jogo-da-velha)$'
   )
 );
 
@@ -30,7 +30,7 @@ to anon, authenticated
 with check (
   extension in ('broadcast', 'presence')
   and (
-    realtime.topic() ~ '^cv-board:(cv-damas|cv-quadrados):[A-HJ-NP-Z2-9]{9}$'
-    or realtime.topic() ~ '^cv-board-queue:(cv-damas|cv-quadrados)$'
+    realtime.topic() ~ '^cv-board:(cv-damas|cv-quadrados|cv-xadrez|cv-jogo-da-velha):[A-HJ-NP-Z2-9]{9}$'
+    or realtime.topic() ~ '^cv-board-queue:(cv-damas|cv-quadrados|cv-xadrez|cv-jogo-da-velha)$'
   )
 );

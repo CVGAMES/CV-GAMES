@@ -10,6 +10,12 @@
     return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('');
   }
 
+  function colorsFor(gameId) {
+    if (gameId === 'cv-damas' || gameId === 'cv-xadrez') return { host:'w', guest:'b' };
+    if (gameId === 'cv-jogo-da-velha') return { host:'x', guest:'o' };
+    return { host:'a', guest:'b' };
+  }
+
   function flattenPresence(channel) {
     return Object.values(channel.presenceState() || {}).flat().filter((item) => item && typeof item === 'object');
   }
@@ -163,7 +169,7 @@
         started = true;
         showStatus(`Partida iniciada contra ${String(message.guestName || self.nickname).slice(0,24)}.`, 'ready');
         callbacks.onConnection?.(true, peerName);
-        callbacks.onStart({ color:'b', role:'guest', hostName:peerName, guestName:self.nickname, code:activeCode });
+        callbacks.onStart({ color:colorsFor(gameId).guest, role:'guest', hostName:peerName, guestName:self.nickname, code:activeCode });
         return;
       }
       if (message.senderId !== peerId) return;
@@ -507,7 +513,7 @@
             }
             started = true;
             showStatus(`Partida iniciada contra ${peerName}.`, 'ready');
-            callbacks.onStart({ color:gameId === 'cv-damas' ? 'w' : 'a', role:'host', hostName:self.nickname, guestName:peerName, code:activeCode });
+            callbacks.onStart({ color:colorsFor(gameId).host, role:'host', hostName:self.nickname, guestName:peerName, code:activeCode });
           }, 240);
         }
       } else {
@@ -525,13 +531,11 @@
     }
 
     function opponentColor() {
-      if (isHost) return 'b';
-      return gameId === 'cv-damas' ? 'w' : 'a';
+      return isHost ? colorsFor(gameId).guest : colorsFor(gameId).host;
     }
 
     function ownColor() {
-      if (gameId === 'cv-damas') return isHost ? 'w' : 'b';
-      return isHost ? 'a' : 'b';
+      return isHost ? colorsFor(gameId).host : colorsFor(gameId).guest;
     }
 
     function subscribe(channel) {
@@ -548,7 +552,7 @@
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             settled = true;
             window.clearTimeout(timeout);
-            reject(new Error('O serviço de partidas online não autorizou a conexão. As políticas online de CV Quadrados e Damas precisam estar ativas no Supabase.'));
+            reject(new Error('O serviço de partidas online não autorizou a conexão. Confira as políticas de partidas online no Supabase.'));
           }
         });
       });

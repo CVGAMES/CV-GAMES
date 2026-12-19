@@ -15,6 +15,9 @@
   const lobbyCopy = $('[data-lobby-copy]');
   const lobbyFootnote = $('[data-lobby-footnote]');
   const difficultyBack = $('[data-difficulty-back]');
+  const onlinePanel = $('[data-online-panel]');
+  const openOnlineButton = $('[data-open-online]');
+  const onlineBackButton = $('[data-online-back]');
   const settingsKey = 'cv-games-chess-settings-v2';
   const legacySettingsKey = 'cv-games-chess-settings-v1';
   const favoriteKey = 'cv-games-favorites';
@@ -45,7 +48,7 @@
     whiteMaterial:$('[data-white-material]'), blackMaterial:$('[data-black-material]'),
     favorite:$('[data-game-favorite]'), aiLevelBadge:$('[data-ai-level-badge]'),
     whiteName:$('[data-white-name]'), blackName:$('[data-black-name]'),
-    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultNewGame:$('[data-result-new-game]'),
+    resultOverlay:$('[data-result-overlay]'), resultTitle:$('[data-result-title]'), resultDetail:$('[data-result-detail]'), resultNewGame:$('[data-result-new-game]'), resultQueueStatus:$('[data-result-queue-status]'),
     exportPgn:$('[data-export-pgn]')
   };
   const state = {
@@ -53,12 +56,14 @@
     moveLog:[], undoStack:[], repetitions:new Map(), capturedBy:{ w:[], b:[] },
     settings:readSettings(), promotionMove:null, started:false,
     mode:'local', difficulty:window.CV_GAMES_AI_DIFFICULTY?.get(gameId) || 'medium', computerThinking:false, drag:null,
+    onlineColor:null, onlineNames:{ w:'Brancas', b:'Pretas' }, onlineConnected:false,
     timeControlKey:readTimeControl(), clocks:{ w:0, b:0 }, clockIncrementMs:0, clockLastTick:0
   };
   const squareButtons = [];
   let computerTimer = 0;
   let suppressNextDragClick = false;
   let lastClockPaint = 0;
+  let onlineRoom = null;
 
   function readSettings() {
     try {
@@ -201,9 +206,12 @@
     for (let square = 0; square < 64; square += 1) {
       const button = squareButtons[square];
       const piece = pieceAt(state.position, square);
-      button.disabled = !state.started || (state.mode === 'computer' && (state.position.turn !== 'w' || state.computerThinking));
+      button.disabled = !state.started || (state.mode === 'computer' && (state.position.turn !== 'w' || state.computerThinking))
+        || (state.mode === 'online' && (state.position.turn !== state.onlineColor || !state.onlineConnected));
       clearSquareDecorations(button);
-      if (state.started && !isFinished() && !state.computerThinking && piece?.[0] === state.position.turn && (state.mode !== 'computer' || state.position.turn === 'w')) button.classList.add('is-draggable');
+      if (state.started && !isFinished() && !state.computerThinking && piece?.[0] === state.position.turn
+          && (state.mode !== 'computer' || state.position.turn === 'w')
+          && (state.mode !== 'online' || (state.position.turn === state.onlineColor && state.onlineConnected))) button.classList.add('is-draggable');
       const pieceElement = button.querySelector('.chess-piece');
       pieceElement.textContent = piece ? symbols[piece] : '';
       pieceElement.classList.toggle('white', piece?.[0] === 'w');
@@ -227,8 +235,8 @@
   function renderSeats() {
     const current = state.position.turn;
     const difficulty = window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty);
-    if (ui.whiteName) ui.whiteName.textContent = state.mode === 'computer' ? 'Você · Brancas' : 'Brancas';
-    if (ui.blackName) ui.blackName.textContent = state.mode === 'computer' ? 'Computador · Pretas' : 'Pretas';
+    if (ui.whiteName) ui.whiteName.textContent = state.mode === 'computer' ? 'Você · Brancas' : state.mode === 'online' ? `${state.onlineColor === 'w' ? 'Você' : state.onlineNames.w} · Brancas` : 'Brancas';
+    if (ui.blackName) ui.blackName.textContent = state.mode === 'computer' ? 'Computador · Pretas' : state.mode === 'online' ? `${state.onlineColor === 'b' ? 'Você' : state.onlineNames.b} · Pretas` : 'Pretas';
     if (ui.aiLevelBadge) {
       ui.aiLevelBadge.hidden = state.mode !== 'computer';
       ui.aiLevelBadge.textContent = state.mode === 'computer' ? `IA · ${difficulty?.name || 'Médio'}` : '';
@@ -239,6 +247,8 @@
       const text = $(`[data-${color === 'w' ? 'white' : 'black'}-state]`);
       if (text) {
         if (isFinished()) text.textContent = 'Partida encerrada';
+        else if (state.mode === 'online' && color !== state.onlineColor) text.textContent = state.onlineConnected ? 'Adversário online' : 'Reconectando…';
+        else if (state.mode === 'online' && color === state.onlineColor) text.textContent = current === color ? 'Sua vez de jogar' : 'Aguardando o adversário';
         else if (state.mode === 'computer' && color === 'b') text.textContent = state.computerThinking ? 'Analisando o tabuleiro…' : 'Adversário virtual';
         else if (state.mode === 'computer' && color === 'w') text.textContent = current === 'w' ? 'Sua vez de jogar' : 'Aguardando a IA';
         else text.textContent = current === color ? 'Sua vez de jogar' : 'Esperando a vez';
@@ -267,8 +277,12 @@
   function renderStatus() {
     const current = state.position.turn;
     const outcome = state.outcome || {};
-    let title = state.mode === 'computer' && current === 'b' ? (state.computerThinking ? 'O computador está pensando…' : 'Vez do computador') : `Vez das ${colorName(current)}`;
-    let detail = state.mode === 'computer' && current === 'b' ? `A IA está no nível ${window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty)?.name || 'Médio'}.` : 'Escolha uma peça para ver seus movimentos.';
+    let title = state.mode === 'computer' && current === 'b' ? (state.computerThinking ? 'O computador está pensando…' : 'Vez do computador')
+      : state.mode === 'online' ? current === state.onlineColor ? 'Sua vez de jogar' : `Vez de ${state.onlineNames[current] || 'seu adversário'}`
+        : `Vez das ${colorName(current)}`;
+    let detail = state.mode === 'computer' && current === 'b' ? `A IA está no nível ${window.CV_GAMES_AI_DIFFICULTY?.getDetails?.(state.difficulty)?.name || 'Médio'}.`
+      : state.mode === 'online' ? state.onlineConnected ? 'A partida está sincronizada com seu adversário.' : 'Reconectando à partida online…'
+        : 'Escolha uma peça para ver seus movimentos.';
     let icon = current === 'w' ? '♙' : '♟';
     ui.statusCard.classList.remove('is-check','is-finished');
     if (outcome.type === 'checkmate') {
@@ -299,7 +313,9 @@
     ui.status.textContent = title;
     ui.statusDetail.textContent = detail;
     ui.statusIcon.textContent = icon;
-    ui.turnLabel.textContent = isFinished() ? title : state.mode === 'computer' && current === 'b' ? (state.computerThinking ? 'Computador pensando…' : 'Vez do computador') : `Vez das ${colorName(current)}`;
+    ui.turnLabel.textContent = isFinished() ? title : state.mode === 'computer' && current === 'b' ? (state.computerThinking ? 'Computador pensando…' : 'Vez do computador')
+      : state.mode === 'online' ? current === state.onlineColor ? 'Sua vez' : `Vez de ${state.onlineNames[current] || 'Adversário'}`
+        : `Vez das ${colorName(current)}`;
     ui.resultOverlay.hidden = !isFinished();
     if (isFinished()) {
       ui.resultTitle.textContent = outcome.winner ? `Vitória das ${sideName(outcome.winner)}` : title;
@@ -308,6 +324,22 @@
     ui.drawClaim.disabled = !(outcome.claimable && !isFinished());
     ui.drawClaim.title = outcome.claimable ? 'Reivindicar empate por repetição ou pela regra dos 50 lances' : 'Disponível após uma posição ocorrer três vezes ou 50 lances sem captura ou movimento de peão';
     ui.undo.disabled = state.undoStack.length === 0 || state.computerThinking || isAdryanMode() || state.clockIncrementMs > 0 || Boolean(timeControls[state.timeControlKey]?.minutes);
+    if (state.mode === 'online' && state.outcome) {
+      if (ui.resultQueueStatus.dataset.searching !== 'true') {
+        ui.resultNewGame.textContent = '↻ Próxima partida online';
+        ui.resultNewGame.disabled = false;
+        ui.resultQueueStatus.hidden = true;
+      }
+    } else {
+      ui.resultNewGame.textContent = '＋ Nova partida';
+      ui.resultQueueStatus.hidden = true;
+      delete ui.resultQueueStatus.dataset.searching;
+    }
+    if (state.mode === 'online') {
+      ui.undo.disabled = true;
+      ui.drawClaim.disabled = true;
+    }
+    ui.newGame.disabled = state.mode === 'online';
   }
 
   function renderHistory() {
@@ -346,7 +378,7 @@
   function buildPgn() {
     const escapeHeader = (value) => String(value).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\r\n]/g,' ');
     const result = pgnResult();
-    const timeControl = timeControls[state.timeControlKey] || timeControls.none;
+    const timeControl = state.mode === 'online' ? timeControls.none : timeControls[state.timeControlKey] || timeControls.none;
     const timeTag = timeControl.minutes ? `${timeControl.minutes * 60}+${timeControl.increment}` : '-';
     const rows = new Map();
     state.moveLog.forEach((move) => {
@@ -359,8 +391,8 @@
       ['Event','CV Games — Xadrez'],
       ['Site','https://cvgames.com.br/games/cv-xadrez/'],
       ['Date',new Date().toISOString().slice(0,10).replaceAll('-','.')],
-      ['White',state.mode === 'computer' ? 'Você' : 'Jogador das brancas'],
-      ['Black',state.mode === 'computer' ? 'Computador' : 'Jogador das pretas'],
+      ['White',state.mode === 'computer' ? 'Você' : state.mode === 'online' ? state.onlineNames.w : 'Jogador das brancas'],
+      ['Black',state.mode === 'computer' ? 'Computador' : state.mode === 'online' ? state.onlineNames.b : 'Jogador das pretas'],
       ['TimeControl',timeTag],
       ['Result',result],
       ['Termination',outcome]
@@ -539,9 +571,16 @@
     },delay);
   }
 
-  function playMove(move, fromComputer = false) {
+  function playMove(move, fromComputer = false, fromRemote = false) {
     if (!state.started || isFinished()) return;
     if (state.mode === 'computer' && (fromComputer ? state.position.turn !== 'b' : state.position.turn !== 'w')) return;
+    if (state.mode === 'online') {
+      if (!state.onlineConnected || (fromRemote ? state.position.turn === state.onlineColor : state.position.turn !== state.onlineColor)) return;
+      const legalMove = state.legalMoves.find((candidate) => candidate.from === Number(move?.from) && candidate.to === Number(move?.to)
+        && (candidate.promotion || '') === (move?.promotion || ''));
+      if (!legalMove) return;
+      move = legalMove;
+    }
     if (!tickClock()) return;
     const before = state.position;
     const san = Chess.moveToSan(before, move, state.legalMoves);
@@ -563,6 +602,7 @@
     state.selected = null;
     const stolenPiece = adryanMode && !fromComputer ? stealPlayerAdvantage() : null;
     state.computerThinking = state.mode === 'computer' && state.position.turn === 'b';
+    if (state.mode === 'online' && !fromRemote) void onlineRoom?.sendMove({ from:move.from, to:move.to, ...(move.promotion ? { promotion:move.promotion } : {}) });
     if (!adryanMode) window.CV_GAME_AUDIO?.playTone(result.captured ? 250 : 420, result.captured ? .13 : .075, result.captured ? 'triangle' : 'sine', result.captured ? .055 : .038);
     render();
     if (adryanMode) {
@@ -585,7 +625,8 @@
   }
 
   function selectSquare(square) {
-    if (!state.started || isFinished() || state.computerThinking || (state.mode === 'computer' && state.position.turn !== 'w')) return;
+    if (!state.started || isFinished() || state.computerThinking || (state.mode === 'computer' && state.position.turn !== 'w')
+        || (state.mode === 'online' && (state.position.turn !== state.onlineColor || !state.onlineConnected))) return;
     state.focusSquare = square;
     const piece = pieceAt(state.position, square);
     if (state.selected !== null) {
@@ -636,7 +677,8 @@
     if (!squareButton || !boardElement.contains(squareButton) || !state.started || isFinished() || state.computerThinking) return;
     const from = Number(squareButton.dataset.square);
     const piece = pieceAt(state.position,from);
-    if (!piece || piece[0] !== state.position.turn || (state.mode === 'computer' && state.position.turn !== 'w')) return;
+    if (!piece || piece[0] !== state.position.turn || (state.mode === 'computer' && state.position.turn !== 'w')
+        || (state.mode === 'online' && (state.position.turn !== state.onlineColor || !state.onlineConnected))) return;
     state.drag = { pointerId:event.pointerId, from, piece, startX:event.clientX, startY:event.clientY, moved:false, target:null, ghost:null };
     state.drag.ghost = document.createElement('span');
     state.drag.ghost.className = `chess-drag-ghost ${piece[0] === 'w' ? 'white' : 'black'}`;
@@ -750,12 +792,17 @@
     } catch { useFallback(); }
   }
 
-  function startGame(mode, difficulty = state.difficulty) {
+  function startGame(mode, difficulty = state.difficulty, onlineInfo = null) {
     window.clearTimeout(computerTimer);
     computerTimer = 0;
     state.mode = mode;
     state.difficulty = difficulty;
-    const timeControl = timeControls[state.timeControlKey] || timeControls.none;
+    state.onlineColor = mode === 'online' ? onlineInfo?.color || null : null;
+    state.onlineConnected = mode === 'online';
+    state.onlineNames = mode === 'online'
+      ? { w:String(onlineInfo?.hostName || 'Anfitrião').slice(0,24), b:String(onlineInfo?.guestName || 'Convidado').slice(0,24) }
+      : { w:'Brancas', b:'Pretas' };
+    const timeControl = mode === 'online' ? timeControls.none : timeControls[state.timeControlKey] || timeControls.none;
     const startingTime = timeControl.minutes * 60 * 1000;
     state.clocks = { w:startingTime, b:startingTime };
     state.clockIncrementMs = timeControl.increment * 1000;
@@ -782,7 +829,37 @@
 
   function startLocalGame() { startGame('local'); }
   function startComputerGame(difficulty = state.difficulty) { startGame('computer',difficulty); }
-  function startCurrentMode() { state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame(); }
+  function startOnlineGame(info) { startGame('online',state.difficulty,info); }
+  function startCurrentMode() {
+    if (state.mode === 'online') { void onlineRoom?.queueAgain(); return; }
+    state.mode === 'computer' ? startComputerGame(state.difficulty) : startLocalGame();
+  }
+
+  function openOnlinePanel() {
+    closeDifficultyPicker();
+    if (modeChoices) modeChoices.hidden = true;
+    if (lobbyFootnote) lobbyFootnote.hidden = true;
+    if (lobbyCopy) {
+      lobbyCopy.querySelector('h2').textContent = 'Partidas online';
+      lobbyCopy.querySelector('p:last-child').textContent = 'Encontre alguém para jogar ou convide um amigo para uma sala privada. As partidas online são sem relógio.';
+    }
+    if (onlinePanel) onlinePanel.hidden = false;
+    onlinePanel?.scrollIntoView({ behavior:'smooth', block:'center' });
+    onlineBackButton?.focus({ preventScroll:true });
+  }
+
+  function closeOnlinePanel() {
+    if (!onlinePanel) return;
+    document.dispatchEvent(new CustomEvent('cv-game-return-to-mode-menu'));
+    onlinePanel.hidden = true;
+    if (modeChoices) modeChoices.hidden = false;
+    if (lobbyFootnote) lobbyFootnote.hidden = false;
+    if (lobbyCopy) {
+      lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
+      lobbyCopy.querySelector('p:last-child').textContent = 'Reúna outra pessoa e joguem no mesmo dispositivo ou desafie o computador. Escolha o modo para continuar.';
+    }
+    openOnlineButton?.focus({ preventScroll:true });
+  }
 
   function openDifficultyPicker() {
     if (modeChoices) modeChoices.hidden = true;
@@ -849,13 +926,15 @@
 
   async function resign() {
     if (isFinished()) return;
-    const current = state.mode === 'computer' ? 'w' : state.position.turn;
+    const current = state.mode === 'computer' ? 'w' : state.mode === 'online' ? state.onlineColor : state.position.turn;
+    if (!current) return;
     if (!await window.CV_GAMES_DIALOG.confirm({
       title:'Desistir da partida?',
       message:`As ${colorName(current)} querem desistir? A vitória será das ${colorName(current === 'w' ? 'b' : 'w')}.`,
       confirmText:'Desistir', cancelText:'Continuar jogando', tone:'danger'
     })) return;
     state.outcome = { type:'resignation', loser:current, winner:current === 'w' ? 'b' : 'w' };
+    if (state.mode === 'online') void onlineRoom?.sendResign(current);
     if (isAdryanMode() && state.outcome.winner === 'b') window.CV_GAMES_ADRYAN.react(gameId,'win');
     state.selected = null;
     render();
@@ -957,6 +1036,8 @@
 
   ui.startLocal.addEventListener('click',startLocalGame);
   ui.startComputer?.addEventListener('click',openDifficultyPicker);
+  openOnlineButton?.addEventListener('click',openOnlinePanel);
+  onlineBackButton?.addEventListener('click',closeOnlinePanel);
   difficultyBack?.addEventListener('click',closeDifficultyPicker);
   document.addEventListener('cv-ai-difficulty-start',(event) => {
     if (event.detail?.gameKey === gameId) startComputerGame(event.detail.difficulty);
@@ -971,7 +1052,17 @@
       removeDragGhost(ghost);
     }
     closeDifficultyPicker();
+    if (onlinePanel) onlinePanel.hidden = true;
+    if (modeChoices) modeChoices.hidden = false;
+    if (lobbyFootnote) lobbyFootnote.hidden = false;
+    if (lobbyCopy) {
+      lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
+      lobbyCopy.querySelector('p:last-child').textContent = 'Reúna outra pessoa e joguem no mesmo dispositivo ou desafie o computador. Escolha o modo para continuar.';
+    }
     state.started = false;
+    state.mode = 'local';
+    state.onlineColor = null;
+    state.onlineConnected = false;
     state.selected = null;
     state.promotionMove = null;
     state.computerThinking = false;
@@ -1022,4 +1113,36 @@
   createBoard();
   updateFavorite();
   syncThemeButton();
+  onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
+    onStart:startOnlineGame,
+    onQueue:({ message, status, count }) => {
+      if (!state.outcome || state.mode !== 'online') return;
+      const active = status !== 'idle';
+      ui.resultQueueStatus.dataset.searching = active ? 'true' : '';
+      ui.resultQueueStatus.hidden = !active;
+      ui.resultNewGame.disabled = status === 'connecting' || status === 'matched';
+      ui.resultNewGame.textContent = status === 'connecting' ? 'Conectando à fila…'
+        : status === 'matched' ? 'Conectando à partida…'
+          : status === 'error' ? '↻ Tentar novamente'
+            : active ? 'Cancelar busca' : '↻ Próxima partida online';
+      if (active) ui.resultQueueStatus.textContent = status === 'error' ? message : `${message}${count ? ` · ${count} na fila` : ''}`;
+    },
+    isMatchOver:() => isFinished(),
+    onConnection:(connected, opponentName) => {
+      state.onlineConnected = connected;
+      if (opponentName && state.mode === 'online') state.onlineNames[state.onlineColor === 'w' ? 'b' : 'w'] = opponentName;
+      if (state.started && state.mode === 'online') render();
+    },
+    onMove:(move) => {
+      if (state.mode !== 'online' || !move || !Number.isInteger(move.from) || !Number.isInteger(move.to)) return;
+      playMove({ from:move.from, to:move.to, ...(typeof move.promotion === 'string' ? { promotion:move.promotion } : {}) },false,true);
+    },
+    onResign:(color) => {
+      if (state.mode !== 'online' || isFinished() || (color !== 'w' && color !== 'b') || color === state.onlineColor) return;
+      state.outcome = { type:'resignation', winner:state.onlineColor, loser:color };
+      state.selected = null;
+      render();
+      ui.resultNewGame.focus({ preventScroll:true });
+    }
+  });
 })();
