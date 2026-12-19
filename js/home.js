@@ -126,7 +126,10 @@
     'stickman-hook', 'subway-surfers', 'cv-neon-breaker'
   ];
 
+  const NEWS_INVITATION_ENABLED = false;
   const setupNewsInvitation = () => {
+    // A página de novidades segue acessível pelo link do portal.
+    if (!NEWS_INVITATION_ENABLED) return;
     const dialog = document.querySelector('[data-news-invitation]');
     if (!dialog) return;
 
