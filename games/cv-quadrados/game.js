@@ -8,6 +8,9 @@
   const gameView = $('[data-game-view]');
   const gameId = 'cv-quadrados';
   const modeChoices = $('[data-mode-choices]');
+  const onlinePanel = $('[data-online-panel]');
+  const openOnlineButton = $('[data-open-online]');
+  const onlineBackButton = $('[data-online-back]');
   const difficultyPicker = $('[data-ai-difficulty-picker]');
   const lobbyCopy = $('[data-lobby-copy]');
   const lobbyFootnote = $('[data-lobby-footnote]');
@@ -542,8 +545,28 @@
     difficultyPicker.hidden = true;
     modeChoices.hidden = false;
     lobbyFootnote.hidden = false;
-    lobbyCopy.querySelector('h2').textContent = 'Quem vai jogar?';
-    lobbyCopy.querySelector('p:last-child').textContent = 'Encontre alguém online, treine contra o computador ou jogue no mesmo dispositivo. Não precisa vincular uma conta.';
+    lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
+    lobbyCopy.querySelector('p:last-child').textContent = 'Enfrente o computador, jogue online ou dispute no mesmo dispositivo.';
+  }
+  function openOnlinePanel() {
+    if (!onlinePanel) return;
+    modeChoices.hidden = true;
+    lobbyFootnote.hidden = true;
+    onlinePanel.hidden = false;
+    lobbyCopy.querySelector('h2').textContent = 'Partidas online';
+    lobbyCopy.querySelector('p:last-child').textContent = 'Encontre alguém para jogar ou convide um amigo para uma sala privada.';
+    onlinePanel.scrollIntoView({ behavior:'smooth', block:'center' });
+    onlineBackButton?.focus({ preventScroll:true });
+  }
+  function closeOnlinePanel() {
+    if (!onlinePanel) return;
+    document.dispatchEvent(new CustomEvent('cv-game-return-to-mode-menu'));
+    onlinePanel.hidden = true;
+    modeChoices.hidden = false;
+    lobbyFootnote.hidden = false;
+    lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
+    lobbyCopy.querySelector('p:last-child').textContent = 'Enfrente o computador, jogue online ou dispute no mesmo dispositivo.';
+    openOnlineButton?.focus({ preventScroll:true });
   }
   async function newGame() {
     if (state.history.length && !await window.CV_GAMES_DIALOG.confirm({
@@ -664,6 +687,8 @@
   });
   ui.start.addEventListener('click',() => startMatch('local'));
   ui.startComputer.addEventListener('click',openDifficultyPicker);
+  openOnlineButton?.addEventListener('click',openOnlinePanel);
+  onlineBackButton?.addEventListener('click',closeOnlinePanel);
   difficultyBack.addEventListener('click',closeDifficultyPicker);
   document.addEventListener('cv-ai-difficulty-start',(event) => {
     if (event.detail?.gameKey === gameId) startMatch('computer',event.detail.difficulty);
@@ -680,6 +705,13 @@
     state.onlineColor = null;
     state.onlineConnected = false;
     closeDifficultyPicker();
+    if (onlinePanel) onlinePanel.hidden = true;
+    if (modeChoices) modeChoices.hidden = false;
+    if (lobbyFootnote) lobbyFootnote.hidden = false;
+    if (lobbyCopy) {
+      lobbyCopy.querySelector('h2').textContent = 'Como quer jogar?';
+      lobbyCopy.querySelector('p:last-child').textContent = 'Enfrente o computador, jogue online ou dispute no mesmo dispositivo.';
+    }
   });
   ui.undo.addEventListener('click',undoMove);
   ui.newGame.addEventListener('click',newGame);

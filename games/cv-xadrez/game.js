@@ -83,6 +83,8 @@
     document.querySelectorAll('[data-time-control]').forEach((button) => {
       button.setAttribute('aria-pressed',String(button.dataset.timeControl === state.timeControlKey));
     });
+    const label = document.querySelector('[data-time-control-label]');
+    if (label) label.textContent = timeControls[state.timeControlKey]?.label || timeControls.none.label;
   }
   function selectTimeControl(key) {
     if (!timeControls[key] || state.started) return;

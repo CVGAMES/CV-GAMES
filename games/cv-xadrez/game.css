@@ -244,7 +244,15 @@ body.has-fullscreen-fallback { overflow:hidden; }
 }
 @media (prefers-reduced-motion:reduce) { .chess-result-card,.chess-drag-ghost { animation:none; } }
 
-.chess-time-picker { display:grid; grid-template-columns:minmax(13rem,.7fr) minmax(0,1.3fr); align-items:center; gap:.75rem; margin-top:1rem; padding:1rem; border:1px solid var(--line); border-radius:.9rem; background:linear-gradient(120deg,rgba(77,185,127,.08),transparent 65%),var(--bg-soft); }
+.chess-time-picker { display:block; margin-top:.75rem; padding:.15rem .85rem; border:1px solid var(--line); border-radius:.85rem; background:linear-gradient(120deg,rgba(77,185,127,.08),transparent 65%),var(--bg-soft); }
+.chess-time-summary { display:flex; min-height:3.4rem; align-items:center; justify-content:space-between; gap:.7rem; list-style:none; cursor:pointer; }
+.chess-time-summary::-webkit-details-marker { display:none; }
+.chess-time-summary-copy { display:grid; gap:.15rem; }
+.chess-time-summary-copy small { color:var(--muted); font-size:.55rem; font-weight:950; letter-spacing:.14em; }
+.chess-time-summary-copy strong { color:var(--text); font-size:.78rem; }
+.chess-time-summary-arrow { color:#a6ebc5; font-size:1.15rem; transition:transform .15s ease; }
+.chess-time-picker[open] .chess-time-summary-arrow { transform:rotate(180deg); }
+.chess-time-picker-content { display:grid; grid-template-columns:minmax(13rem,.7fr) minmax(0,1.3fr); align-items:center; gap:.75rem; padding:0 0 .9rem; }
 .chess-time-copy h3 { margin:0; font-size:1rem; }
 .chess-time-copy p:last-child { max-width:30rem; margin:.28rem 0 0; color:var(--muted); font-size:.72rem; line-height:1.5; }
 .chess-time-options { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; }
@@ -261,6 +269,6 @@ body.has-fullscreen-fallback { overflow:hidden; }
 .chess-export-pgn { min-height:2.3rem; margin-top:.55rem; padding:0 .7rem; border:1px solid rgba(113,224,166,.27); border-radius:.55rem; background:rgba(73,174,116,.08); color:#a6ebc5; font:850 .7rem/1 system-ui,sans-serif; cursor:pointer; transition:border-color .15s ease,background .15s ease; }
 .chess-export-pgn:hover,.chess-export-pgn:focus-visible { border-color:#91e4b2; background:rgba(73,174,116,.18); }
 .chess-export-pgn:disabled { opacity:.45; cursor:not-allowed; }
-@media(max-width:800px) { .chess-time-picker { grid-template-columns:1fr; } }
+@media(max-width:800px) { .chess-time-picker-content { grid-template-columns:1fr; } }
 @media(max-width:620px) { .chess-time-options { grid-template-columns:repeat(2,minmax(0,1fr)); } .chess-clock { min-width:3.8rem; padding:.32rem .4rem; font-size:.85rem; } }
 @media(prefers-reduced-motion:reduce) { .chess-time-options button,.chess-clock.is-low-time { transition:none; animation:none; } }

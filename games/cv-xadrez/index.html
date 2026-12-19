@@ -24,8 +24,8 @@
   root.dataset.performance = theme === 'christmas' ? 'light' : 'normal';
 }());
 </script>
-  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
-  <script src="../../js/progress-reset.js?v=google-account-clean-slate-v1" defer></script><script src="../../js/profile-store.js?v=google-account-profile-v1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../../js/supabase-config.js" defer></script><script src="../../js/account-auth.js?v=google-nick-login-v1" defer></script><script src="../../data/jogos.js" defer></script><script src="../../js/stats.js" defer></script><script src="../../js/achievements.js" defer></script><script src="../../js/account-progress.js?v=google-account-progress-v1" defer></script><script src="../../js/site-dialog.js" defer></script><script src="../fullscreen.js" defer></script><script src="../audio-controls.js" defer></script><script src="engine.js" defer></script><script src="../ai-difficulty.js" defer></script><script src="../adryan-mode/adryan-mode.js" defer></script><script src="game.js" defer></script><script src="../mode-menu-return.js" defer></script>
+  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css?v=mode-cards-v1"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
+  <script src="../../js/progress-reset.js?v=google-account-clean-slate-v1" defer></script><script src="../../js/profile-store.js?v=google-account-profile-v1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../../js/supabase-config.js" defer></script><script src="../../js/account-auth.js?v=google-nick-login-v1" defer></script><script src="../../data/jogos.js" defer></script><script src="../../js/stats.js" defer></script><script src="../../js/achievements.js" defer></script><script src="../../js/account-progress.js?v=google-account-progress-v1" defer></script><script src="../../js/site-dialog.js" defer></script><script src="../fullscreen.js" defer></script><script src="../audio-controls.js" defer></script><script src="engine.js" defer></script><script src="../ai-difficulty.js" defer></script><script src="../adryan-mode/adryan-mode.js" defer></script><script src="game.js?v=mode-cards-v1" defer></script><script src="../mode-menu-return.js" defer></script>
   <script src="../../js/cv-input-capabilities.js"></script>
   <link rel="stylesheet" href="../../css/christmas-theme.css?v=cv-site-static-20261128">
   <script src="../../js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
@@ -45,11 +45,13 @@
 
     <section class="chess-lobby" data-lobby aria-labelledby="lobby-title">
       <div class="chess-lobby-copy" data-lobby-copy><p class="chess-kicker">ESCOLHA SUA PARTIDA</p><h2 id="lobby-title">Como quer jogar?</h2><p>Reúna outra pessoa e joguem no mesmo dispositivo ou desafie o computador. Escolha o modo para continuar.</p></div>
-      <div class="chess-mode-grid" data-mode-choices>
-        <button class="chess-mode-card chess-mode-local" type="button" data-start-local><span class="chess-mode-icon" aria-hidden="true">♟♙</span><span class="chess-mode-tag">DISPONÍVEL AGORA</span><strong>2 jogadores locais</strong><span>Uma pessoa joga de brancas e outra de pretas, alternando no mesmo computador ou tablet.</span><b>Começar partida <span aria-hidden="true">→</span></b></button>
-        <button class="chess-mode-card chess-mode-local chess-mode-computer" type="button" data-start-computer><span class="chess-mode-icon" aria-hidden="true">♞✦</span><span class="chess-mode-tag">ESCOLHA O DESAFIO</span><strong>Você vs. computador</strong><span>Escolha a dificuldade da IA e veja como ela joga antes de começar.</span><b>Escolher dificuldade <span aria-hidden="true">→</span></b></button>
+      <div class="chess-mode-grid cv-mode-select cv-mode-theme-chess" data-mode-choices>
+        <button class="cv-mode-option cv-mode-option-computer" type="button" data-start-computer><span class="cv-mode-option-icon" aria-hidden="true">♞✦</span><span class="cv-mode-option-copy"><span class="cv-mode-option-kicker">PARTIDA SOLO</span><strong>JOGADOR VS COMPUTADOR</strong><span>Escolha o nível da IA e pratique seus próximos lances.</span></span><span class="cv-mode-option-arrow" aria-hidden="true">→</span></button>
+        <button class="cv-mode-option cv-mode-option-local" type="button" data-start-local><span class="cv-mode-option-icon" aria-hidden="true">♙♟</span><span class="cv-mode-option-copy"><span class="cv-mode-option-kicker">1V1 · MESMO DISPOSITIVO</span><strong>JOGADOR VS JOGADOR LOCAL</strong><span>Uma pessoa joga de brancas e outra de pretas, alternando no mesmo aparelho.</span></span><span class="cv-mode-option-arrow" aria-hidden="true">→</span></button>
       </div>
-      <section class="chess-time-picker" aria-labelledby="chess-time-heading">
+      <details class="chess-time-picker">
+        <summary class="chess-time-summary"><span class="chess-time-summary-copy"><small>OPÇÕES DA PARTIDA</small><strong>Controle de tempo · <span data-time-control-label>Sem relógio</span></strong></span><span class="chess-time-summary-arrow" aria-hidden="true">⌄</span></summary>
+        <div class="chess-time-picker-content">
         <div class="chess-time-copy"><p class="chess-kicker">RITMO DA PARTIDA</p><h3 id="chess-time-heading">Escolha o relógio</h3><p>Defina o tempo antes de começar. A configuração vale contra a IA e no modo local.</p></div>
         <div class="chess-time-options" role="group" aria-label="Controle de tempo do xadrez">
           <button type="button" data-time-control="none" aria-pressed="true"><strong>Sem relógio</strong><span>Treino livre</span></button>
@@ -57,7 +59,8 @@
           <button type="button" data-time-control="10+0" aria-pressed="false"><strong>10 + 0</strong><span>Rápido</span></button>
           <button type="button" data-time-control="15+10" aria-pressed="false"><strong>15 + 10</strong><span>Clássico</span></button>
         </div>
-      </section>
+        </div>
+      </details>
       <p class="chess-lobby-footnote" data-lobby-footnote>Brancas começam. No modo local, o tabuleiro acompanha quem está na vez.</p>
       <section class="cv-ai-difficulty-picker" data-ai-difficulty-picker data-ai-difficulty-key="cv-xadrez" data-difficulty="medium" hidden aria-labelledby="chess-ai-heading">
         <header class="cv-ai-difficulty-heading"><div class="cv-ai-difficulty-heading-copy"><p>PREPARE O DUELO</p><h3 id="chess-ai-heading">Ajuste o desafio da IA</h3></div><button class="cv-ai-difficulty-back" type="button" data-difficulty-back>← <span>Modos</span></button></header>

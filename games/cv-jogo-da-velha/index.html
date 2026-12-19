@@ -24,7 +24,7 @@
   root.dataset.performance = theme === 'christmas' ? 'light' : 'normal';
 }());
 </script>
-  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
+  <link rel="stylesheet" href="../../css/home.css"><link rel="stylesheet" href="../../css/site-dialog.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="../board-mode-select.css?v=mode-cards-v1"><link rel="stylesheet" href="../audio-controls.css"><link rel="stylesheet" href="../mode-menu-return.css"><link rel="stylesheet" href="../ai-difficulty.css"><link rel="stylesheet" href="../adryan-mode/adryan-mode.css">
   <script src="../../js/progress-reset.js?v=google-account-clean-slate-v1" defer></script><script src="../../js/profile-store.js?v=google-account-profile-v1" defer></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../../js/supabase-config.js" defer></script><script src="../../js/account-auth.js?v=google-nick-login-v1" defer></script><script src="../../data/jogos.js" defer></script><script src="../../js/stats.js" defer></script><script src="../../js/achievements.js" defer></script><script src="../../js/account-progress.js?v=google-account-progress-v1" defer></script><script src="../../js/site-dialog.js" defer></script><script src="../fullscreen.js" defer></script><script src="../audio-controls.js" defer></script><script src="../ai-difficulty.js" defer></script><script src="../adryan-mode/adryan-mode.js" defer></script><script src="game.js" defer></script><script src="../mode-menu-return.js" defer></script>
   <script src="../../js/cv-input-capabilities.js"></script>
   <link rel="stylesheet" href="../../css/christmas-theme.css?v=cv-site-static-20261128">
@@ -45,9 +45,9 @@
 
     <section class="ttt-lobby" data-lobby aria-labelledby="lobby-title">
       <div class="ttt-lobby-copy"><p class="ttt-kicker">ESCOLHA SUA PARTIDA</p><h2 id="lobby-title">Quem vai jogar?</h2><p>Jogue com outra pessoa no mesmo aparelho ou enfrente o computador.</p></div>
-      <div class="ttt-mode-grid" data-mode-choices>
-        <button class="ttt-mode-card ttt-mode-local" type="button" data-start-local><span class="ttt-mode-icon" aria-hidden="true"><i>×</i><b>○</b></span><span class="ttt-mode-tag">DISPONÍVEL AGORA</span><strong>2 jogadores locais</strong><span>Uma pessoa joga com X e a outra com O. As rodadas alternam quem começa.</span><b>Começar partida <span aria-hidden="true">→</span></b></button>
-        <button class="ttt-mode-card ttt-mode-local" type="button" data-start-computer><span class="ttt-mode-icon" aria-hidden="true">✦</span><span class="ttt-mode-tag">ESCOLHA O DESAFIO</span><strong>Você vs. computador</strong><span>Defina a dificuldade da IA e veja o que muda antes de começar a partida.</span><b>Escolher dificuldade <span aria-hidden="true">→</span></b></button>
+      <div class="ttt-mode-grid cv-mode-select cv-mode-theme-ttt" data-mode-choices>
+        <button class="cv-mode-option cv-mode-option-computer" type="button" data-start-computer><span class="cv-mode-option-icon" aria-hidden="true">×✦</span><span class="cv-mode-option-copy"><span class="cv-mode-option-kicker">PARTIDA SOLO</span><strong>JOGADOR VS COMPUTADOR</strong><span>Escolha o nível da IA e dispute uma sequência de rodadas.</span></span><span class="cv-mode-option-arrow" aria-hidden="true">→</span></button>
+        <button class="cv-mode-option cv-mode-option-local" type="button" data-start-local><span class="cv-mode-option-icon" aria-hidden="true">×○</span><span class="cv-mode-option-copy"><span class="cv-mode-option-kicker">1V1 · MESMO DISPOSITIVO</span><strong>JOGADOR VS JOGADOR LOCAL</strong><span>Uma pessoa joga com X e a outra com O. As rodadas alternam quem começa.</span></span><span class="cv-mode-option-arrow" aria-hidden="true">→</span></button>
       </div>
       <section class="cv-ai-difficulty-picker" data-ai-difficulty-picker data-ai-difficulty-key="cv-jogo-da-velha" data-difficulty="medium" hidden aria-labelledby="ttt-ai-heading">
         <header class="cv-ai-difficulty-heading">
