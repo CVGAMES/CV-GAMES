@@ -14,23 +14,25 @@
 .checkers-kicker { margin:0 0 .35rem; color:#9de1bf; font-size:.65rem; font-weight:950; letter-spacing:.16em; }
 .checkers-lobby-copy h2 { margin:0; font-size:clamp(1.5rem,3vw,2rem); letter-spacing:-.04em; }
 .checkers-lobby-copy > p:last-child { margin:.45rem 0 0; color:var(--muted); }
-.checkers-local-play { margin-top:1.15rem; padding-top:1.05rem; border-top:1px solid var(--line); }
+.checkers-local-play { margin-top:1rem; padding:clamp(.85rem,2vw,1.1rem); border:1px solid rgba(113,224,166,.2); border-radius:1rem; background:linear-gradient(145deg,rgba(48,111,81,.1),rgba(11,20,34,.14)); }
 .checkers-local-heading h3 { margin:0; font-size:1rem; letter-spacing:-.02em; }
 .checkers-local-heading p:last-child { margin:.28rem 0 0; color:var(--muted); font-size:.78rem; }
-.checkers-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin-top:1.15rem; }
+.checkers-mode-grid { display:grid; grid-template-columns:1fr; gap:.6rem; margin-top:.85rem; }
 .checkers-mode-grid[hidden],.checkers-lobby-footnote[hidden] { display:none !important; }
-.checkers-mode-card { display:flex; min-height:14rem; flex-direction:column; align-items:flex-start; gap:.5rem; padding:1.1rem; border:1px solid var(--line); border-radius:1rem; background:var(--bg-soft); color:var(--text); text-align:left; }
+.checkers-mode-card { display:grid; min-width:0; min-height:7.1rem; grid-template-columns:2.7rem minmax(0,1fr) 2rem; align-items:center; gap:.8rem; padding:.85rem 1rem; border:1px solid var(--line); border-radius:.9rem; background:var(--bg-soft); color:var(--text); text-align:left; }
 .checkers-mode-local { border-color:rgba(113,224,166,.45); background:linear-gradient(145deg,rgba(69,152,112,.17),var(--bg-soft) 72%); cursor:pointer; transition:transform .16s ease,border-color .16s ease,background .16s ease; }
 .checkers-mode-local:hover,.checkers-mode-local:focus-visible { border-color:#89e7b3; background:linear-gradient(145deg,rgba(69,152,112,.28),var(--bg-soft) 72%); transform:translateY(-2px); }
 .checkers-mode-computer { border-color:rgba(155,145,238,.4); background:linear-gradient(145deg,rgba(115,102,187,.16),var(--bg-soft) 72%); }
 .checkers-mode-computer:hover,.checkers-mode-computer:focus-visible { border-color:#b2a8ff; background:linear-gradient(145deg,rgba(115,102,187,.27),var(--bg-soft) 72%); }
-.checkers-mode-icon { color:#b7f1cf; font-family:"Segoe UI Symbol",serif; font-size:2.25rem; line-height:1; }
+.checkers-mode-icon { display:grid; width:2.7rem; aspect-ratio:1; place-items:center; border:1px solid rgba(113,224,166,.28); border-radius:.75rem; background:rgba(69,152,112,.17); color:#b7f1cf; font-family:"Segoe UI Symbol",serif; font-size:1.7rem; line-height:1; }
 .checkers-mode-computer .checkers-mode-icon,.checkers-mode-computer .checkers-mode-tag { color:#c4baff; }
 .checkers-mode-tag { color:#9de1bf; font-size:.58rem; font-weight:950; letter-spacing:.16em; }
-.checkers-mode-card > strong { font-size:1.1rem; }
-.checkers-mode-card > span:not(.checkers-mode-icon):not(.checkers-mode-tag) { max-width:35rem; color:var(--muted); font-size:.85rem; line-height:1.5; }
-.checkers-mode-card > b { display:flex; justify-content:space-between; width:100%; margin-top:auto; padding-top:.5rem; color:#a6ebc5; font-size:.84rem; }
-.checkers-mode-computer > b { color:#c4baff; }
+.checkers-mode-copy { display:grid; min-width:0; gap:.24rem; }
+.checkers-mode-copy strong { color:var(--text); font-size:.98rem; letter-spacing:-.02em; }
+.checkers-mode-copy>span:last-child { color:var(--muted); font-size:.75rem; line-height:1.45; }
+.checkers-mode-arrow { display:grid; width:1.9rem; aspect-ratio:1; place-items:center; border-radius:.58rem; background:linear-gradient(135deg,#26b981,#318b69); color:#fff; font-size:1rem; font-weight:950; transition:transform .16s ease; }
+.checkers-mode-computer .checkers-mode-arrow { background:linear-gradient(135deg,#8b6fe9,#526de4); }
+.checkers-mode-local:hover .checkers-mode-arrow,.checkers-mode-local:focus-visible .checkers-mode-arrow { transform:translateX(2px); }
 .checkers-lobby-footnote { margin:.9rem 0 0; color:var(--muted); font-size:.76rem; }
 .checkers-ai-avatar { font-family:"Segoe UI Symbol",serif; font-size:2rem; }
 .checkers-ai-level-badge { width:fit-content; padding:.13rem .34rem; border:1px solid rgba(196,186,255,.36); border-radius:999px; background:rgba(115,102,187,.14); color:#cfc7ff; font-size:.52rem; font-style:normal; font-weight:950; letter-spacing:.04em; }
@@ -170,7 +172,9 @@ body.has-fullscreen-fallback { overflow:hidden; }
   .checkers-main { padding-bottom:2.5rem; }
   .checkers-intro-mark { font-size:4rem; }
   .checkers-mode-grid { grid-template-columns:1fr; }
-  .checkers-mode-card { min-height:12rem; }
+  .checkers-mode-card { min-height:6rem; grid-template-columns:2.35rem minmax(0,1fr) 1.7rem; gap:.6rem; padding:.7rem; }
+  .checkers-mode-icon { width:2.35rem; font-size:1.45rem; }
+  .checkers-mode-arrow { width:1.65rem; }
   .checkers-game-toolbar { align-items:flex-start; flex-direction:column; }
   .checkers-toolbar-actions { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .checkers-tool-button { min-width:0; padding:0 .35rem; font-size:.68rem; }

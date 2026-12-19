@@ -1042,6 +1042,7 @@
   syncThemeButton();
   onlineRoom = window.CV_BOARD_ROOMS?.attach(gameId, {
     onStart:(info) => startGame('online',state.difficulty,info),
+    isMatchOver:() => Boolean(state.outcome),
     onConnection:(connected,opponentName) => {
       state.onlineConnected = connected;
       if (state.started && state.mode === 'online' && opponentName) {

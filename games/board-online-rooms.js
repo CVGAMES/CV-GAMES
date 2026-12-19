@@ -50,21 +50,29 @@
     container.hidden = false;
     container.classList.add('board-room-panel');
     container.innerHTML = `
-      <div class="board-room-heading"><span class="board-room-icon" aria-hidden="true">⌁</span><div><p class="board-room-eyebrow">JOGUE PELA INTERNET</p><h3>Partidas online</h3><p>Encontre alguém para jogar agora ou convide um amigo para sua sala.</p></div></div>
+      <div class="board-room-heading"><span class="board-room-icon" aria-hidden="true">♟</span><div><p class="board-room-eyebrow">JOGADOR VS JOGADOR · ONLINE</p><h3>Encontre seu adversário</h3><p>Procure uma partida rápida ou crie uma sala para jogar com um amigo.</p></div></div>
       <div class="board-online-grid">
         <article class="board-online-card board-quick-card">
-          <div class="board-online-card-heading"><span aria-hidden="true">⚡</span><div><p class="board-room-eyebrow">SEM ESPERA PARA COMBINAR</p><h4>Partida rápida</h4></div></div>
-          <p class="board-online-description">Entra na fila e conecta você automaticamente com outra pessoa deste jogo.</p>
-          <button class="board-quick-start" type="button" data-quick-start>Procurar partida</button>
+          <button class="board-online-action board-online-action-quick" type="button" data-quick-start>
+            <span class="board-online-action-icon" aria-hidden="true">⚡</span>
+            <span class="board-online-action-copy"><span class="board-online-action-tag">PAREAMENTO AUTOMÁTICO</span><strong>Partida rápida</strong><span>Encontre alguém que também esteja procurando uma partida.</span><b data-quick-label>Procurar partida</b></span>
+            <span class="board-online-action-arrow" aria-hidden="true">→</span>
+          </button>
           <div class="board-queue-live" data-queue-live hidden aria-live="polite"><div><span class="board-room-pulse"></span><p data-queue-status>Entrando na fila…</p></div><strong data-queue-count>1 na fila</strong></div>
         </article>
         <article class="board-online-card board-private-card">
-          <div class="board-online-card-heading"><span aria-hidden="true">✉</span><div><p class="board-room-eyebrow">SÓ PARA QUEM TEM O CÓDIGO</p><h4>Sala privada</h4></div></div>
-          <p class="board-online-description">Crie uma sala para convidar alguém ou entre com o código que recebeu.</p>
-          <div class="board-room-actions">
-            <button class="board-room-create" type="button" data-room-create>＋ Criar sala</button>
-            <form class="board-room-join" data-room-join-form><label for="board-room-code">Código da sala</label><div><input id="board-room-code" data-room-code maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1-DEFGH" aria-label="Código da sala"><button type="submit">Entrar</button></div></form>
+          <button class="board-online-action board-online-action-create" type="button" data-room-create>
+            <span class="board-online-action-icon" aria-hidden="true">＋</span>
+            <span class="board-online-action-copy"><span class="board-online-action-tag">SALA PRIVADA · ANFITRIÃO</span><strong>Criar partida</strong><span>Gere um código e compartilhe com seu amigo.</span><b>Criar sala</b></span>
+            <span class="board-online-action-arrow" aria-hidden="true">→</span>
+          </button>
+        </article>
+        <article class="board-online-card board-join-card">
+          <div class="board-online-action board-online-action-join">
+            <span class="board-online-action-icon" aria-hidden="true">↗</span>
+            <div class="board-online-action-copy"><span class="board-online-action-tag">SALA PRIVADA · CONVIDADO</span><strong>Entrar em uma sala</strong><span>Use o código que seu amigo enviou.</span></div>
           </div>
+          <form class="board-room-join" data-room-join-form><label for="board-room-code-${gameId}">Código da sala</label><div><input id="board-room-code-${gameId}" data-room-code maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC1-DEFGH" aria-label="Código da sala"><button type="submit">Entrar <span aria-hidden="true">→</span></button></div></form>
         </article>
       </div>
       <div class="board-room-live" data-room-live hidden aria-live="polite"><div><span class="board-room-pulse" data-room-pulse></span><p data-room-status>Conectando à sala…</p></div><code data-room-code-display hidden></code><button type="button" data-room-copy hidden>Copiar código</button><button type="button" class="board-room-cancel" data-room-cancel>Cancelar</button></div>
@@ -85,6 +93,7 @@
     const queueLive = container.querySelector('[data-queue-live]');
     const queueStatus = container.querySelector('[data-queue-status]');
     const queueCount = container.querySelector('[data-queue-count]');
+    const quickLabel = container.querySelector('[data-quick-label]');
 
     function setRoomControlsDisabled(disabled) {
       const unavailable = disabled || Boolean(currentRoom && !closed);
@@ -192,7 +201,7 @@
       if (status === 'idle') {
         queueLive.hidden = true;
         quickButton.disabled = false;
-        quickButton.textContent = 'Procurar partida';
+        quickLabel.textContent = 'Procurar partida';
         setRoomControlsDisabled(false);
         return;
       }
@@ -201,7 +210,7 @@
       queueCount.textContent = `${waitingCount()} ${waitingCount() === 1 ? 'pessoa' : 'pessoas'} na fila`;
       queueLive.dataset.state = status;
       quickButton.disabled = status === 'matched' || status === 'connecting';
-      quickButton.textContent = status === 'matched' ? 'Conectando à partida…' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
+      quickLabel.textContent = status === 'matched' ? 'Conectando à partida…' : status === 'connecting' ? 'Conectando à fila…' : status === 'error' ? 'Tentar novamente' : 'Cancelar busca';
       setRoomControlsDisabled(status !== 'error');
     }
 
@@ -452,6 +461,11 @@
         if (started) {
           const activePeer = guests.find((item) => item.playerId === peerId);
           callbacks.onConnection?.(Boolean(activePeer), activePeer ? peerName : '');
+          if (!activePeer && peerId) {
+            callbacks.onResign?.(opponentColor());
+            void leave(false);
+            return;
+          }
           for (const extra of guests.filter((item) => item.playerId !== peerId)) {
             void send('room-full', { targetId:extra.playerId });
           }
@@ -490,8 +504,22 @@
           peerId = host.playerId;
           peerName = String(host.nickname || 'Anfitrião').slice(0,24);
           callbacks.onConnection?.(true, peerName);
-        } else if (started) callbacks.onConnection?.(false, '');
+        } else if (started) {
+          callbacks.onConnection?.(false, '');
+          callbacks.onResign?.(opponentColor());
+          void leave(false);
+        }
       }
+    }
+
+    function opponentColor() {
+      if (isHost) return 'b';
+      return gameId === 'cv-damas' ? 'w' : 'a';
+    }
+
+    function ownColor() {
+      if (gameId === 'cv-damas') return isHost ? 'w' : 'b';
+      return isHost ? 'a' : 'b';
     }
 
     function subscribe(channel) {
@@ -598,7 +626,10 @@
       }
     }
 
-    async function leave() {
+    async function leave(notifyOpponent = true) {
+      if (notifyOpponent && started && peerId && !closed && callbacks.isMatchOver?.() !== true) {
+        await send('resign', { color:ownColor() });
+      }
       await cancelQuickMatch(true);
       const channel = currentRoom;
       if (presenceTimer) window.clearTimeout(presenceTimer);
