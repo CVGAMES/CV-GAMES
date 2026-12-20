@@ -236,9 +236,9 @@
   const SAURION_SUMMON_SLOT_COOLDOWN = 18;
   const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
-  const SAURION_ULTIMATE_CHARGE_INTERVAL = .4;
-  const SAURION_ULTIMATE_CHARGE_ON_HIT = .03;
-  const SAURION_ULTIMATE_CHARGE_ON_KILL = .045;
+  const SAURION_ULTIMATE_CHARGE_INTERVAL = .36;
+  const SAURION_ULTIMATE_CHARGE_ON_HIT = .035;
+  const SAURION_ULTIMATE_CHARGE_ON_KILL = .05;
   const SAURION_ULTIMATE_DURATION = 8;
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
   const SAURION_BOSS_DAMAGE_SCALE = .82;
@@ -3036,9 +3036,7 @@
         ui.ability.textContent = '⬡';
         ui.ability.disabled = !showFerrumE || state.mode !== 'playing' || !ferrumActive || state.ferrumRam?.phase !== 'transformed' || state.ferrumECharges <= 0 || Boolean(state.ferrumCountershock);
         ui.ability.setAttribute('aria-pressed', String(Boolean(state.ferrumCountershock)));
-        const eLabel = state.ferrumCountershock
-          ? 'Contrachoque ativo · ' + state.ferrumCountershock.blocked + '/3 tiros bloqueados · ' + state.ferrumECharges + '/' + FERRUM_E_USES + ' usos restantes · ' + Math.ceil(state.ferrumCountershock.time) + 's'
-          : 'Contrachoque de Aço · ' + state.ferrumECharges + '/' + FERRUM_E_USES + ' usos · sem recarga';
+        const eLabel = 'Contrachoque de Aço instantâneo · explosão empurra inimigos e reflete projéteis comuns próximos · ' + state.ferrumECharges + '/' + FERRUM_E_USES + ' usos restantes';
         ui.ability.title = eLabel;
         ui.ability.setAttribute('aria-label', eLabel);
       }
@@ -3422,7 +3420,7 @@
         ['PROTEÇÃO', 'Blindagem Ferrum', 'Todo dano recebido é reduzido pela metade. Frações são acumuladas para que impactos pequenos também sejam mitigados ao longo da partida.'],
         ['G', 'Forma do Aríete de Aço', 'Cada 16 de dano causado acende uma placa, inclusive contra chefes; receber um acerto também acrescenta pressão. Com quatro placas, G ativa a forma transformada e libera cinco investidas Q e três usos de E. A forma dura enquanto ainda houver investidas Q.'],
         ['Q', 'Investida Ferrum', 'Pressione Q para lançar uma investida longa na direção apontada. Ela atravessa inimigos e chefes, atingindo cada alvo uma vez; causa 10 de dano e empurra sobreviventes leves para os lados. Contra chefes, o dano segue limitado a 8% da vida máxima por acerto. Q usa cargas, sem recarga por tempo.'],
-        ['E', 'Contrachoque de Aço', 'A forma do G concede três usos de E, sem recarga por tempo. Cada uso mantém a proa erguida por 1,15 segundo e bloqueia até três projéteis comuns frontais; ao final, uma onda sem dano empurra inimigos próximos e redireciona tiros comuns. Chefes recebem empurrão menor.'],
+        ['E', 'Contrachoque de Aço', 'A forma do G concede três usos de E, sem recarga por tempo. Cada uso dispara imediatamente uma explosão sem dano que empurra inimigos próximos e reflete projéteis comuns na área. Chefes recebem empurrão menor.'],
         ['IMPACTO', 'Abrir passagem', 'Cada inimigo na trajetória sofre um acerto de 10 de dano. Sobreviventes são empurrados para os lados. Ao atingir um chefe, a Ferrum recua e o dano é limitado a 8% da vida máxima dele.'],
         ['CONTROLE', 'Propulsores de treino', 'A velocidade inicial é 10% menor que a das outras naves. Melhorias de velocidade continuam disponíveis durante a missão.'],
         ['MELHORIAS', 'Reforços de Ferrum', 'Os suprimentos podem ampliar o magnetismo para coletar itens mais cedo, acelerar os tiros automáticos, carregar G com menos dano e aumentar o alcance do Q. E e Q usam cargas e não recebem recarga por tempo.'],
@@ -6601,13 +6599,8 @@
   function activateFerrumCountershock() {
     if (currentSkin().id !== 'training' || state.mode !== 'playing' || state.ferrumRam?.phase !== 'transformed' || state.ferrumRamCharges <= 0 || state.ferrumECharges <= 0 || state.ferrumCountershock) return;
     state.ferrumECharges -= 1;
-    state.ferrumCountershock = { time:1.15, total:1.15, blocked:0 };
-    updateFerrumHud();
-    state.effects.push({ type:'ferrum-countershock-guard', life:1.15, total:1.15, followPlayer:true });
     burst(state.player.x, state.player.y, '#e5edf6', 12, 86);
-    tone(410, .12, 'triangle', .035);
-    toast('CONTRACHOQUE DE AÇO · ' + state.ferrumECharges + '/' + FERRUM_E_USES + ' USOS RESTANTES');
-    updateAbilityButton();
+    finishFerrumCountershock();
   }
 
   function finishFerrumCountershock() {
