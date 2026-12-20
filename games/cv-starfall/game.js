@@ -203,7 +203,7 @@
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
     { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['poder'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
-    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 9, cooldownQ: 9, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros; há 9 segundos de intervalo compartilhado entre invocações. É possível manter até dois aliados diferentes em campo, um por habilidade; espécies repetidas não podem ocupar os dois espaços. Cada dinossauro permanece por 18 segundos e depois entra em recarga própria.' },
+    { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 18, cooldownQ: 18, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros com recargas independentes de 18 segundos, reduzidas para 15 segundos enquanto o bônus de combate está ativo. É possível manter até dois aliados diferentes em campo, um por habilidade; espécies repetidas não podem ocupar os dois espaços. Cada dinossauro permanece por 18 segundos e depois entra em recarga própria.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['poder'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
@@ -230,13 +230,18 @@
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
     flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
-    'saurion-primal': { e:'Chamado Primal · sorteia uma espécie aleatória. Q e E têm recargas independentes de 9s; cada espécie tem sua própria recarga de 18–36s depois que sai de campo. Até dois dinossauros diferentes podem atuar ao mesmo tempo.', q:'Arsenal Jurássico · sorteia uma espécie aleatória. Q e E têm recargas independentes, e a mesma espécie nunca ocupa os dois espaços ao mesmo tempo.' },
+    'saurion-primal': { e:'Chamado Primal · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; cada espécie tem sua própria recarga de 18–36s depois que sai de campo. Até dois dinossauros diferentes podem atuar ao mesmo tempo.', q:'Arsenal Jurássico · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; a mesma espécie nunca ocupa os dois espaços ao mesmo tempo.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
-  const SAURION_SUMMON_SLOT_COOLDOWN = 9;
+  const SAURION_SUMMON_SLOT_COOLDOWN = 18;
+  const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
+  const SAURION_ULTIMATE_CHARGE_INTERVAL = .4;
+  const SAURION_ULTIMATE_CHARGE_ON_HIT = .03;
+  const SAURION_ULTIMATE_CHARGE_ON_KILL = .045;
   const SAURION_ULTIMATE_DURATION = 8;
-  const SAURION_ULTIMATE_DAMAGE_SCALE = .56;
+  const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
+  const SAURION_BOSS_DAMAGE_SCALE = .82;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -257,7 +262,7 @@
   ]);
   const saurionDinoGuides = Object.freeze({
     spino: { role:'Controle frontal · acompanha a nave', description:'Ao ser invocado, solta uma onda que empurra e atordoa os inimigos próximos; perseguidores também recuam por alguns instantes. Depois, usa garras em um arco à sua frente para atingir vários alvos e uma mordida mais forte em um inimigo dentro do triângulo frontal.' },
-    trike: { role:'Aríete blindado · provoca e abre caminho', description:'Tem corpo maior, mais vida e reduz em 25% o dano dos tiros recebidos. A chegada provoca os inimigos por 8 segundos. Ele mira no inimigo mais próximo do jogador, avança em linha reta com uma área de atropelamento maior e usa os chifres a maior distância quando para para se defender.' },
+    trike: { role:'Aríete blindado · provoca e abre caminho', description:'Tem corpo maior, mais vida e reduz em 25% o dano dos tiros recebidos. A chegada provoca apenas alguns inimigos comuns por 8 segundos; chefes não são atraídos. Ele mira no inimigo mais próximo do jogador, avança em linha reta com uma área de atropelamento maior e usa os chifres a maior distância quando para para se defender.' },
     titan: { role:'Suporte pesado · segue lentamente', description:'A invocação cria uma onda sísmica que empurra, atordoa e fere os inimigos. O Titanossauro caminha bem devagar atrás da nave, causa dano ao passar por cima, bate a cauda em uma área à sua frente e pisa no chão para criar outra onda de choque ao redor.' },
     rex: { role:'Predador · persegue o alvo mais resistente', description:'O rugido inicial assusta e desacelera os inimigos por 8 segundos. O Rex persegue o inimigo com mais vida e o morde individualmente. Enquanto ele estiver em campo, pressione Z para um bônus curto de dano e cadência; o comando tem recarga compartilhada.' },
     carno: { role:'Perseguidor veloz · caça o mais rápido', description:'Na chegada, desacelera os inimigos próximos por 7 segundos e aumenta um pouco a cadência da nave por 8 segundos. Depois, persegue o inimigo mais veloz, morde um alvo por vez e pode usar X para fazer uma investida curta que atropela os inimigos no caminho.' },
@@ -354,7 +359,7 @@
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
-    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
+    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
@@ -2043,7 +2048,7 @@
     if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
-    if (skin.id === 'saurion-primal') return 'Q/E 9s independentes · espécie em recarga própria de 18–36s após sair do campo';
+    if (skin.id === 'saurion-primal') return 'Q/E 18s independentes (15s com bônus de combate) · espécie em recarga própria de 18–36s após sair do campo';
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
@@ -2863,10 +2868,11 @@
       ? 'Chamado da Matilha · ' + Math.ceil(state.saurionUlt.life) + 's restantes · Q e E bloqueados durante a Ultimate'
       : 'G · Chamado da Matilha · invoca as espécies disponíveis por 8s · tiros básicos carregam a barra';
   }
-  function gainSaurionUltCharge(amount = .12) {
-    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
+  function gainSaurionUltCharge(amount = SAURION_ULTIMATE_CHARGE_ON_HIT) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX || state.saurionUltChargeGate > 0) return;
     const previous = state.saurionUltCharge;
     state.saurionUltCharge = Math.min(SAURION_ULTIMATE_CHARGE_MAX, previous + amount);
+    state.saurionUltChargeGate = SAURION_ULTIMATE_CHARGE_INTERVAL;
     updateSaurionUltHud();
     if (previous < SAURION_ULTIMATE_CHARGE_MAX && state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) {
       toast('CHAMADO DA MATILHA · G DISPONÍVEL');
@@ -2939,8 +2945,6 @@
     if (!summonableCreatures.length) return;
     state.saurionUltCharge = 0;
     state.saurionUlt = { life:SAURION_ULTIMATE_DURATION, total:SAURION_ULTIMATE_DURATION, keepOneAfter };
-    state.saurionSummonCooldownQ = Math.max(state.saurionSummonCooldownQ, SAURION_SUMMON_SLOT_COOLDOWN);
-    state.saurionSummonCooldownE = Math.max(state.saurionSummonCooldownE, SAURION_SUMMON_SLOT_COOLDOWN);
     const total = summonableCreatures.length;
     summonableCreatures.forEach((creature, index) => {
       const angle = index * Math.PI * 2 / total - Math.PI / 2;
@@ -2957,6 +2961,9 @@
       state.saurionSummons.push(summon);
       applySaurionUltimateArrival(summon);
     });
+    const ultimateCooldown = saurionSummonCooldownDuration();
+    state.saurionSummonCooldownQ = ultimateCooldown;
+    state.saurionSummonCooldownE = ultimateCooldown;
     state.effects.push({ type:'saurion-summon-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(290), life:.86, total:.86, color:'#b3ff52' });
     burst(state.player.x, state.player.y, '#b3ff52', 38, 205);
     burst(state.player.x, state.player.y, '#f7ffe2', 18, 140);
@@ -3099,7 +3106,7 @@
       } else {
       ui.ability.textContent = isMegumi ? megumiE.icon : isVulture ? '⌖' : '✦';
       }
-       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Sortear dinossauro aleatório no E · recarga independente: 9s' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
+       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Sortear dinossauro aleatório no E · recarga independente: 18s (15s com bônus)' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
       const eCountdown = isAurora && auroraRepulseWindow
         ? '↯'
         : isMegumi
@@ -3118,7 +3125,7 @@
         ui.abilityCooldown.hidden = !eCountdown;
       }
       ui.ability.classList.toggle('is-counting', Boolean(eCountdown));
-      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E sorteia um dinossauro aleatório. Q e E têm recargas independentes de 9s; cada espécie recarrega por 18–36s depois de sair do campo e nunca há duas iguais em campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
+      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E sorteia um dinossauro aleatório. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; cada espécie recarrega por 18–36s depois de sair do campo e nunca há duas iguais em campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
       if (isPrimalSaurion && state.saurionUlt) {
         const remaining = Math.ceil(state.saurionUlt.life);
         ui.ability.setAttribute('aria-label', 'E bloqueado durante o Chamado da Matilha · ' + remaining + ' segundos restantes');
@@ -3214,7 +3221,7 @@
         : isPrimalSaurion && state.saurionUlt ? 'Chamado da Matilha em andamento · Q bloqueado por ' + Math.ceil(state.saurionUlt.life) + 's'
         : isPrimalSaurion && qActive ? saurionQSummon.name + ' ativo no Q · novo sorteio quando Q recarregar'
         : isPrimalSaurion && !qReady ? 'Arsenal Jurássico recarrega em ' + Math.ceil(saurionSummonCooldownLeft('q')) + ' segundos'
-        : isPrimalSaurion ? 'Sortear dinossauro aleatório no Q · recarga independente: 9s'
+        : isPrimalSaurion ? 'Sortear dinossauro aleatório no Q · recarga independente: 18s (15s com bônus)'
         : isMegumi && state.megumiSummonPhase === 'cinematic' ? 'Ritual do Guardião em andamento'
         : isMegumi && !qReady ? 'Ritual do Guardião recarregando: ' + Math.ceil(qCooldown) + ' segundos'
         : isMegumi ? 'Invocar o Guardião · tecla Q · cutscene e transformação por 10 ondas com uma vida extra · recarga de 45s depois que ela termina'
@@ -3234,7 +3241,7 @@
       ui.eclipseQ.setAttribute('aria-label', qLabel);
        ui.eclipseQ.title = isVulture ? vultureCollapsePhase ? 'Colapso final: inimigos são puxados e suprimidos durante 6s; Q retorna após a explosão' : vulturePowerPhase ? 'Forma Ascendente por 10s: Q usa carga equivalente a 8 sucatas e recarrega em 2s · E também fica ampliado · depois há o campo final de 6s' : vultureComboReady ? 'Q novamente em até ' + (VULTURE_Q_DOUBLE_TAP_MS / 1000).toFixed(2).replace('.', ',') + 's: o míssil soma a energia do primeiro Q e consome toda a sucata atual' : state.vultureScrap >= 8 ? 'Q dispara o míssil carregado: consome 8 sucatas e soma energia acumulada · segure Q absorve 3 sucatas e recupera 1 escudo · G: forma ativa 10s + campo final 6s · sobrecarga em ' + Math.ceil(state.vultureOverloadCountdown) + 's' : 'Q dispara o míssil com energia acumulada · toque Q duas vezes em até 0,75s para consumir a sucata disponível e somar 2,5 de dano por peça (até +20) · segure Q por meio segundo absorve 3 sucatas e recupera 1 escudo · recarga ' + vulturePulseCooldownDuration() + 's'
         : isSaurion ? 'Investida do Tigre · Q · três cargas; projéteis de energia em forma de tigre perseguem e atingem inimigos · recarga de ' + dinoStampedeCooldownDuration() + 's por carga'
-         : isPrimalSaurion ? 'Arsenal Jurássico · Q · sorteia um dinossauro aleatório · recarga independente de 9s; espécies em recarga própria de 18–36s não entram no sorteio e não há duplicatas em campo'
+         : isPrimalSaurion ? 'Arsenal Jurássico · Q · sorteia um dinossauro aleatório · recarga independente de 18s (15s com bônus de combate ativo); espécies em recarga própria de 18–36s não entram no sorteio e não há duplicatas em campo'
         : isMegumi ? 'Ritual do Guardião · Q · cutscene de invocação · forma Mahoraga por dez ondas com uma vida extra · recarga de 45s depois que termina'
         : isFlameStorm ? 'Vórtice Carmesim · Q · invulnerabilidade, atração, absorção de tiros e supressão de chefes por 5s · recarga de ' + flameStormVortexCooldownDuration() + 's'
         : isMahoraga ? 'Espada da Exterminação · Q · onda de corte atravessa a tela e destrói tiros no trajeto · até oito alvos, 20 de dano no primeiro e 10 nos seguintes; chefes recebem 72% do dano · marca aumenta o próximo golpe em 10% · recarga ' + mahoragaSlashCooldownDuration() + 's'
@@ -3804,7 +3811,7 @@
     if (ui.mahoragaAwakening) { ui.mahoragaAwakening.hidden = true; ui.mahoragaAwakening.classList.remove('is-visible'); }
     state.prismDispatchSkinId = ''; state.prismDispatchSlot = ''; state.prismQCooldown = 0; state.prismHorizonAnchor = null; state.prismHorizonWindowBonus = 0; state.prismHorizonDamageBonus = 0; state.prismCoreRangeBonus = 0; state.prismCoreDamageBonus = 0; state.prismCooldownBonus = 0;
     state.scoreMultiplier = 1; state.magnet = 105; state.pierce = 0; state.critChance = 0; state.armorChance = 0; state.regenLevel = 0; state.regenTimer = 24; state.drones = 0; state.droneCooldown = 0; state.lastBossType = '';
-    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionUltCharge = 0; state.saurionUlt = null; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
+    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionUltCharge = 0; state.saurionUltChargeGate = 0; state.saurionUlt = null; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
     state.waveDamageTaken = false;
     state.auroraLink = null; state.auroraLinkCooldown = 0; state.auroraLinkDurationBonus = 0; state.auroraLinkTargetBonus = 0; state.auroraLinkDamageBonus = 0; state.auroraUltCharge = 0; state.auroraUlt = null; state.auroraEFirstTapAt = 0; state.auroraEFirstTapCharge = 0; state.damageCounterTotal = 0; state.damageCounterLastHit = 0; state.damageCounterIdle = 0; state.damageCounterPopups = [];
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
@@ -7412,6 +7419,9 @@
     const slotKey = slot === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
     return Math.max(0, Number(state[slotKey]) || 0);
   }
+  function saurionSummonCooldownDuration() {
+    return state.saurionPlayerBuffTime > 0 ? SAURION_BUFFED_SUMMON_SLOT_COOLDOWN : SAURION_SUMMON_SLOT_COOLDOWN;
+  }
   function saurionSpeciesCooldown(creatureId) {
     return Math.max(0, Number(state.saurionSpeciesCooldowns?.[creatureId]) || 0);
   }
@@ -7505,7 +7515,6 @@
       state.saurionSummons = saurionSummons().filter((active) => active !== sameSlotSummon);
     }
     state.saurionSummons.push(summon);
-    state[cooldownKey] = SAURION_SUMMON_SLOT_COOLDOWN;
     if (summon.kind === 'ankyl' && state.saurionAnkylShieldCooldown <= 0) {
       state.saurionAnkylShieldCooldown = SAURION_ANKYL_SHIELD_COOLDOWN;
       if (restoreOneShield()) {
@@ -7543,8 +7552,10 @@
       state.saurionPlayerDamageBuff = summon.kind === 'rex' ? .1 : 0;
       state.saurionPlayerFireRateBuff = summon.kind === 'rex' ? .12 : .1;
     }
+    const slotCooldown = saurionSummonCooldownDuration();
+    state[cooldownKey] = slotCooldown;
     recordAchievementEvent('ship-ability', 'saurion-primal');
-    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO · ' : '') + (summon.kind === 'utahraptor' ? 'MATILHA DE 4 UTAHRAPTORES · RONDA E DEPOIS CAÇA · ' : creature.name.toUpperCase() + ' SORTEADO · ') + 'NO ' + key.toUpperCase() + ' · SLOT 9s · ESPÉCIE ' + creature.summonCooldown + 's APÓS SAIR');
+    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO · ' : '') + (summon.kind === 'utahraptor' ? 'MATILHA DE 4 UTAHRAPTORES · RONDA E DEPOIS CAÇA · ' : creature.name.toUpperCase() + ' SORTEADO · ') + 'NO ' + key.toUpperCase() + ' · RECARGA ' + slotCooldown + 's · ESPÉCIE ' + creature.summonCooldown + 's APÓS SAIR');
     tone(summon.kind === 'utahraptor' ? 360 : 126, summon.kind === 'utahraptor' ? .58 : .42, 'sawtooth', .045);
     updateAbilityButton();
   }
@@ -7670,7 +7681,10 @@
     if (!enemy || enemy.dead) return;
     const maxHp = Math.max(1, enemy.maxHp || enemy.hp || 1);
     const scale = clamp(Number(damageScale) || 1, 0, 1);
-    const damage = enemy.kind === 'boss' ? Math.min(maxHp * fraction * scale, maxHp * bossCap * scale) : Math.max(1, maxHp * fraction * scale);
+    const isBoss = enemy.kind === 'boss' || enemy.isMiniBoss;
+    const damage = isBoss
+      ? Math.min(maxHp * fraction * scale, maxHp * bossCap * scale) * SAURION_BOSS_DAMAGE_SCALE
+      : Math.max(1, maxHp * fraction * scale);
     const previousHp = enemy.hp;
     const biteX = enemy.x;
     const biteY = enemy.y - mobileSize(3);
@@ -7705,6 +7719,7 @@
   function updateSaurionSummon(dt) {
     state.saurionSummonCooldownE = Math.max(0, state.saurionSummonCooldownE - dt);
     state.saurionSummonCooldownQ = Math.max(0, state.saurionSummonCooldownQ - dt);
+    state.saurionUltChargeGate = Math.max(0, (state.saurionUltChargeGate || 0) - dt);
     state.saurionAnkylShieldCooldown = Math.max(0, state.saurionAnkylShieldCooldown - dt);
     state.saurionPlayerBuffCooldown = Math.max(0, state.saurionPlayerBuffCooldown - dt);
     state.saurionRexRageCooldown = Math.max(0, state.saurionRexRageCooldown - dt);
@@ -7881,7 +7896,7 @@
       if (tailTargets.length) {
         summon.tailCooldown = 8.5;
         summon.tailPose = .42;
-        state.effects.push({ type:'saurion-ankyl-shockwave', x:tailX, y:tailY, radius:0, maxRadius:shockRadius, hit:new Set(), life:.74, total:.74 });
+        state.effects.push({ type:'saurion-ankyl-shockwave', x:tailX, y:tailY, radius:0, maxRadius:shockRadius, hit:new Set(), damageScale:summon.saurionUltDamageScale, life:.74, total:.74 });
         burst(tailX, tailY, '#d5b66d', 18, 165);
       }
     }
@@ -8614,7 +8629,7 @@
         if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.r + enemy.r * .72) {
           damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, 4, 56);
           if (bullet.playerPrimaryShot && currentSkin().id === 'aurora') gainAuroraUltCharge(.035);
-          if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? .22 : .12);
+          if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? SAURION_ULTIMATE_CHARGE_ON_KILL : SAURION_ULTIMATE_CHARGE_ON_HIT);
           if (state.blastRadius > 0) state.enemies.forEach((nearby) => { if (nearby !== enemy && !nearby.dead && distance(enemy, nearby) < state.blastRadius + nearby.r) damageEnemy(nearby, bullet.damage * .45, true); });
           if (bullet.pierce > 0) { bullet.pierce--; bullet.hit = bullet.hit || []; bullet.hit.push(enemy); }
           else bullet.dead = true;
@@ -8686,7 +8701,7 @@
           const distanceFromCrater = distance(effect, enemy);
           if (distanceFromCrater > effect.radius + enemy.r || distanceFromCrater + enemy.r < previousRadius) continue;
           effect.hit.add(enemy);
-          applySaurionDamage(enemy, .32, .024);
+          applySaurionDamage(enemy, .32, .024, effect.damageScale);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .16 : .36);
           const angle = Math.atan2(enemy.y - effect.y, enemy.x - effect.x);
           enemy.tempestRepulse = { time:.28, total:.28, vx:Math.cos(angle) * 145, vy:Math.sin(angle) * 145, spin:0 };
@@ -9164,7 +9179,7 @@
       const fade = clamp(summon.life / .5, 0, 1);
       if (summon.kind === 'utahraptor') {
         for (const raptor of summon.raptors || []) {
-          const height = mobileSize(76);
+          const height = mobileSize(92);
           ctx.save(); ctx.translate(raptor.x, raptor.y); ctx.rotate((raptor.angle ?? -Math.PI / 2) - Math.PI / 2);
           ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade;
           if (raptor.dashTime > 0) {
