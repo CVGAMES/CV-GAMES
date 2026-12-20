@@ -129,7 +129,7 @@
   const saurionDinoSprites = Object.fromEntries([
     ['spinosaurus', 'dino-spinosaurus.png'], ['triceratops', 'dino-triceratops.png'],
     ['titanosaur', 'dino-sauropod.png'], ['tyrannosaurus', 'dino-tyrannosaurus.png'],
-    ['carnotaurus', 'dino-carnotaurus.png'], ['ankylosaurus', 'dino-ankylosaurus.png'],
+    ['carnotaurus', 'dino-carnotaurus.png'], ['ankylosaurus', 'dino-ankylosaurus.png'], ['utahraptor', 'dino-utahraptor.png'],
     ['therizinosaurus', 'dino-therizinosaurus.png'], ['parasaurolophus', 'dino-parasaurolophus.png']
   ].map(([id, path]) => { const image = new Image(); image.src = new URL(path, document.baseURI).href; return [id, image]; }));
   const eclipseShrineSprite = new Image();
@@ -145,10 +145,10 @@
     ferrumReadout: $('[data-ferrum-readout]'), ferrumUlt: $('[data-ferrum-ult]'),
     stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
     wave: $('[data-wave]'), score: $('[data-score]'), lives: $('[data-lives]'), shields: $('[data-shields]'), healthFill: $('[data-health-fill]'), best: $('[data-best]'), overlayBest: $('[data-overlay-best]'),
-    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
+    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
     skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
     shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
-    damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), saurionSummonPicker: $('[data-saurion-summon-picker]'), saurionSummonPickerSkill: $('[data-saurion-picker-skill]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
+    damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
     deviceTypeIndicators: [], adminTools: null, adminClearWave: null, adminToggleBuffs: null, adminToggleCooldown: null, achievementsModal: $('[data-achievements-modal]'), achievementsList: $('[data-achievements-list]'), achievementsCount: $('[data-achievement-count]'), dailyStart: $('[data-start-daily]'), dailyRecord: $('[data-daily-record]'),
     dailySummaryModal: $('[data-daily-summary-modal]'), dailySummaryStart: $('[data-start-daily-again]'), dailySummaryDate: $('[data-daily-summary-date]'), dailySummaryResult: $('[data-daily-summary-result]'), dailySummaryRecord: $('[data-daily-summary-record]'), dailySummaryDetails: $('[data-daily-summary-details]'), runSummary: $('[data-run-summary]'), joystick: $('[data-joystick]'), joystickNub: $('[data-joystick-nub]'), controlHint: $('[data-control-hint]'),
     rankList: $('[data-rank-list]'), rankStatus: $('[data-rank-status]'), rankAdminPanel: $('[data-rank-admin]'), rankAdminReset: $('[data-rank-reset]'), rankAdminStatus: $('[data-rank-admin-status]'), rankDialog: $('[data-rank-dialog]'), rankDialogTitle: $('[data-rank-dialog-title]'), rankDialogKicker: $('[data-rank-dialog-kicker]'), rankDialogSummary: $('[data-rank-dialog-summary]'), rankDetailOverview: $('[data-rank-detail-overview]'), rankDetailSections: $('[data-rank-detail-sections]'), authorizedPilots: $('[data-authorized-pilots]'), authorizedPilotList: $('[data-authorized-pilot-list]'), copyAuthorizedPilots: $('[data-copy-authorized-pilots]'), authorizedPilotsStatus: $('[data-authorized-pilots-status]'), vultureScrapHud: $('[data-vulture-scrap-hud]'), vultureScrapCount: $('[data-vulture-scrap-count]'), vultureScrapFill: $('[data-vulture-scrap-fill]'), vultureScrapLabel: $('[data-vulture-scrap-label]'), vultureChargeMeter: $('[data-vulture-charge-meter]'), vultureChargeLabel: $('[data-vulture-charge-label]')
@@ -161,7 +161,6 @@
   let lastRunCanShowRank = false;
   let rankRiseDismissTimer = 0;
   let rankRiseAfterClose = null;
-  let pendingSaurionSummonKey = '';
   ui.prismWheel = $('[data-prism-wheel]');
   ui.prismRankNotice = $('[data-prism-rank-notice]');
   ui.checkpointModal = $('[data-checkpoint-modal]');
@@ -231,21 +230,29 @@
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
     flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
-    'saurion-primal': { e:'Chamado Primal · escolha uma espécie ou peça um sorteio. Q e E compartilham um intervalo de 9s, cada espécie recarrega por 18–28s depois que sai de campo, e o Anquilossauro só pode recuperar escudo a cada 28s.', q:'Arsenal Jurássico · escolha uma espécie ou peça um sorteio. Só pode haver dois dinossauros diferentes em campo; a espécie ativa no outro espaço fica bloqueada.' },
+    'saurion-primal': { e:'Chamado Primal · sorteia uma espécie aleatória. Q e E têm recargas independentes de 9s; cada espécie tem sua própria recarga de 18–36s depois que sai de campo. Até dois dinossauros diferentes podem atuar ao mesmo tempo.', q:'Arsenal Jurássico · sorteia uma espécie aleatória. Q e E têm recargas independentes, e a mesma espécie nunca ocupa os dois espaços ao mesmo tempo.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
-  const SAURION_SUMMON_SWAP_COOLDOWN = 9;
+  const SAURION_SUMMON_SLOT_COOLDOWN = 9;
+  const SAURION_ULTIMATE_CHARGE_MAX = 9;
+  const SAURION_ULTIMATE_DURATION = 8;
+  const SAURION_ULTIMATE_DAMAGE_SCALE = .56;
+  const SAURION_UTAH_PACK_SIZE = 4;
+  const SAURION_UTAH_PIN_DURATION = 3;
+  const SAURION_UTAH_POUNCE_SPEED = 760;
+  const SAURION_UTAH_CHASE_SPEED = 430;
   const SAURION_ANKYL_SHIELD_COOLDOWN = 28;
   const SAURION_PLAYER_BUFF_COOLDOWN = 18;
   const SAURION_REX_RAGE_COOLDOWN = 24;
   const saurionCreatures = Object.freeze([
-    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:18, summonCooldown:20, attack:2, kind:'spino' },
-    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:18, summonCooldown:24, attack:2, kind:'trike', damageReduction:.25 },
-    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:18, summonCooldown:28, attack:6, kind:'titan' },
-    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:18, summonCooldown:24, attack:1.5, kind:'rex' },
+    { id:'spinosaurus', name:'Espinossauro', role:'controle e caça', radius:30, visualScale:5, duration:18, summonCooldown:22, attack:2, kind:'spino' },
+    { id:'triceratops', name:'Tricerátops', role:'aríete blindado e provocação', radius:39, visualScale:5.8, duration:18, summonCooldown:28, attack:2, kind:'trike', damageReduction:.25 },
+    { id:'titanosaur', name:'Titanossauro', role:'suporte e ondas sísmicas', radius:39, visualScale:8.5, duration:18, summonCooldown:32, attack:6, kind:'titan' },
+    { id:'tyrannosaurus', name:'Tiranossauro Rex', role:'dano focado e fúria', radius:34, visualScale:5.25, duration:18, summonCooldown:30, attack:1.5, kind:'rex' },
     { id:'carnotaurus', name:'Carnotauro', role:'perseguição e investida', radius:29, visualScale:4.55, duration:18, summonCooldown:20, attack:.5, kind:'carno' },
     { id:'ankylosaurus', name:'Anquilossauro', role:'defesa e impacto', radius:33, visualScale:4.95, duration:18, summonCooldown:28, attack:2.8, kind:'ankyl' },
-    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:18, summonCooldown:20, attack:2.2, kind:'theri' },
+    { id:'utahraptor', name:'Utahraptor', role:'matilha veloz · prende e rasga', radius:40, visualScale:4.9, duration:20, summonCooldown:36, attack:2.4, kind:'utahraptor' },
+    { id:'therizinosaurus', name:'Terizinossauro', role:'garras em área', radius:30, visualScale:4.8, duration:18, summonCooldown:24, attack:2.2, kind:'theri' },
     { id:'parasaurolophus', name:'Parassaurolofo', role:'apoio e pressão sonora', radius:29, visualScale:4.65, duration:18, summonCooldown:18, attack:1.1, kind:'parasaur' }
   ]);
   const saurionDinoGuides = Object.freeze({
@@ -255,6 +262,7 @@
     rex: { role:'Predador · persegue o alvo mais resistente', description:'O rugido inicial assusta e desacelera os inimigos por 8 segundos. O Rex persegue o inimigo com mais vida e o morde individualmente. Enquanto ele estiver em campo, pressione Z para um bônus curto de dano e cadência; o comando tem recarga compartilhada.' },
     carno: { role:'Perseguidor veloz · caça o mais rápido', description:'Na chegada, desacelera os inimigos próximos por 7 segundos e aumenta um pouco a cadência da nave por 8 segundos. Depois, persegue o inimigo mais veloz, morde um alvo por vez e pode usar X para fazer uma investida curta que atropela os inimigos no caminho.' },
     ankyl: { role:'Protetor · acompanha logo atrás', description:'O Anquilossauro fica voltado para a nave e pode conceder um escudo ao ser invocado, se houver espaço; essa proteção tem recarga compartilhada de 28 segundos. Seu corpo causa dano por contato e ele pode interceptar projéteis próximos sacrificando a própria vida. A cauda bate no chão e cria uma onda de choque em área.' },
+    utahraptor: { role:'Matilha veloz · ronda e salta sobre alvos', description:'Quatro Utahraptores atuam individualmente. Durante a primeira metade da invocação, orbitam a nave em movimento e a acompanham. Na segunda metade, cada um caça a nave inimiga mais próxima com um salto rápido; ao acertar, prende o alvo por até 3 segundos enquanto morde e arranha, causando dano a cada ataque. São mais velozes que o Carnotauro.' },
     theri: { role:'Caçador livre · garras em área', description:'O Terizinossauro se solta e persegue os inimigos próximos. Quando alcança o alcance de ataque, golpeia com as garras e causa dano a todos os inimigos ao redor, em vez de focar apenas um alvo.' },
     parasaur: { role:'Apoio · combate próximo', description:'O Parassaurolofo acompanha a nave e ataca individualmente os inimigos que chegam perto. Nesta versão ele não tem uma habilidade sonora especial separada; sua função atual é apoiar com ataques próximos.' }
   });
@@ -346,7 +354,7 @@
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
-    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSummonSharedCooldown:0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
+    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
@@ -2018,7 +2026,7 @@
     if (skin.id === 'megumi') return 'Ritual Umbral · E 3 variações · 20s→15s · Q Mahoraga 10 ondas +1 vida · recarga 45s';
     if (skin.id === 'flamestorm') return 'Propulsão Infernal · E 18s→15s · dash 5s · Q 24s→18s · vórtice 5s';
     if (skin.id === 'vulture') return 'Tiros automáticos · Q 3s soma energia e sucata · E 3 cargas · G Ult com 8 sucatas';
-    if (skin.id === 'saurion-primal') return 'Q/E 9s · espécie em recarga própria de 18–28s após sair do campo';
+    if (skin.id === 'saurion-primal') return 'Q/E 9s independentes · espécie em recarga própria de 18–36s após sair do campo';
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
@@ -2288,6 +2296,7 @@
     ui.panel?.classList.toggle('is-vulture-hud', skin.id === 'vulture');
     ui.panel?.classList.toggle('is-aurora-hud', skin.id === 'aurora');
     ui.panel?.classList.toggle('is-ferrum-hud', skin.id === 'training');
+    ui.panel?.classList.toggle('is-saurion-hud', skin.id === 'saurion-primal');
     const silhouettes = { classic: 'M20 3 L34 35 L20 28 L6 35 Z', blade: 'M20 2 L24 16 L36 33 L20 27 L4 33 L16 16 Z', wing: 'M20 2 L25 16 L37 30 L25 27 L20 38 L15 27 L3 30 L15 16 Z', shield: 'M20 2 L32 17 L29 32 L20 37 L11 32 L8 17 Z', ring: 'M20 3 L34 35 L20 28 L6 35 Z', reflector: 'M20 2 L33 10 L37 23 L28 34 L20 38 L12 34 L3 23 L7 10 Z', prism: 'M20 2 L34 13 L30 31 L20 38 L10 31 L6 13 Z', training: 'M20 2 L25 12 L38 28 L29 27 L25 36 L20 32 L15 36 L11 27 L2 28 L15 12 Z', megumi:'M20 2 L27 15 L37 27 L27 25 L23 36 L20 31 L17 36 L13 25 L3 27 L13 15 Z', mahoraga: 'M20 10 L23 13 L30 14 L36 18 L33 22 L29 20 L28 26 L24 25 L22 33 L20 36 L18 33 L16 25 L12 26 L11 20 L7 22 L4 18 L10 14 L17 13 Z' };
     ui.equippedShip.style.setProperty('--skin-color', skin.color);
     const equippedIcon = skin.shape === 'eclipse'
@@ -2688,6 +2697,7 @@
     updateVultureChargeMeter();
     updateVultureScrapHud();
     updateAuroraUltHud();
+    updateSaurionUltHud();
   }
   function updateVultureChargeMeter() {
     if (!ui.vultureChargeMeter) return;
@@ -2803,6 +2813,143 @@
       ui.auroraUlt.title = active ? 'Coroa da Hipernova · ' + Math.ceil(state.auroraUlt.life) + 's restantes · ' + state.auroraUlt.constellationTargets.length + ' inimigos ligados · ' + activeMarks + ' marcados · use E para convergir as estrelas' : ready ? 'G · Coroa da Hipernova · liga todos os inimigos por 8 segundos; finalize com E ou aguarde a hipernova' : 'Coroa da Hipernova · tiros básicos carregam lentamente; Q e E carregam mais';
     }
   }
+  function updateSaurionUltHud() {
+    if (!ui.saurionUltMeter || !ui.saurionUlt) return;
+    const isSaurion = currentSkin().id === 'saurion-primal';
+    const show = isSaurion && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.saurionUltCharge) || 0, 0, SAURION_ULTIMATE_CHARGE_MAX);
+    const active = Boolean(state.saurionUlt?.life > 0);
+    const ready = charge >= SAURION_ULTIMATE_CHARGE_MAX && !active;
+    ui.saurionUltMeter.hidden = !show;
+    ui.saurionUlt.hidden = !show || !ready;
+    if (!show) return;
+    ui.saurionUltSegments.forEach((segment, index) => {
+      const fill = clamp(charge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const chargeLabel = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    ui.saurionUltMeter.setAttribute('aria-valuenow', String(charge));
+    ui.saurionUltMeter.setAttribute('aria-label', active
+      ? 'Chamado da Matilha ativo · ' + Math.ceil(state.saurionUlt.life) + ' segundos restantes'
+      : 'Carga do Chamado da Matilha · ' + chargeLabel + ' de 9 segmentos');
+    ui.saurionUltMeter.classList.toggle('is-charged', ready);
+    ui.saurionUltMeter.classList.toggle('is-active', active);
+    ui.saurionUlt.disabled = !ready || active || state.mode !== 'playing';
+    ui.saurionUlt.classList.toggle('is-ready', ready && state.mode === 'playing');
+    ui.saurionUlt.classList.toggle('is-active', active);
+    ui.saurionUlt.setAttribute('aria-label', active
+      ? 'Chamado da Matilha ativo · ' + Math.ceil(state.saurionUlt.life) + ' segundos restantes'
+      : 'Ativar Chamado da Matilha · carga completa · tecla G');
+    ui.saurionUlt.title = active
+      ? 'Chamado da Matilha · ' + Math.ceil(state.saurionUlt.life) + 's restantes · Q e E bloqueados durante a Ultimate'
+      : 'G · Chamado da Matilha · invoca as espécies disponíveis por 8s · tiros básicos carregam a barra';
+  }
+  function gainSaurionUltCharge(amount = .12) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.saurionUltCharge;
+    state.saurionUltCharge = Math.min(SAURION_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateSaurionUltHud();
+    if (previous < SAURION_ULTIMATE_CHARGE_MAX && state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) {
+      toast('CHAMADO DA MATILHA · G DISPONÍVEL');
+      tone(620, .22, 'triangle', .04);
+    }
+  }
+  function applySaurionUltimateArrival(summon) {
+    const color = saurionSummonColor(summon);
+    state.effects.push({ type:'saurion-summon-wave', x:summon.x, y:summon.y, radius:0, maxRadius:mobileSize(132), life:.48, total:.48, color });
+    for (const enemy of state.enemies) {
+      if (enemy.dead || distance(summon, enemy) > mobileSize(410) + enemy.r) continue;
+      enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .2 : .38);
+      const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
+      enemy.tempestRepulse = { time:.32, total:.32, vx:Math.cos(angle) * 92, vy:Math.sin(angle) * 92, spin:(enemy.x < summon.x ? -1 : 1) * .8 };
+      if (summon.kind === 'spino' || summon.kind === 'rex' || summon.kind === 'carno') enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, summon.kind === 'spino' ? 1.4 : .8);
+      if (summon.kind === 'trike') enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, 1.8);
+      if (summon.kind === 'rex') {
+        enemy.saurionAttackSlowTime = Math.max(enemy.saurionAttackSlowTime || 0, 1.8);
+        enemy.saurionAttackSlowFactor = .94;
+      }
+      if (summon.kind === 'carno') enemy.saurionSlowTime = Math.max(enemy.saurionSlowTime || 0, 1.8);
+      if (summon.kind === 'titan') applySaurionDamage(enemy, .04, .012, summon.saurionUltDamageScale);
+    }
+    if (summon.kind === 'trike') summon.provokeTime = 1.8;
+    if (summon.kind === 'ankyl' && state.saurionAnkylShieldCooldown <= 0) {
+      state.saurionAnkylShieldCooldown = SAURION_ANKYL_SHIELD_COOLDOWN;
+      if (restoreOneShield()) state.effects.push({ type:'saurion-ankyl-shield', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(72), followPlayer:true, life:.72, total:.72 });
+    }
+    if ((summon.kind === 'rex' || summon.kind === 'carno') && state.saurionPlayerBuffCooldown <= 0) {
+      state.saurionPlayerBuffCooldown = SAURION_PLAYER_BUFF_COOLDOWN;
+      state.saurionPlayerBuffTime = 4;
+      state.saurionPlayerDamageBuff = summon.kind === 'rex' ? .05 : 0;
+      state.saurionPlayerFireRateBuff = .05;
+    }
+    burst(summon.x, summon.y, color, 8, 98);
+  }
+  function finishSaurionUltimate() {
+    const ultimate = state.saurionUlt;
+    if (!ultimate) return;
+    const temporarySummons = saurionSummons().filter((summon) => summon.saurionUltimateTemporary);
+    let survivor = null;
+    if (ultimate.keepOneAfter) {
+      const living = temporarySummons.filter((summon) => summon.hp > 0 && summon.life > 0);
+      if (living.length) survivor = living[Math.floor(randomUnit('ability') * living.length)];
+    }
+    let preservedSummon = null;
+    if (survivor) {
+      const creature = saurionCreatures.find((item) => item.id === survivor.id);
+      if (creature) {
+        preservedSummon = createSaurionSummonEntity(creature, 'q', { position:{ x:survivor.x, y:survivor.y } });
+        state.saurionSpeciesCooldowns[creature.id] = 0;
+        state.saurionSummonCooldownQ = Math.max(state.saurionSummonCooldownQ, 1);
+      }
+    }
+    for (const summon of temporarySummons) finishSaurionSummon(summon, 'ultimate-expired');
+    state.saurionSummons = saurionSummons().filter((summon) => !summon.saurionUltimateTemporary);
+    if (preservedSummon) state.saurionSummons.push(preservedSummon);
+    state.saurionUlt = null;
+    state.effects.push({ type:'saurion-summon-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(250), life:.62, total:.62, color:'#8dff39' });
+    burst(state.player.x, state.player.y, '#a6ff50', 22, 150);
+    toast(preservedSummon ? 'CHAMADO DA MATILHA ENCERRADO · ' + preservedSummon.name.toUpperCase() + ' PERMANECE' : 'CHAMADO DA MATILHA ENCERRADO');
+    tone(220, .34, 'triangle', .04);
+    updateSaurionUltHud();
+    updateAbilityButton();
+  }
+  function activateSaurionUltimate() {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || state.saurionUltCharge < SAURION_ULTIMATE_CHARGE_MAX) return;
+    const existingSpecies = new Set(saurionSummons().filter((summon) => !summon.saurionUltimateTemporary && summon.hp > 0).map((summon) => summon.id));
+    const keepOneAfter = existingSpecies.size === 0;
+    const summonableCreatures = saurionCreatures.filter((creature) => !existingSpecies.has(creature.id));
+    if (!summonableCreatures.length) return;
+    state.saurionUltCharge = 0;
+    state.saurionUlt = { life:SAURION_ULTIMATE_DURATION, total:SAURION_ULTIMATE_DURATION, keepOneAfter };
+    state.saurionSummonCooldownQ = Math.max(state.saurionSummonCooldownQ, SAURION_SUMMON_SLOT_COOLDOWN);
+    state.saurionSummonCooldownE = Math.max(state.saurionSummonCooldownE, SAURION_SUMMON_SLOT_COOLDOWN);
+    const total = summonableCreatures.length;
+    summonableCreatures.forEach((creature, index) => {
+      const angle = index * Math.PI * 2 / total - Math.PI / 2;
+      const radius = mobileSize(62 + (index % 2) * 18);
+      const summon = createSaurionSummonEntity(creature, 'ultimate', {
+        duration:SAURION_ULTIMATE_DURATION,
+        ultimateTemporary:true,
+        position:{ x:clamp(state.player.x + Math.cos(angle) * radius, mobileSize(32), state.width - mobileSize(32)), y:clamp(state.player.y + Math.sin(angle) * radius, mobileSize(32), state.height - mobileSize(32)) }
+      });
+      if (summon.saurionUltimateTemporary) {
+        summon.hp = Math.max(14, Math.round(summon.hp * .72));
+        summon.maxHp = summon.hp;
+      }
+      state.saurionSummons.push(summon);
+      applySaurionUltimateArrival(summon);
+    });
+    state.effects.push({ type:'saurion-summon-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(290), life:.86, total:.86, color:'#b3ff52' });
+    burst(state.player.x, state.player.y, '#b3ff52', 38, 205);
+    burst(state.player.x, state.player.y, '#f7ffe2', 18, 140);
+    recordAchievementEvent('ship-ability', 'saurion-primal');
+    toast('CHAMADO DA MATILHA · ' + summonableCreatures.length + ' ESPÉCIES · 8s');
+    tone(98, .7, 'sawtooth', .045);
+    updateSaurionUltHud();
+    updateAbilityButton();
+  }
   function updateMahoragaFormControls() {
     const active = state.megumiTransformed && ['playing', 'paused', 'upgrade'].includes(state.mode);
     if (ui.megumiFormTimer) {
@@ -2908,10 +3055,10 @@
     const isPrimalSaurion = skin.id === 'saurion-primal';
     const saurionESummon = isPrimalSaurion ? saurionSummonForSlot('e') : null;
     const auroraRepulseWindow = isAurora && !state.auroraUlt && state.auroraUltCharge > 0 && state.auroraUltCharge < 6 && state.auroraEFirstTapAt > 0 && state.auroraEFirstTapCharge > 0 && state.auroraEFirstTapCharge < 6 && performance.now() - state.auroraEFirstTapAt <= AURORA_E_DOUBLE_TAP_MS;
-    const ready = isMahoraga ? state.mahoragaParryCooldown <= 0 : isPrimalSaurion ? saurionSummonCooldownLeft('e') <= 0 : isSaurion ? state.dinoRoarCharges > 0 : isVulture ? state.vultureFoldCharges > 0 && (state.vultureEvolutionTime <= 0 || vultureUltPowerActive()) : skin.id === 'aurora' ? state.abilityCooldown <= 0 || auroraRepulseWindow : state.abilityCooldown <= 0;
+    const ready = isMahoraga ? state.mahoragaParryCooldown <= 0 : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('e') <= 0 : isSaurion ? state.dinoRoarCharges > 0 : isVulture ? state.vultureFoldCharges > 0 && (state.vultureEvolutionTime <= 0 || vultureUltPowerActive()) : skin.id === 'aurora' ? state.abilityCooldown <= 0 || auroraRepulseWindow : state.abilityCooldown <= 0;
     const eclipseIntro = skin.id === 'eclipse' && state.eclipsePhase === 'cinematic';
     const eclipseActive = skin.id === 'eclipse' && state.eclipsePhase === 'active';
-    const active = eclipseIntro || eclipseActive || (isMahoraga && state.mahoragaParryWindow > 0) || (isMegumi && state.megumiSummonPhase === 'cinematic') || (isFlameStorm && state.flameStormDash?.life > 0) || (isVulture && state.vultureCloakTime > 0) || Boolean(saurionESummon);
+    const active = eclipseIntro || eclipseActive || (isMahoraga && state.mahoragaParryWindow > 0) || (isMegumi && state.megumiSummonPhase === 'cinematic') || (isFlameStorm && state.flameStormDash?.life > 0) || (isVulture && state.vultureCloakTime > 0) || Boolean(saurionESummon) || Boolean(isPrimalSaurion && state.saurionUlt);
     if (ui.abilityWrap) ui.abilityWrap.hidden = !showAbility;
     if (ui.ability) {
       ui.ability.classList.remove('is-prisma');
@@ -2936,7 +3083,7 @@
       } else {
       ui.ability.textContent = isMegumi ? megumiE.icon : isVulture ? '⌖' : '✦';
       }
-       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Escolher ou trocar o dinossauro no E · intervalo compartilhado Q/E: 9s' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
+       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Sortear dinossauro aleatório no E · recarga independente: 9s' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
       const eCountdown = isAurora && auroraRepulseWindow
         ? '↯'
         : isMegumi
@@ -2945,7 +3092,7 @@
         ? state.mahoragaParryWindow > 0 ? String(Math.ceil(state.mahoragaParryWindow)) : state.mahoragaParryCooldown > 0 ? state.mahoragaParryCooldown.toFixed(1).replace('.', ',') : state.mahoragaWheelReady ? '8/8' : ''
         : isFlameStorm && state.flameStormDash?.life > 0 ? state.flameStormDash.life.toFixed(1).replace('.', ',')
         : isVulture ? state.vultureFoldCharges > 0 ? state.vultureFoldCharges + '/3' : String(Math.ceil(state.vultureFoldRecharge))
-        : isPrimalSaurion ? saurionSummonCooldownLeft('e') > 0 ? String(Math.ceil(saurionSummonCooldownLeft('e'))) : saurionESummon ? 'ATIVO' : ''
+         : isPrimalSaurion ? state.saurionUlt ? 'ULT ' + Math.ceil(state.saurionUlt.life) : saurionSummonCooldownLeft('e') > 0 ? String(Math.ceil(saurionSummonCooldownLeft('e'))) : saurionESummon ? 'ATIVO' : ''
         : isSaurion
         ? state.dinoRoarCharges > 0 ? String(state.dinoRoarCharges) : String(Math.ceil(state.dinoRoarRecharge))
         : !hasDeveloperPerks() && state.abilityCooldown > 0 ? String(Math.ceil(state.abilityCooldown))
@@ -2955,7 +3102,12 @@
         ui.abilityCooldown.hidden = !eCountdown;
       }
       ui.ability.classList.toggle('is-counting', Boolean(eCountdown));
-      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E escolhe ou sorteia o dinossauro do espaço E. Q e E compartilham intervalo de 9s; a espécie ativa no Q não pode ser escolhida no E e entra em recarga de 18–28s quando sai do campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
+      ui.ability.title = skin.ability + ' · tecla E · ' + (isMahoraga ? 'Reduz 89% do dano por 3s; adapta-se após 3 impactos iguais, mantém resistências por até 10 ondas e chega a 70% normal ou 80% especial. Repetir um tipo dominado libera o E imediatamente. ' : isMegumi ? 'Próxima técnica: ' + megumiE.name + ' · ' + megumiE.description + ' · ' : isFlameStorm ? 'Dash flamejante e intangível por 5s, com ricochetes nas bordas e direção ajustável; os quadros de fogo substituem a nave. ' : isVulture && vultureUltPowerActive() ? 'Propulsão Ascendente · E alcança 1,8× mais longe e causa 24 de dano ao atravessar inimigos (15 em chefes). ' : isVulture ? 'Dobra Espacial · 3 usos seguidos por recarga · cada uso teleporta e deixa a nave invisível por 2s; inimigos perdem o alvo e param de atirar. ' : isPrimalSaurion ? 'E sorteia um dinossauro aleatório. Q e E têm recargas independentes de 9s; cada espécie recarrega por 18–36s depois de sair do campo e nunca há duas iguais em campo. ' : isSaurion ? 'Duas cargas; recupera uma a cada ' + Math.ceil(dinoRoarCooldownDuration()) + 's. ' : hasDeveloperPerks() ? 'sem recarga: ' : '') + skin.description;
+      if (isPrimalSaurion && state.saurionUlt) {
+        const remaining = Math.ceil(state.saurionUlt.life);
+        ui.ability.setAttribute('aria-label', 'E bloqueado durante o Chamado da Matilha · ' + remaining + ' segundos restantes');
+        ui.ability.title = 'Chamado da Matilha ativo · E e Q ficam bloqueados por mais ' + remaining + 's';
+      }
       if (isAurora && auroraRepulseWindow) {
         ui.ability.title = 'E duplo · toque novamente agora para empurrar inimigos e redirecionar tiros; sem dano direto.';
         ui.ability.setAttribute('aria-label', 'E duplo disponível · empurrar inimigos e redirecionar tiros por até ' + Math.ceil((AURORA_E_DOUBLE_TAP_MS - (performance.now() - state.auroraEFirstTapAt)) / 1000 * 10) / 10 + ' segundos');
@@ -3013,7 +3165,7 @@
       const vultureChargedReady = state.vultureScrap >= 8 && state.vultureOverloadCountdown > 0;
       const vultureEnergyBonus = Math.round(18 * clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1));
       const vultureScrapBonus = Math.round(2.5 * clamp(state.vultureScrap, 0, 8));
-      const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
+       const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
       ui.eclipseQWrap.hidden = !showQ;
       ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
       if (isFlameStorm) ui.eclipseQ.textContent = flameStormVortexIcon;
@@ -3032,7 +3184,7 @@
       ui.eclipseQ.classList.toggle('is-vulture', isVulture);
       ui.eclipseQ.classList.remove('is-prisma');
       ui.eclipseQ.setAttribute('aria-pressed', String(qActive));
-      const qLabel = vultureCollapsePhase ? 'Colapso da Devoradora de Estrelas · Q bloqueado até a explosão · ' + Math.ceil(state.vultureEvolutionTime) + 's'
+       const qLabel = vultureCollapsePhase ? 'Colapso da Devoradora de Estrelas · Q bloqueado até a explosão · ' + Math.ceil(state.vultureEvolutionTime) + 's'
          : vulturePowerPhase && qActive ? 'Míssil de 8 sucatas em voo · forma ascendente por ' + Math.ceil(state.vultureUltPowerTime) + 's'
          : vulturePowerPhase ? qCooldown > 0 ? 'Míssil reforçado recarregando: ' + Math.ceil(qCooldown) + 's · forma ascendente por ' + Math.ceil(state.vultureUltPowerTime) + 's' : 'Q dispara sempre com carga equivalente a 8 sucatas · forma ascendente por ' + Math.ceil(state.vultureUltPowerTime) + 's'
        : isVulture && state.vultureEvolutionTime > 0 ? 'Devoradora de Estrelas em andamento · ' + Math.ceil(state.vultureEvolutionTime) + 's'
@@ -3043,9 +3195,10 @@
         : isVulture && vultureAbsorptionReady ? 'Q dispara com energia · toque duas vezes em até 0,75s para consumir sucata e reforçar · segure para absorver 3 sucatas e recuperar 1 escudo'
         : isVulture && state.vultureScrap >= 3 && !canRestoreShield() ? 'Escudos no limite · toque Q duas vezes para consumir sucata e reforçar o míssil'
         : isVulture ? 'Míssil Gravitacional · Q soma +' + vultureEnergyBonus + ' de energia · toque duas vezes em até 0,75s para consumir sucata e somar até +' + vultureScrapBonus + ' de dano · recarga ' + vulturePulseCooldownDuration() + 's'
-        : isPrimalSaurion && qActive ? saurionQSummon.name + ' equipado no Q · pode trocar quando Q ficar pronto'
+        : isPrimalSaurion && state.saurionUlt ? 'Chamado da Matilha em andamento · Q bloqueado por ' + Math.ceil(state.saurionUlt.life) + 's'
+        : isPrimalSaurion && qActive ? saurionQSummon.name + ' ativo no Q · novo sorteio quando Q recarregar'
         : isPrimalSaurion && !qReady ? 'Arsenal Jurássico recarrega em ' + Math.ceil(saurionSummonCooldownLeft('q')) + ' segundos'
-        : isPrimalSaurion ? 'Escolher ou sortear o dinossauro no Q · intervalo compartilhado Q/E: 9s'
+        : isPrimalSaurion ? 'Sortear dinossauro aleatório no Q · recarga independente: 9s'
         : isMegumi && state.megumiSummonPhase === 'cinematic' ? 'Ritual do Guardião em andamento'
         : isMegumi && !qReady ? 'Ritual do Guardião recarregando: ' + Math.ceil(qCooldown) + ' segundos'
         : isMegumi ? 'Invocar o Guardião · tecla Q · cutscene e transformação por 10 ondas com uma vida extra · recarga de 45s depois que ela termina'
@@ -3065,7 +3218,7 @@
       ui.eclipseQ.setAttribute('aria-label', qLabel);
        ui.eclipseQ.title = isVulture ? vultureCollapsePhase ? 'Colapso final: inimigos são puxados e suprimidos durante 6s; Q retorna após a explosão' : vulturePowerPhase ? 'Forma Ascendente por 10s: Q usa carga equivalente a 8 sucatas e recarrega em 2s · E também fica ampliado · depois há o campo final de 6s' : vultureComboReady ? 'Q novamente em até ' + (VULTURE_Q_DOUBLE_TAP_MS / 1000).toFixed(2).replace('.', ',') + 's: o míssil soma a energia do primeiro Q e consome toda a sucata atual' : state.vultureScrap >= 8 ? 'Q dispara o míssil carregado: consome 8 sucatas e soma energia acumulada · segure Q absorve 3 sucatas e recupera 1 escudo · G: forma ativa 10s + campo final 6s · sobrecarga em ' + Math.ceil(state.vultureOverloadCountdown) + 's' : 'Q dispara o míssil com energia acumulada · toque Q duas vezes em até 0,75s para consumir a sucata disponível e somar 2,5 de dano por peça (até +20) · segure Q por meio segundo absorve 3 sucatas e recupera 1 escudo · recarga ' + vulturePulseCooldownDuration() + 's'
         : isSaurion ? 'Investida do Tigre · Q · três cargas; projéteis de energia em forma de tigre perseguem e atingem inimigos · recarga de ' + dinoStampedeCooldownDuration() + 's por carga'
-         : isPrimalSaurion ? 'Arsenal Jurássico · Q · escolha ou sorteie o dinossauro · intervalo compartilhado Q/E: 9s · a espécie em campo no E não pode ser escolhida no Q; recarga própria de 18–28s começa quando sai de campo'
+         : isPrimalSaurion ? 'Arsenal Jurássico · Q · sorteia um dinossauro aleatório · recarga independente de 9s; espécies em recarga própria de 18–36s não entram no sorteio e não há duplicatas em campo'
         : isMegumi ? 'Ritual do Guardião · Q · cutscene de invocação · forma Mahoraga por dez ondas com uma vida extra · recarga de 45s depois que termina'
         : isFlameStorm ? 'Vórtice Carmesim · Q · invulnerabilidade, atração, absorção de tiros e supressão de chefes por 5s · recarga de ' + flameStormVortexCooldownDuration() + 's'
         : isMahoraga ? 'Espada da Exterminação · Q · onda de corte atravessa a tela e destrói tiros no trajeto · até oito alvos, 20 de dano no primeiro e 10 nos seguintes; chefes recebem 72% do dano · marca aumenta o próximo golpe em 10% · recarga ' + mahoragaSlashCooldownDuration() + 's'
@@ -3077,6 +3230,7 @@
           : isFlashblade ? 'Rastro de Ruptura · Q · impulso 2,6× · rastros até 9s · dano ' + (3 + state.flashTrailDamageBonus).toFixed(1).replace('.', ',') + ' · recarga de ' + trailCooldown + 's'
              : isTempest ? 'Maré Reversa · Q · ' + tempestTideCharges + '/' + tempestTideMax + ' cargas · alcance ' + Math.round(mobileSize(280 + state.tempestTideRadiusBonus)) + ' · dano ' + (3.2 + state.tempestTideDamageBonus).toFixed(1).replace('.', ',') + ' · 40% de chance de desviar tiros e redirecionar alguns contra inimigos · recarrega todas em ' + tempestTideCooldown + 's após esgotar'
                 : 'Investida do Tigre · 3 cargas · Q · recarga de ' + dinoStampedeCooldownDuration() + 's por carga';
+       if (isPrimalSaurion && state.saurionUlt) ui.eclipseQ.title = 'Chamado da Matilha ativo · Q e E bloqueados por mais ' + Math.ceil(state.saurionUlt.life) + 's';
        const qActiveRemaining = isVulture ? state.effects.reduce((remaining, effect) => ['vulture-pulse','vulture-horizon-shot','vulture-absorb-field'].includes(effect.type) ? Math.max(remaining, effect.life) : remaining, 0) : isPrimalSaurion ? saurionQSummon?.life || 0 : isAurora ? state.auroraLink?.life || 0
         : isAegis ? state.aegisOrbit?.life || 0
           : isEclipse ? state.eclipseParadox?.life || 0
@@ -3266,6 +3420,8 @@
     ui.shipDetailsTitle.textContent = skin.name;
     ui.shipDetailsSummary.textContent = skin.id === 'vulture'
       ? 'E: Dobra Espacial · Q: Míssil Gravitacional e absorção · G: Devoradora de Estrelas'
+      : skin.id === 'saurion-primal'
+        ? 'E: Chamado Primal · Q: Arsenal Jurássico · G: Ultimate Chamado da Matilha'
       : 'Habilidade E: ' + skin.ability + ' · Habilidade Q: ' + secondaryAbilityNames[skin.id];
     ui.shipDetailsList.replaceChildren();
     const abilityDetails = [
@@ -3279,6 +3435,10 @@
     if (skin.id === 'vulture') abilityDetails.push([
       'ULTIMATE · G', 'Devoradora de Estrelas',
       'Consome 8 sucatas e transforma a nave. Nos primeiros 10s você pode se mover, disparar normalmente, usar Q com carga equivalente a 8 sucatas sem gastar outras e usar E com 1,8× de alcance e dano ao cruzar inimigos. Depois, começa o Colapso: por 6s o campo acompanha a nave, puxa e desacelera os inimigos e impede seus ataques. Você ainda pode se mover durante o campo; no fim, ele explode e causa 28 de dano em inimigos comuns e 18 em chefes. A forma reduz em 35% o dano recebido.'
+    ]);
+    if (skin.id === 'saurion-primal') abilityDetails.push([
+      'ULTIMATE · G', 'Chamado da Matilha',
+      'Acerte inimigos com os tiros básicos para preencher nove segmentos. Com a barra cheia, G invoca de uma vez todas as espécies que ainda não estão em campo por 8 segundos. Durante a Ultimate, Q e E ficam bloqueados; as invocações extras causam 56% do dano normal e têm menos resistência. Dinossauros que já estavam ativos continuam depois. Se a Ultimate começou sem nenhum dinossauro ativo, uma espécie sobrevivente permanece por uma duração normal.'
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -3628,7 +3788,7 @@
     if (ui.mahoragaAwakening) { ui.mahoragaAwakening.hidden = true; ui.mahoragaAwakening.classList.remove('is-visible'); }
     state.prismDispatchSkinId = ''; state.prismDispatchSlot = ''; state.prismQCooldown = 0; state.prismHorizonAnchor = null; state.prismHorizonWindowBonus = 0; state.prismHorizonDamageBonus = 0; state.prismCoreRangeBonus = 0; state.prismCoreDamageBonus = 0; state.prismCooldownBonus = 0;
     state.scoreMultiplier = 1; state.magnet = 105; state.pierce = 0; state.critChance = 0; state.armorChance = 0; state.regenLevel = 0; state.regenTimer = 24; state.drones = 0; state.droneCooldown = 0; state.lastBossType = '';
-    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSummonSharedCooldown = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
+    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionUltCharge = 0; state.saurionUlt = null; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
     state.waveDamageTaken = false;
     state.auroraLink = null; state.auroraLinkCooldown = 0; state.auroraLinkDurationBonus = 0; state.auroraLinkTargetBonus = 0; state.auroraLinkDamageBonus = 0; state.auroraUltCharge = 0; state.auroraUlt = null; state.auroraEFirstTapAt = 0; state.auroraEFirstTapCharge = 0; state.damageCounterTotal = 0; state.damageCounterLastHit = 0; state.damageCounterIdle = 0; state.damageCounterPopups = [];
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
@@ -5864,7 +6024,7 @@
     else if (currentSkin().id === 'redshift') activateRedshiftPerimeter();
     else if (currentSkin().id === 'flashblade') activateFlashTrail();
     else if (currentSkin().id === 'saurion') activateDinoStampede();
-    else if (currentSkin().id === 'saurion-primal') openSaurionSummonPicker('q');
+    else if (currentSkin().id === 'saurion-primal') summonSaurionCreature('q');
     else if (currentSkin().id === 'tempest') activateTempestTide();
     else if (currentSkin().id === 'flamestorm') activateFlameStormVortex();
     else if (currentSkin().id === 'vulture') activateVultureQ();
@@ -7213,29 +7373,17 @@
     tone(92, .38, 'sawtooth', .04);
     updateAbilityButton();
   }
-  function openSaurionSummonPicker(key) {
-    const slot = key === 'q' ? 'q' : 'e';
-    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing') return;
-    const cooldownKey = key === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
-    if (state[cooldownKey] > 0 || state.saurionSummonSharedCooldown > 0) return;
-    pendingSaurionSummonKey = key;
-    if (ui.saurionSummonPicker) {
-      ui.saurionSummonPicker.hidden = false;
-      refreshSaurionSummonPickerChoices();
-      ui.saurionSummonPicker.querySelector('[data-saurion-summon-choice]:not(:disabled)')?.focus();
-    }
-  }
   function saurionSummons() { return Array.isArray(state.saurionSummons) ? state.saurionSummons : []; }
   function saurionSummonForSlot(slot) { return saurionSummons().find((summon) => summon.slot === slot) || null; }
   function saurionSummonCooldownLeft(slot) {
     const slotKey = slot === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
-    return Math.max(Number(state[slotKey]) || 0, Number(state.saurionSummonSharedCooldown) || 0);
+    return Math.max(0, Number(state[slotKey]) || 0);
   }
   function saurionSpeciesCooldown(creatureId) {
     return Math.max(0, Number(state.saurionSpeciesCooldowns?.[creatureId]) || 0);
   }
   function saurionSummonColor(creature) {
-    return ({ spinosaurus:'#79d8ff', triceratops:'#f2cb75', titanosaur:'#d8b08b', tyrannosaurus:'#ff875c', carnotaurus:'#ffb452', ankylosaurus:'#b8d3ad', therizinosaurus:'#d19fff', parasaurolophus:'#7fffe0' })[creature?.id] || '#b9ff79';
+    return ({ spinosaurus:'#79d8ff', triceratops:'#f2cb75', titanosaur:'#d8b08b', tyrannosaurus:'#ff875c', carnotaurus:'#ffb452', ankylosaurus:'#b8d3ad', utahraptor:'#c8e8ff', therizinosaurus:'#d19fff', parasaurolophus:'#7fffe0' })[creature?.id] || '#b9ff79';
   }
   function startSaurionSpeciesCooldown(summon) {
     if (!summon?.id) return;
@@ -7251,97 +7399,80 @@
   }
   function finishSaurionSummon(summon, reason = 'expired') {
     const color = reason === 'destroyed' ? '#ff9b84' : saurionSummonColor(summon);
-    startSaurionSpeciesCooldown(summon);
+    if (summon.kind === 'utahraptor') for (const raptor of summon.raptors || []) {
+      if (raptor.latchTarget && !raptor.latchTarget.dead) raptor.latchTarget.utahraptorPinnedTime = 0;
+    }
+    if (!summon.saurionUltimateTemporary) startSaurionSpeciesCooldown(summon);
     state.effects.push({ type:'saurion-summon-wave', x:summon.x, y:summon.y, radius:0, maxRadius:mobileSize(reason === 'destroyed' ? 148 : 124), life:.5, total:.5, color });
     burst(summon.x, summon.y, color, reason === 'destroyed' ? 24 : 18, 142);
     burst(summon.x, summon.y, '#e9f5da', 8, 96);
   }
-  function refreshSaurionSummonPickerChoices() {
-    if (!ui.saurionSummonPicker || ui.saurionSummonPicker.hidden) return;
-    const slot = pendingSaurionSummonKey === 'q' ? 'q' : 'e';
-    const sameSlotSummon = saurionSummonForSlot(slot);
-    const otherSummon = saurionSummonForSlot(slot === 'q' ? 'e' : 'q');
-    const qName = saurionSummonForSlot('q')?.name || 'vazio';
-    const eName = saurionSummonForSlot('e')?.name || 'vazio';
-    if (ui.saurionSummonPickerSkill) ui.saurionSummonPickerSkill.textContent = 'Q: ' + qName + ' · E: ' + eName + ' · escolha ou sorteie uma espécie para ' + slot.toUpperCase() + (sameSlotSummon ? ' e trocar ' + sameSlotSummon.name : '') + '. Q e E compartilham intervalo de 9s; o outro espaço não pode ter a mesma espécie.';
-    document.querySelectorAll('[data-saurion-summon-choice]').forEach((button) => {
-      if (button.dataset.saurionSummonChoice === 'random') {
-        const available = saurionCreatures.filter((item) => item.id !== sameSlotSummon?.id && item.id !== otherSummon?.id && saurionSpeciesCooldown(item.id) <= 0);
-        button.disabled = state.saurionSummonSharedCooldown > 0 || !available.length;
-        button.setAttribute('aria-label', available.length ? 'Sortear uma espécie disponível aleatoriamente' : 'Nenhum dinossauro disponível para sorteio');
-        return;
-      }
-      const creature = saurionCreatures.find((item) => item.id === button.dataset.saurionSummonChoice);
-      const speciesCooldown = creature ? saurionSpeciesCooldown(creature.id) : 0;
-      const equipped = Boolean(sameSlotSummon?.id === creature?.id);
-      const duplicate = Boolean(otherSummon && otherSummon.id === creature?.id);
-      const speciesCooling = speciesCooldown > 0;
-      button.disabled = state.saurionSummonSharedCooldown > 0 || equipped || duplicate || speciesCooling;
-      button.classList.toggle('is-equipped', equipped);
-      button.classList.toggle('is-in-field', duplicate);
-      button.classList.toggle('is-cooling', speciesCooling && !duplicate && !equipped);
-      button.setAttribute('aria-pressed', String(equipped));
-      button.title = equipped
-        ? creature.name + ' já está equipado no ' + slot.toUpperCase()
-        : duplicate
-          ? creature.name + ' já está no ' + otherSummon.slot.toUpperCase() + ' · escolha outra espécie'
-        : speciesCooling
-          ? creature.name + ' pode ser convocado novamente em ' + Math.ceil(speciesCooldown) + 's'
-          : '';
-      const subtitle = button.querySelector('small');
-      if (subtitle && creature) {
-        if (!button.dataset.baseRole) button.dataset.baseRole = subtitle.textContent || creature.role;
-        subtitle.textContent = equipped ? 'EQUIPADO NO ' + slot.toUpperCase() : duplicate ? 'EM CAMPO NO ' + otherSummon.slot.toUpperCase() : speciesCooling ? 'RECARREGA EM ' + Math.ceil(speciesCooldown) + 's' : button.dataset.baseRole;
-      }
-      let badge = button.querySelector('.starfall-saurion-choice-state');
-      if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'starfall-saurion-choice-state';
-        badge.setAttribute('aria-hidden', 'true');
-        button.append(badge);
-      }
-      badge.hidden = !(equipped || duplicate || speciesCooling);
-      badge.textContent = equipped ? 'EQUIPADO' : duplicate ? 'EM CAMPO' : speciesCooling ? Math.ceil(speciesCooldown) + 's' : '';
-      if (creature) button.setAttribute('aria-label', creature.name + ' · ' + (equipped ? 'equipado no ' + slot.toUpperCase() : duplicate ? 'em campo no ' + otherSummon.slot.toUpperCase() : speciesCooling ? 'recarga ' + Math.ceil(speciesCooldown) + ' segundos' : creature.role));
-    });
-  }
-  function closeSaurionSummonPicker() {
-    pendingSaurionSummonKey = '';
-    if (ui.saurionSummonPicker) ui.saurionSummonPicker.hidden = true;
-  }
-  function summonSaurionCreature(key, creatureId) {
-    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing') return;
-    const slot = key === 'q' ? 'q' : 'e';
-    const sameSlotSummon = saurionSummonForSlot(slot);
-    const otherSummon = saurionSummonForSlot(slot === 'q' ? 'e' : 'q');
-    if (sameSlotSummon?.id === creatureId) { toast(sameSlotSummon.name.toUpperCase() + ' JÁ ESTÁ EQUIPADO NO ' + slot.toUpperCase() + ' · ESCOLHA OUTRO DINOSSAURO'); return; }
-    const cooldownKey = key === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
-    if (state[cooldownKey] > 0 || state.saurionSummonSharedCooldown > 0) return;
-    const availableCreatures = saurionCreatures.filter((item) => item.id !== sameSlotSummon?.id && item.id !== otherSummon?.id && saurionSpeciesCooldown(item.id) <= 0);
-    const creature = creatureId === 'random'
-      ? availableCreatures[Math.floor(randomUnit('ability') * availableCreatures.length)]
-      : saurionCreatures.find((item) => item.id === creatureId);
-    if (!creature) { toast('NENHUM DINOSSAURO DISPONÍVEL · AGUARDE A RECARGA'); return; }
-    if (otherSummon?.id === creature.id) { toast(creature.name.toUpperCase() + ' JÁ ESTÁ EM CAMPO PELO ' + otherSummon.slot.toUpperCase() + ' · ESCOLHA OUTRA ESPÉCIE'); return; }
-    const speciesCooldown = saurionSpeciesCooldown(creature.id);
-    if (speciesCooldown > 0) { toast(creature.name.toUpperCase() + ' RECARREGA EM ' + Math.ceil(speciesCooldown) + 'S · ESCOLHA OUTRA ESPÉCIE'); return; }
+  function createSaurionSummonEntity(creature, slot, options = {}) {
+    const duration = Math.max(1, Number(options.duration) || creature.duration);
+    const defaultPosition = creature.kind === 'ankyl'
+      ? { x:state.player.x - Math.cos(state.player.moveAngle ?? state.player.angle) * mobileSize(30), y:state.player.y - Math.sin(state.player.moveAngle ?? state.player.angle) * mobileSize(30) }
+      : { x:state.player.x + (slot === 'q' ? -1 : 1) * mobileSize(66), y:state.player.y - mobileSize(62) };
+    const position = options.position || (creature.kind === 'utahraptor' ? { x:state.player.x, y:state.player.y } : defaultPosition);
     const summon = {
-      ...creature, slot,
-      x:sameSlotSummon?.x ?? (creature.kind === 'ankyl' ? state.player.x - Math.cos(state.player.moveAngle ?? state.player.angle) * mobileSize(30) : state.player.x + (slot === 'q' ? -1 : 1) * mobileSize(66)),
-      y:sameSlotSummon?.y ?? (creature.kind === 'ankyl' ? state.player.y - Math.sin(state.player.moveAngle ?? state.player.angle) * mobileSize(30) : state.player.y - mobileSize(62)),
+      ...creature, slot, duration,
+      x:position.x, y:position.y,
       angle:creature.kind === 'ankyl' ? (state.player.moveAngle ?? state.player.angle) : -Math.PI / 2,
-      life:creature.duration, total:creature.duration, hp:creature.kind === 'titan' ? 56 : creature.kind === 'trike' ? 84 : creature.kind === 'rex' ? 38 : creature.kind === 'ankyl' ? 40 : 30,
-      attackCooldown:.65, stompCooldown:6, tailCooldown:creature.kind === 'spino' ? 2.5 : creature.kind === 'titan' ? 1.1 : creature.kind === 'ankyl' ? 2.2 : 10, rushCooldown:creature.kind === 'trike' ? .15 : 1.8,
-      provokeTime:0, fearTime:0, dashTime:0, dashDirection:1, dashHit:new Set(), trampleCooldowns:new Map(), tailPose:0, commandCooldown:0, rageUsed:false
+      life:duration, total:duration,
+      hp:creature.kind === 'titan' ? 56 : creature.kind === 'trike' ? 84 : creature.kind === 'rex' ? 38 : creature.kind === 'ankyl' ? 40 : 30,
+      attackCooldown:.65, stompCooldown:6,
+      tailCooldown:creature.kind === 'spino' ? 2.5 : creature.kind === 'titan' ? 1.1 : creature.kind === 'ankyl' ? 2.2 : 10,
+      rushCooldown:creature.kind === 'trike' ? .15 : 1.8,
+      provokeTime:0, fearTime:0, dashTime:0, dashDirection:1, dashHit:new Set(), trampleCooldowns:new Map(), tailPose:0, commandCooldown:0, rageUsed:false,
+      saurionUltimateTemporary:Boolean(options.ultimateTemporary), saurionUltDamageScale:options.ultimateTemporary ? SAURION_ULTIMATE_DAMAGE_SCALE : 1
     };
     summon.maxHp = summon.hp;
+    if (summon.kind === 'utahraptor') {
+      summon.hp = 82;
+      summon.maxHp = 82;
+      summon.raptors = Array.from({ length:SAURION_UTAH_PACK_SIZE }, (_, index) => {
+        const orbitAngle = index * Math.PI * 2 / SAURION_UTAH_PACK_SIZE;
+        const orbitRadius = mobileSize(76 + (index % 2) * 14);
+        return {
+          index,
+          x:clamp(summon.x + Math.cos(orbitAngle) * orbitRadius, mobileSize(24), state.width - mobileSize(24)),
+          y:clamp(summon.y + Math.sin(orbitAngle) * orbitRadius, mobileSize(24), state.height - mobileSize(24)),
+          angle:orbitAngle + Math.PI,
+          orbitAngle,
+          pounceCooldown:.25 + index * .16,
+          dashTime:0,
+          dashTarget:null,
+          dashAngle:orbitAngle + Math.PI,
+          latchTarget:null,
+          latchTime:0,
+          biteCooldown:.32 + index * .09,
+          clawPose:0,
+          saurionUltDamageScale:summon.saurionUltDamageScale
+        };
+      });
+    }
+    return summon;
+  }
+  function summonSaurionCreature(key) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing') return;
+    if (state.saurionUlt) return;
+    const slot = key === 'q' ? 'q' : 'e';
+    const sameSlotSummon = saurionSummonForSlot(slot);
+    const cooldownKey = key === 'q' ? 'saurionSummonCooldownQ' : 'saurionSummonCooldownE';
+    if (saurionSummonCooldownLeft(slot) > 0) return;
+    const activeSpecies = new Set(saurionSummons().map((active) => active.id));
+    const availableCreatures = saurionCreatures.filter((item) => !activeSpecies.has(item.id) && saurionSpeciesCooldown(item.id) <= 0);
+    const creature = availableCreatures[Math.floor(randomUnit('ability') * availableCreatures.length)];
+    if (!creature) { toast('ARSENAL JURÁSSICO · NENHUMA ESPÉCIE DISPONÍVEL'); return; }
+    const defaultPosition = creature.kind === 'utahraptor'
+      ? { x:state.player.x, y:state.player.y }
+      : sameSlotSummon ? { x:sameSlotSummon.x, y:sameSlotSummon.y } : null;
+    const summon = createSaurionSummonEntity(creature, slot, { position:defaultPosition });
     if (sameSlotSummon) {
       finishSaurionSummon(sameSlotSummon, 'replaced');
       state.saurionSummons = saurionSummons().filter((active) => active !== sameSlotSummon);
     }
     state.saurionSummons.push(summon);
-    state[cooldownKey] = SAURION_SUMMON_SWAP_COOLDOWN;
-    state.saurionSummonSharedCooldown = SAURION_SUMMON_SWAP_COOLDOWN;
+    state[cooldownKey] = SAURION_SUMMON_SLOT_COOLDOWN;
     if (summon.kind === 'ankyl' && state.saurionAnkylShieldCooldown <= 0) {
       state.saurionAnkylShieldCooldown = SAURION_ANKYL_SHIELD_COOLDOWN;
       if (restoreOneShield()) {
@@ -7351,6 +7482,10 @@
       }
     }
     createSaurionSummonEffect(summon);
+    if (summon.kind === 'utahraptor') {
+      state.effects.push({ type:'saurion-summon-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(258), life:.82, total:.82, color:'#c8e8ff' });
+      burst(state.player.x, state.player.y, '#e6f3ff', 24, 190);
+    }
     for (const enemy of state.enemies) {
       if (enemy.dead || distance(summon, enemy) > mobileSize(410) + enemy.r) continue;
       enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .35 : .62);
@@ -7367,7 +7502,7 @@
         enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 4);
         enemy.saurionSlowTime = Math.max(enemy.saurionSlowTime || 0, 7);
       }
-      if (summon.kind === 'titan') applySaurionDamage(enemy, .10, .025);
+      if (summon.kind === 'titan') applySaurionDamage(enemy, .10, .025, summon.saurionUltDamageScale);
     }
     if ((summon.kind === 'rex' || summon.kind === 'carno') && state.saurionPlayerBuffCooldown <= 0) {
       state.saurionPlayerBuffCooldown = SAURION_PLAYER_BUFF_COOLDOWN;
@@ -7376,14 +7511,133 @@
       state.saurionPlayerFireRateBuff = summon.kind === 'rex' ? .12 : .1;
     }
     recordAchievementEvent('ship-ability', 'saurion-primal');
-    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO POR ' : '') + creature.name.toUpperCase() + ' · ' + creature.role.toUpperCase() + ' · ' + key.toUpperCase() + ' RECARREGA EM 9s · ESPÉCIE: ' + creature.summonCooldown + 's APÓS SAIR DO CAMPO');
-    tone(126, .42, 'sawtooth', .045);
+    toast((sameSlotSummon ? sameSlotSummon.name.toUpperCase() + ' SUBSTITUÍDO · ' : '') + (summon.kind === 'utahraptor' ? 'MATILHA DE 4 UTAHRAPTORES · RONDA E DEPOIS CAÇA · ' : creature.name.toUpperCase() + ' SORTEADO · ') + 'NO ' + key.toUpperCase() + ' · SLOT 9s · ESPÉCIE ' + creature.summonCooldown + 's APÓS SAIR');
+    tone(summon.kind === 'utahraptor' ? 360 : 126, summon.kind === 'utahraptor' ? .58 : .42, 'sawtooth', .045);
     updateAbilityButton();
   }
-  function applySaurionDamage(enemy, fraction, bossCap = .028) {
+  function startSaurionUtahraptorPounce(raptor, enemy) {
+    const oldPinTime = Math.max(0, Number(enemy.utahraptorPinnedTime) || 0);
+    const latchTime = oldPinTime > .18 ? oldPinTime : SAURION_UTAH_PIN_DURATION;
+    if (oldPinTime <= .18) enemy.utahraptorPinnedTime = SAURION_UTAH_PIN_DURATION;
+    raptor.latchTarget = enemy;
+    raptor.latchTime = latchTime;
+    raptor.dashTarget = null;
+    raptor.dashTime = 0;
+    raptor.pounceCooldown = 4.4;
+    raptor.biteCooldown = .25 + raptor.index * .08;
+    raptor.angle = Math.atan2(enemy.y - raptor.y, enemy.x - raptor.x);
+    raptor.clawPose = .26;
+    applySaurionDamage(enemy, .055, .004, raptor.saurionUltDamageScale);
+    state.effects.push({ type:'saurion-utahraptor-claw', x:enemy.x, y:enemy.y, angle:raptor.angle, radius:mobileSize(48), life:.24, total:.24 });
+    burst(enemy.x, enemy.y, '#e8f4ff', 8, 105);
+  }
+  function updateSaurionUtahraptorPack(summon, dt, targets) {
+    const pack = Array.isArray(summon.raptors) ? summon.raptors : [];
+    const orbiting = summon.life > summon.total * .5;
+    const activeTargets = targets.filter((enemy) => !enemy.dead);
+    for (const raptor of pack) {
+      raptor.pounceCooldown = Math.max(0, raptor.pounceCooldown - dt);
+      raptor.biteCooldown = Math.max(0, raptor.biteCooldown - dt);
+      raptor.clawPose = Math.max(0, raptor.clawPose - dt);
+      if (raptor.dashTarget?.dead) { raptor.dashTarget = null; raptor.dashTime = 0; }
+      if (raptor.latchTarget) {
+        const enemy = raptor.latchTarget;
+        if (enemy.dead || raptor.latchTime <= 0 || (Number(enemy.utahraptorPinnedTime) || 0) <= 0) {
+          raptor.latchTarget = null;
+          raptor.latchTime = 0;
+          raptor.pounceCooldown = Math.max(raptor.pounceCooldown, .75);
+        } else {
+          raptor.latchTime = Math.max(0, raptor.latchTime - dt);
+          enemy.utahraptorPinnedTime = Math.min(Number(enemy.utahraptorPinnedTime) || 0, raptor.latchTime);
+          const latchAngle = state.elapsed * 2.3 + raptor.index * Math.PI * .5;
+          const latchRadius = enemy.r + mobileSize(16);
+          raptor.x = clamp(enemy.x + Math.cos(latchAngle) * latchRadius, mobileSize(14), state.width - mobileSize(14));
+          raptor.y = clamp(enemy.y + Math.sin(latchAngle) * latchRadius, mobileSize(14), state.height - mobileSize(14));
+          raptor.angle = Math.atan2(enemy.y - raptor.y, enemy.x - raptor.x);
+          if (raptor.biteCooldown <= 0) {
+            raptor.biteCooldown = .56;
+            raptor.clawPose = .26;
+            applySaurionDamage(enemy, .024, .0015, summon.saurionUltDamageScale);
+            state.effects.push({ type:'saurion-utahraptor-claw', x:enemy.x, y:enemy.y, angle:raptor.angle, radius:mobileSize(40), life:.22, total:.22 });
+            burst(enemy.x, enemy.y, '#dbeaff', 5, 72);
+          }
+          continue;
+        }
+      }
+      if (orbiting) {
+        raptor.orbitAngle = (raptor.orbitAngle + dt * (1.78 + raptor.index * .055)) % (Math.PI * 2);
+        const orbitRadius = mobileSize(76 + (raptor.index % 2) * 18);
+        const orbitX = clamp(state.player.x + Math.cos(raptor.orbitAngle) * orbitRadius, mobileSize(18), state.width - mobileSize(18));
+        const orbitY = clamp(state.player.y + Math.sin(raptor.orbitAngle) * orbitRadius, mobileSize(18), state.height - mobileSize(18));
+        const dx = orbitX - raptor.x;
+        const dy = orbitY - raptor.y;
+        const distanceToOrbit = Math.hypot(dx, dy) || 1;
+        const step = Math.min(distanceToOrbit, mobileSize(470) * dt);
+        raptor.x += dx / distanceToOrbit * step;
+        raptor.y += dy / distanceToOrbit * step;
+        raptor.angle = Math.atan2(dy, dx) + Math.PI / 2;
+        continue;
+      }
+      const enemy = raptor.dashTime > 0 && raptor.dashTarget
+        ? raptor.dashTarget
+        : activeTargets.reduce((closest, candidate) => !closest || distance(raptor, candidate) < distance(raptor, closest) ? candidate : closest, null);
+      if (!enemy) {
+        raptor.orbitAngle = (raptor.orbitAngle + dt * 1.5) % (Math.PI * 2);
+        const idleRadius = mobileSize(112 + raptor.index * 10);
+        const idleX = state.player.x + Math.cos(raptor.orbitAngle) * idleRadius;
+        const idleY = state.player.y + Math.sin(raptor.orbitAngle) * idleRadius;
+        const dx = idleX - raptor.x;
+        const dy = idleY - raptor.y;
+        const gap = Math.hypot(dx, dy) || 1;
+        const step = Math.min(gap, mobileSize(SAURION_UTAH_CHASE_SPEED) * dt);
+        raptor.x = clamp(raptor.x + dx / gap * step, mobileSize(16), state.width - mobileSize(16));
+        raptor.y = clamp(raptor.y + dy / gap * step, mobileSize(16), state.height - mobileSize(16));
+        raptor.angle = Math.atan2(dy, dx);
+        continue;
+      }
+      const dx = enemy.x - raptor.x;
+      const dy = enemy.y - raptor.y;
+      const gap = Math.hypot(dx, dy) || 1;
+      raptor.angle = Math.atan2(dy, dx);
+      if (raptor.dashTime > 0) {
+        const previous = { x:raptor.x, y:raptor.y };
+        const dashStep = mobileSize(SAURION_UTAH_POUNCE_SPEED) * dt;
+        raptor.x = clamp(raptor.x + Math.cos(raptor.dashAngle) * dashStep, mobileSize(14), state.width - mobileSize(14));
+        raptor.y = clamp(raptor.y + Math.sin(raptor.dashAngle) * dashStep, mobileSize(14), state.height - mobileSize(14));
+        raptor.dashTime = Math.max(0, raptor.dashTime - dt);
+        if (!enemy.dead && distanceToSaurionSegment(enemy, previous, raptor) <= enemy.r + mobileSize(17)) {
+          startSaurionUtahraptorPounce(raptor, enemy);
+        } else if (raptor.dashTime <= 0) {
+          raptor.dashTarget = null;
+          raptor.pounceCooldown = Math.max(raptor.pounceCooldown, 1.1);
+        }
+        continue;
+      }
+      const pounceReach = mobileSize(210) + enemy.r;
+      if (raptor.pounceCooldown <= 0 && gap <= pounceReach) {
+        raptor.dashAngle = raptor.angle;
+        raptor.dashTarget = enemy;
+        raptor.dashTime = clamp(gap / mobileSize(SAURION_UTAH_POUNCE_SPEED), .14, .34);
+        raptor.pounceCooldown = 4.4;
+        raptor.clawPose = .28;
+        burst(raptor.x, raptor.y, '#d5eaff', 5, 82);
+        continue;
+      }
+      const stoppingDistance = mobileSize(78) + enemy.r;
+      const step = Math.min(Math.max(0, gap - stoppingDistance), mobileSize(SAURION_UTAH_CHASE_SPEED) * dt);
+      raptor.x = clamp(raptor.x + dx / gap * step, mobileSize(14), state.width - mobileSize(14));
+      raptor.y = clamp(raptor.y + dy / gap * step, mobileSize(14), state.height - mobileSize(14));
+    }
+    if (pack.length) {
+      summon.x = pack.reduce((total, raptor) => total + raptor.x, 0) / pack.length;
+      summon.y = pack.reduce((total, raptor) => total + raptor.y, 0) / pack.length;
+    }
+  }
+  function applySaurionDamage(enemy, fraction, bossCap = .028, damageScale = 1) {
     if (!enemy || enemy.dead) return;
     const maxHp = Math.max(1, enemy.maxHp || enemy.hp || 1);
-    const damage = enemy.kind === 'boss' ? Math.min(maxHp * fraction, maxHp * bossCap) : Math.max(1, maxHp * fraction);
+    const scale = clamp(Number(damageScale) || 1, 0, 1);
+    const damage = enemy.kind === 'boss' ? Math.min(maxHp * fraction * scale, maxHp * bossCap * scale) : Math.max(1, maxHp * fraction * scale);
     const previousHp = enemy.hp;
     const biteX = enemy.x;
     const biteY = enemy.y - mobileSize(3);
@@ -7418,7 +7672,6 @@
   function updateSaurionSummon(dt) {
     state.saurionSummonCooldownE = Math.max(0, state.saurionSummonCooldownE - dt);
     state.saurionSummonCooldownQ = Math.max(0, state.saurionSummonCooldownQ - dt);
-    state.saurionSummonSharedCooldown = Math.max(0, state.saurionSummonSharedCooldown - dt);
     state.saurionAnkylShieldCooldown = Math.max(0, state.saurionAnkylShieldCooldown - dt);
     state.saurionPlayerBuffCooldown = Math.max(0, state.saurionPlayerBuffCooldown - dt);
     state.saurionRexRageCooldown = Math.max(0, state.saurionRexRageCooldown - dt);
@@ -7426,9 +7679,13 @@
     for (const [creatureId, cooldown] of Object.entries(state.saurionSpeciesCooldowns)) {
       state.saurionSpeciesCooldowns[creatureId] = Math.max(0, cooldown - dt);
     }
-    refreshSaurionSummonPickerChoices();
     state.saurionPlayerBuffTime = Math.max(0, state.saurionPlayerBuffTime - dt);
     if (state.saurionPlayerBuffTime <= 0) { state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; }
+    if (state.saurionUlt) {
+      state.saurionUlt.life = Math.max(0, state.saurionUlt.life - dt);
+      if (state.saurionUlt.life <= 0) finishSaurionUltimate();
+      else updateSaurionUltHud();
+    }
     if (currentSkin().id !== 'saurion-primal') return;
     for (const summon of saurionSummons().slice()) {
     summon.life -= dt;
@@ -7445,6 +7702,10 @@
       if (summon.hp <= 0) toast(summon.name.toUpperCase() + ' VOLTOU À MANADA');
       state.saurionSummons = saurionSummons().filter((active) => active !== summon);
       updateAbilityButton();
+      continue;
+    }
+    if (summon.kind === 'utahraptor') {
+      updateSaurionUtahraptorPack(summon, dt, state.enemies.filter((enemy) => !enemy.dead));
       continue;
     }
     const targets = state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => distance(summon, a) - distance(summon, b));
@@ -7498,7 +7759,7 @@
         }) <= rushBodyWidth + enemy.r;
         if (summon.dashHit.has(enemy) || !hitDuringRush) continue;
         summon.dashHit.add(enemy);
-        applySaurionDamage(enemy, summon.kind === 'carno' ? .10 : enemy.kind === 'boss' || enemy.kind === 'brute' ? .5 : 1, summon.kind === 'carno' ? .012 : .035);
+        applySaurionDamage(enemy, summon.kind === 'carno' ? .10 : enemy.kind === 'boss' || enemy.kind === 'brute' ? .5 : 1, summon.kind === 'carno' ? .012 : .035, summon.saurionUltDamageScale);
         enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .4 : .85);
         burst((previousX + summon.x) / 2, summon.y, '#a5ff54', 8, 105);
       }
@@ -7541,7 +7802,7 @@
         const cooldown = Math.max(0, (summon.trampleCooldowns.get(enemy) || 0) - dt);
         if (cooldown <= 0 && distanceToSaurionSegment(enemy, bodyStart, bodyEnd) <= bodyWidth + enemy.r) {
           summon.trampleCooldowns.set(enemy, 1.5);
-          applySaurionDamage(enemy, enemy.kind === 'boss' ? .06 : .75, .012);
+          applySaurionDamage(enemy, enemy.kind === 'boss' ? .06 : .75, .012, summon.saurionUltDamageScale);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .22 : .38);
           const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
           enemy.tempestRepulse = { time:.24, total:.24, vx:Math.cos(angle) * 115, vy:Math.sin(angle) * 115, spin:0 };
@@ -7558,7 +7819,7 @@
         const cooldown = Math.max(0, (summon.trampleCooldowns.get(enemy) || 0) - dt);
         if (cooldown <= 0 && distanceToSaurionSegment(enemy, bodyStart, bodyEnd) <= bodyWidth + enemy.r) {
           summon.trampleCooldowns.set(enemy, 1.15);
-          applySaurionDamage(enemy, .42, .024);
+          applySaurionDamage(enemy, .42, .024, summon.saurionUltDamageScale);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .1 : .2);
           burst(enemy.x, enemy.y, '#a9c953', 6, 78);
         } else if (cooldown > 0) summon.trampleCooldowns.set(enemy, cooldown);
@@ -7575,7 +7836,7 @@
       summon.stompCooldown = 6;
       state.effects.push({ type:'saurion-summon-wave', x:summon.x, y:summon.y, radius:0, maxRadius:mobileSize(235), life:.56, total:.56, color:'#c69a68' });
       for (const enemy of targets) if (distance(summon, enemy) < mobileSize(235) + enemy.r) {
-        applySaurionDamage(enemy, .10, .022);
+        applySaurionDamage(enemy, .10, .022, summon.saurionUltDamageScale);
         enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .25 : .5);
       }
     }
@@ -7602,7 +7863,7 @@
           summon.tailPose = .3;
           state.effects.push({ type:'saurion-spino-claw', x:summon.x, y:summon.y, angle:summon.angle, radius:mobileSize(clawRange), life:.32, total:.32 });
           clawTargets.forEach((enemy) => {
-            applySaurionDamage(enemy, .2, .02);
+            applySaurionDamage(enemy, .2, .02, summon.saurionUltDamageScale);
             enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .12 : .2);
           });
           burst(summon.x + Math.cos(summon.angle) * mobileSize(72), summon.y + Math.sin(summon.angle) * mobileSize(72), '#b4d96c', 12, 120);
@@ -7612,7 +7873,7 @@
         const biteTarget = targets.find((enemy) => isEnemyInSaurionBiteTriangle(summon, enemy, 96, Math.PI / 7));
         if (biteTarget) {
           summon.biteCooldown = 2.2;
-          applySaurionDamage(biteTarget, .44, .045);
+          applySaurionDamage(biteTarget, .44, .045, summon.saurionUltDamageScale);
           biteTarget.dinoStun = Math.max(biteTarget.dinoStun || 0, biteTarget.kind === 'boss' ? .2 : .35);
           burst(biteTarget.x, biteTarget.y, '#d5efb0', 10, 112);
         }
@@ -7623,7 +7884,7 @@
         summon.attackCooldown = 1.05;
         state.effects.push({ type:'saurion-trike-horns', x:summon.x, y:summon.y, angle:summon.angle, radius:mobileSize(170), life:.3, total:.3 });
         for (const enemy of hornTargets) {
-          applySaurionDamage(enemy, enemy.kind === 'boss' || enemy.kind === 'brute' ? .055 : .16, .012);
+          applySaurionDamage(enemy, enemy.kind === 'boss' || enemy.kind === 'brute' ? .055 : .16, .012, summon.saurionUltDamageScale);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .1 : .24);
           const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
           enemy.tempestRepulse = { time:.18, total:.18, vx:Math.cos(angle) * 92, vy:Math.sin(angle) * 92, spin:0 };
@@ -7639,7 +7900,7 @@
         summon.tailPose = .42;
         state.effects.push({ type:'saurion-titan-tail', x:summon.x, y:summon.y, angle:tailArea.angle, radius:mobileSize(250), life:.42, total:.42 });
         for (const enemy of tailTargets) {
-          applySaurionDamage(enemy, .75, .035);
+          applySaurionDamage(enemy, .75, .035, summon.saurionUltDamageScale);
           enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .18 : .32);
           const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
           enemy.tempestRepulse = { time:.22, total:.22, vx:Math.cos(angle) * 100, vy:Math.sin(angle) * 100, spin:0 };
@@ -7663,14 +7924,14 @@
           summon.tailPose = .38;
           state.effects.push({ type:'saurion-theri-claw', x:summon.x, y:summon.y, angle:summon.angle, radius:mobileSize(biteRange), life:.42, total:.42 });
           for (const enemy of nearby) {
-            applySaurionDamage(enemy, .22, .02);
+            applySaurionDamage(enemy, .22, .02, summon.saurionUltDamageScale);
             enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .08 : .12);
           }
           burst(summon.x, summon.y, '#d7b5ff', Math.min(18, 8 + nearby.length * 2), 135);
           continue;
         }
         if (summon.kind === 'rex') {
-          applySaurionDamage(prey, .28, .03);
+          applySaurionDamage(prey, .28, .03, summon.saurionUltDamageScale);
           if (prey.kind === 'boss' || prey.kind === 'brute') {
             prey.saurionAttackSlowTime = Math.max(prey.saurionAttackSlowTime || 0, 5);
             prey.saurionAttackSlowFactor = .5;
@@ -7678,8 +7939,8 @@
             prey.tempestRepulse = { time:.34, total:.34, vx:Math.cos(angle) * 150, vy:Math.sin(angle) * 150, spin:1.1 };
           }
         }
-        else if (summon.kind === 'carno') applySaurionDamage(prey, .20, .008);
-        else applySaurionDamage(prey, .2, .012);
+        else if (summon.kind === 'carno') applySaurionDamage(prey, .20, .008, summon.saurionUltDamageScale);
+        else applySaurionDamage(prey, .2, .012, summon.saurionUltDamageScale);
         summon.tailPose = .28;
         burst(prey.x, prey.y, '#8dff4b', 7, 105);
       }
@@ -7748,7 +8009,7 @@
       return;
     }
     if (skin.id === 'saurion-primal') {
-      openSaurionSummonPicker('e');
+      summonSaurionCreature('e');
       return;
     }
     if (skin.id === 'flamestorm') {
@@ -7808,7 +8069,7 @@
     else if (skin.id !== 'eclipse') tone(740, .22, 'triangle', .05);
   }
   function update(dt) {
-    if (state.megumiSummonPhase === 'cinematic' || state.damageCounterEditing || (ui.saurionSummonPicker && !ui.saurionSummonPicker.hidden)) return;
+    if (state.megumiSummonPhase === 'cinematic' || state.damageCounterEditing) return;
     state.elapsed += dt;
     const vultureBossStasisFields = state.enemies.filter((candidate) => !candidate.dead && candidate.kind === 'boss' && candidate.bossType === 'vulture' && candidate.vultureBossFieldTime > 0);
     state.damageCounterIdle = Math.min(3.2, state.damageCounterIdle + dt);
@@ -8150,6 +8411,9 @@
       enemy.saurionTauntTime = Math.max(0, (enemy.saurionTauntTime || 0) - dt);
       enemy.saurionSlowTime = Math.max(0, (enemy.saurionSlowTime || 0) - dt);
       enemy.saurionAttackSlowTime = Math.max(0, (enemy.saurionAttackSlowTime || 0) - dt);
+      enemy.utahraptorPinnedTime = Math.max(0, (enemy.utahraptorPinnedTime || 0) - dt);
+      const isUtahraptorPinned = currentSkin().id === 'saurion-primal' && enemy.utahraptorPinnedTime > 0;
+      if (isUtahraptorPinned) { enemy.flashTrailDisorient = null; enemy.tempestRepulse = null; }
       const saurionFear = currentSkin().id === 'saurion-primal' && enemy.saurionFearTime > 0 ? saurionSummons().filter((summon) => summon.kind === 'rex' || summon.kind === 'carno' || summon.kind === 'spino').sort((a, b) => distance(enemy, a) - distance(enemy, b))[0] || null : null;
       if (saurionFear) angle = Math.atan2(enemy.y - saurionFear.y, enemy.x - saurionFear.x);
       const flashTrailDisorient = enemy.flashTrailDisorient;
@@ -8178,7 +8442,7 @@
       const insideParadox = Boolean(paradoxField && Math.hypot(enemy.x - paradoxField.x, enemy.y - paradoxField.y) <= paradoxField.radius + enemy.r);
       const paradoxExposure = insideParadox ? paradoxField.exposure.get(enemy) || 0 : 0;
       const paradoxSlowLimit = enemy.kind === 'boss' ? .42 : .68;
-      const enemySlowFactor = slowFactor * (insideParadox ? 1 - paradoxSlowLimit * clamp(paradoxExposure / Math.min(2.2, paradoxField.total), 0, 1) : 1) * (insideVultureUlt ? enemy.kind === 'boss' ? .12 : .08 : 1) * (saurionFear ? .76 : 1) * (currentSkin().id === 'saurion-primal' && enemy.saurionSlowTime > 0 ? .82 : 1) * (enemy.auroraUltSlowTime > 0 ? .72 : 1);
+      const enemySlowFactor = slowFactor * (insideParadox ? 1 - paradoxSlowLimit * clamp(paradoxExposure / Math.min(2.2, paradoxField.total), 0, 1) : 1) * (insideVultureUlt ? enemy.kind === 'boss' ? .12 : .08 : 1) * (saurionFear ? .76 : 1) * (currentSkin().id === 'saurion-primal' && enemy.saurionSlowTime > 0 ? .82 : 1) * (enemy.auroraUltSlowTime > 0 ? .72 : 1) * (isUtahraptorPinned ? 0 : 1);
       enemy.dinoCutMark = Math.max(0, (enemy.dinoCutMark || 0) - dt);
       if (enemy.dinoCutMark > 0 && (enemy.dinoClawBursts || 0) > 0) {
         enemy.dinoClawTimer = Math.max(0, (enemy.dinoClawTimer || 0) - dt);
@@ -8317,6 +8581,7 @@
         if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.r + enemy.r * .72) {
           damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, 4, 56);
           if (bullet.playerPrimaryShot && currentSkin().id === 'aurora') gainAuroraUltCharge(.035);
+          if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? .22 : .12);
           if (state.blastRadius > 0) state.enemies.forEach((nearby) => { if (nearby !== enemy && !nearby.dead && distance(enemy, nearby) < state.blastRadius + nearby.r) damageEnemy(nearby, bullet.damage * .45, true); });
           if (bullet.pierce > 0) { bullet.pierce--; bullet.hit = bullet.hit || []; bullet.hit.push(enemy); }
           else bullet.dead = true;
@@ -8331,7 +8596,9 @@
       if (bullet.dead || bullet.reflected) continue;
       const saurionInterception = saurionInterceptions.find((summon) => summon.kind === 'ankyl'
         ? distance(bullet, state.player) < bullet.r + state.player.radius + mobileSize(18)
-        : distance(bullet, summon) < bullet.r + mobileSize(summon.radius) * .68);
+        : summon.kind === 'utahraptor'
+          ? (summon.raptors || []).some((raptor) => distance(bullet, raptor) < bullet.r + mobileSize(22))
+          : distance(bullet, summon) < bullet.r + mobileSize(summon.radius) * .68);
       if (!saurionInterception) continue;
       bullet.dead = true;
       const incomingDinoDamage = Math.max(1, bullet.damage || 1);
@@ -8862,6 +9129,45 @@
     for (const summon of summons) {
       const image = saurionDinoSprites[summon.id];
       const fade = clamp(summon.life / .5, 0, 1);
+      if (summon.kind === 'utahraptor') {
+        for (const raptor of summon.raptors || []) {
+          const height = mobileSize(58);
+          ctx.save(); ctx.translate(raptor.x, raptor.y); ctx.rotate((raptor.angle ?? -Math.PI / 2) - Math.PI / 2);
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade;
+          if (raptor.dashTime > 0) {
+            ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(191,226,255,.62)'; ctx.lineWidth = mobileSize(4);
+            ctx.shadowColor = '#9ccfff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(12);
+            ctx.beginPath(); ctx.moveTo(0, -height * .42); ctx.lineTo(0, -height * 1.4); ctx.stroke();
+          }
+          if (image?.complete && image.naturalWidth) {
+            const aspect = image.naturalWidth / image.naturalHeight;
+            const drawHeight = height * (raptor.latchTarget ? 1.08 : 1);
+            const width = drawHeight * aspect;
+            ctx.globalAlpha = fade * .98; ctx.filter = 'brightness(1.08) saturate(.88) contrast(1.05)';
+            ctx.shadowColor = raptor.latchTarget ? '#c9edff' : 'transparent';
+            ctx.shadowBlur = raptor.latchTarget && state.performanceMode !== 'light' ? mobileSize(8) : 0;
+            ctx.drawImage(image, -width / 2, -drawHeight / 2, width, drawHeight);
+          } else {
+            ctx.filter = 'none'; ctx.fillStyle = '#c8d5de'; ctx.strokeStyle = '#f0f8ff'; ctx.lineWidth = mobileSize(1.8);
+            ctx.beginPath(); ctx.moveTo(0, -height * .52); ctx.lineTo(height * .24, height * .24); ctx.lineTo(0, height * .5); ctx.lineTo(-height * .24, height * .24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+          if (raptor.latchTarget || raptor.clawPose > 0) {
+            ctx.filter = 'none'; ctx.globalAlpha = fade * clamp(raptor.clawPose / .26, .2, 1);
+            ctx.strokeStyle = '#e7f6ff'; ctx.lineWidth = mobileSize(1.8); ctx.shadowColor = '#8fcfff';
+            ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(7);
+            for (const side of [-1, 1]) {
+              ctx.beginPath(); ctx.moveTo(side * height * .12, height * .05); ctx.lineTo(side * height * .3, height * .31); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+        if (summon.hp < summon.maxHp) {
+          const width = mobileSize(58), y = summon.y - mobileSize(summon.radius + 14);
+          ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(summon.x - width / 2, y, width, mobileSize(4));
+          ctx.fillStyle = '#c8e8ff'; ctx.fillRect(summon.x - width / 2, y, width * clamp(summon.hp / summon.maxHp, 0, 1), mobileSize(4));
+        }
+        continue;
+      }
       ctx.save(); ctx.translate(summon.x, summon.y); ctx.rotate((summon.angle ?? -Math.PI / 2) - Math.PI / 2 + (summon.kind === 'titan' ? -Math.PI / 2 : 0));
       const height = mobileSize(summon.radius * (summon.visualScale || 4.6));
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade;
@@ -10646,6 +10952,22 @@
           ctx.globalAlpha = fade * .72; ctx.strokeStyle = '#edf6d8'; ctx.lineWidth = mobileSize(1.25); ctx.stroke();
         }
         ctx.restore();
+      } else if (effect.type === 'saurion-utahraptor-claw') {
+        const progress = 1 - alpha;
+        const fade = clamp(Math.min(progress * 7 + .25, alpha * 4), 0, 1);
+        const reach = effect.radius * (.46 + progress * .54);
+        ctx.save(); ctx.translate(effect.x, effect.y); ctx.rotate(effect.angle); ctx.lineCap = 'round';
+        for (let claw = -1; claw <= 1; claw++) {
+          const startX = claw * reach * .22;
+          const startY = reach * .18;
+          const endX = startX + claw * reach * .12;
+          const endY = -reach * (.58 + (1 - Math.abs(claw)) * .12);
+          ctx.beginPath(); ctx.moveTo(startX, startY); ctx.quadraticCurveTo(startX + reach * .1, -reach * .15, endX, endY);
+          ctx.globalAlpha = fade * .28; ctx.strokeStyle = '#263341'; ctx.lineWidth = mobileSize(8); ctx.stroke();
+          ctx.globalAlpha = fade * .92; ctx.strokeStyle = '#e3f2ff'; ctx.lineWidth = mobileSize(2.8); ctx.stroke();
+          ctx.globalAlpha = fade * .64; ctx.strokeStyle = '#8fc9f4'; ctx.lineWidth = mobileSize(1.1); ctx.stroke();
+        }
+        ctx.restore();
       } else if (effect.type === 'saurion-theri-claw') {
         const progress = 1 - alpha;
         const fade = clamp(Math.min(progress * 6 + .16, alpha * 3.8), 0, 1);
@@ -11785,11 +12107,11 @@
     const isTraining = currentSkin().id === 'training';
     const isMegumi = currentSkin().id === 'megumi';
     const isVulture = currentSkin().id === 'vulture';
-    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · Z fúria do Rex · X investida do Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso' : isTempest ? 'E Poço Negro · Q Maré Reversa' : 'habilidade E';
+    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · G Chamado da Matilha · Z Rex · X Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso' : isTempest ? 'E Poço Negro · Q Maré Reversa' : 'habilidade E';
     const moveInstruction = state.controlMode === 'keys' ? 'WASD/setas' : state.controlMode === 'touch' ? 'toque e arraste' : 'analógico virtual';
     const testHint = isTraining && isDeveloperProfile() ? ' · V carrega as quatro placas do Aríete de Aço'
       : isAurora && isDeveloperProfile() ? ' · V completa as seis cargas da ult'
-      : isPrimalSaurion && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun ? ' · modo dev: Q/E substitui o dinossauro da habilidade'
+      : isPrimalSaurion && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun ? ' · modo dev: V carrega a Ultimate'
       : isVulture && isDeveloperProfile() ? ' · V adiciona 8 sucatas para teste' : '';
     if (ui.controlHint) ui.controlHint.textContent = moveInstruction + ' ou WASD/setas movem · ' + abilityInstruction + ' · R liga/desliga os tiros automáticos' + testHint + '.';
   }
@@ -12866,14 +13188,6 @@
   ui.prismWheel?.addEventListener('click', (event) => { if (event.target === ui.prismWheel) closePrismWheel(); });
   document.querySelectorAll('[data-close-prism-rank-notice]').forEach((button) => button.addEventListener('click', closePrismRankNotice));
   ui.prismRankNotice?.addEventListener('click', (event) => { if (event.target === ui.prismRankNotice) closePrismRankNotice(); });
-  document.querySelectorAll('[data-close-saurion-picker]').forEach((button) => button.addEventListener('click', closeSaurionSummonPicker));
-  document.querySelectorAll('[data-saurion-summon-choice]').forEach((button) => button.addEventListener('click', () => {
-    const key = pendingSaurionSummonKey;
-    const creatureId = button.dataset.saurionSummonChoice;
-    closeSaurionSummonPicker();
-    if (key) summonSaurionCreature(key, creatureId);
-  }));
-  ui.saurionSummonPicker?.addEventListener('click', (event) => { if (event.target === ui.saurionSummonPicker) closeSaurionSummonPicker(); });
   ui.eclipseSkipCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', () => {
     state.eclipseSkipVideoEnabled = checkbox.checked;
     ui.eclipseSkipCheckboxes.forEach((item) => { item.checked = checkbox.checked; });
@@ -13007,6 +13321,7 @@
   bindAbilityControl(ui.saurionCommand, activateSaurionCommand);
   ui.vultureUlt?.addEventListener('click', activateVultureUltimate);
   ui.auroraUlt?.addEventListener('click', activateAuroraUltimate);
+  ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
   ui.mahoragaReturn?.addEventListener('click', () => deactivateMahoragaForm());
   ui.fireToggle?.addEventListener('click', toggleAutomaticFire);
@@ -13014,10 +13329,6 @@
   window.addEventListener('keydown', (event) => {
     const textEntryTarget = event.target.closest?.('input,textarea,select,[contenteditable="true"]');
     if (textEntryTarget && event.code !== 'Escape') return;
-    if (ui.saurionSummonPicker && !ui.saurionSummonPicker.hidden) {
-      if (event.code === 'Escape') { event.preventDefault(); closeSaurionSummonPicker(); }
-      return;
-    }
     if (event.code === 'Escape' && ui.playerIdentityModal && !ui.playerIdentityModal.hidden) { event.preventDefault(); closePlayerIdentityChoice(); return; }
     const editableTarget = event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]');
     if (state.eclipsePhase === 'cinematic' || state.megumiSummonPhase === 'cinematic') { event.preventDefault(); return; }
@@ -13036,6 +13347,9 @@
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'aurora') {
       event.preventDefault(); state.auroraUltCharge = 6; updateAuroraUltHud(); toast('TESTE AURORA · COROA DA HIPERNOVA CARREGADA'); tone(880, .18, 'sine', .04); return;
+    }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'saurion-primal') {
+      event.preventDefault(); state.saurionUltCharge = SAURION_ULTIMATE_CHARGE_MAX; updateSaurionUltHud(); toast('TESTE SAURION · CHAMADO DA MATILHA CARREGADO'); tone(880, .18, 'triangle', .04); return;
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
@@ -13059,6 +13373,7 @@
     if (event.code === 'KeyG' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]')) {
       if (currentSkin().id === 'vulture') { event.preventDefault(); activateVultureUltimate(); return; }
       if (currentSkin().id === 'aurora') { event.preventDefault(); activateAuroraUltimate(); return; }
+      if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
       if (deactivateMahoragaForm()) { event.preventDefault(); return; }
       openPrismWheel();
