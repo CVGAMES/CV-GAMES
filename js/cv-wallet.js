@@ -1,284 +1,244 @@
 (function () {
   'use strict';
 
-  const storagePrefix = 'cv-games-cv-coin-v1:';
-  const syncBaselinePrefix = 'cv-games-cv-coin-sync-v1:';
-  const resetMarkerPrefix = 'cv-games-cv-coin-reset-v1:';
+  const localPrefix = 'cv-games-cv-coin-v1:';
+  const accountPrefix = 'cv-games-account-wallet-v2:';
   const maxBalance = 10000000;
-  const settingsNickname = (nickname) => normalizeNickname(nickname);
-  const normalizeNickname = (value) => String(value || 'Jogador')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLocaleLowerCase('pt-BR') || 'jogador';
-  const isUnlimitedProfile = () => false;
-  const currentNickname = () => {
-    try {
-      const profile = window.CV_GAMES_PROFILE?.getProfile?.()
-        || JSON.parse(localStorage.getItem('cv-games-profile') || 'null');
-      return normalizeNickname(profile?.nickname);
-    } catch {
-      return 'jogador';
-    }
-  };
-  const storageKey = (nickname = currentNickname()) => storagePrefix + encodeURIComponent(normalizeNickname(nickname));
-  const getBalance = (nickname) => {
-    if (isUnlimitedProfile(nickname || currentNickname())) return Infinity;
-    try {
-      const value = Number(localStorage.getItem(storageKey(nickname)) || 0);
-      return Number.isFinite(value) ? Math.max(0, Math.min(maxBalance, Math.floor(value))) : 0;
-    } catch {
-      return 0;
-    }
-  };
+  const normalizeNickname = (value) => String(value || 'Jogador').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR') || 'jogador';
   const safeBalance = (value) => Math.max(0, Math.min(maxBalance, Math.floor(Number(value) || 0)));
+  const profile = () => {
+    try { return window.CV_GAMES_PROFILE?.getProfile?.() || JSON.parse(localStorage.getItem('cv-games-profile') || 'null') || { nickname:'Jogador' }; }
+    catch { return { nickname:'Jogador' }; }
+  };
+  const currentNickname = () => normalizeNickname(profile().nickname);
+  const localKey = (nickname = currentNickname()) => localPrefix + encodeURIComponent(normalizeNickname(nickname));
+  const accountKey = (userId) => accountPrefix + encodeURIComponent(String(userId || ''));
+  const readLocalBalance = (nickname) => {
+    try { return safeBalance(localStorage.getItem(localKey(nickname))); } catch { return 0; }
+  };
+  const writeLocalBalance = (value, nickname) => {
+    const balance = safeBalance(value);
+    try { localStorage.setItem(localKey(nickname), String(balance)); } catch { /* O saldo continua disponível nesta sessão. */ }
+    return balance;
+  };
   const refreshBadges = () => {
-    const nickname = currentNickname();
-    const balance = isUnlimitedProfile(nickname) ? '∞' : getBalance(nickname).toLocaleString('pt-BR');
+    const balance = getBalance(currentNickname()).toLocaleString('pt-BR');
     document.querySelectorAll('[data-cv-coin-balance]').forEach((node) => {
       node.textContent = balance;
       node.setAttribute('aria-label', `${balance} CV Coins`);
     });
   };
-
-  let syncGeneration = 0;
-  let syncNickname = '';
-  let syncReadyNickname = '';
-  let pendingNickname = '';
-  let syncAttemptedNickname = '';
-  let syncReadyPromise = Promise.resolve();
-  let syncWriteTimer = 0;
-  let walletMutationRevision = 0;
-  let syncWriteChain = Promise.resolve();
-  let syncLastError = '';
-
-  const baselineKey = (nickname) => syncBaselinePrefix + encodeURIComponent(normalizeNickname(nickname));
-  const resetMarkerKey = (nickname) => resetMarkerPrefix + encodeURIComponent(settingsNickname(nickname));
-  function saveBaseline(nickname, balance) {
-    try { localStorage.setItem(baselineKey(nickname), String(safeBalance(balance))); } catch { /* A sincronização continua nesta sessão. */ }
-  }
-  function readBaseline(nickname) {
-    try {
-      const raw = localStorage.getItem(baselineKey(nickname));
-      if (raw === null) return null;
-      const value = Number(raw);
-      return Number.isFinite(value) ? safeBalance(value) : null;
-    } catch { return null; }
-  }
-  function writeLocalBalance(balance, nickname) {
-    const safeValue = safeBalance(balance);
-    try { localStorage.setItem(storageKey(nickname), String(safeValue)); } catch { /* O saldo continua disponível nesta sessão. */ }
-    return safeValue;
-  }
-  function dispatchBalanceChange(balance, nickname) {
-    try {
-      window.dispatchEvent(new CustomEvent('cv-games-wallet-change', {
-        detail: { currency: 'cv-coin', balance, nickname: normalizeNickname(nickname) }
-      }));
-    } catch { /* O saldo permanece salvo mesmo sem suporte a eventos personalizados. */ }
-  }
-  function scheduleCloudWrite(delay = 350) {
-    if (!syncNickname || syncReadyNickname !== syncNickname) return;
-    window.clearTimeout(syncWriteTimer);
-    syncWriteTimer = window.setTimeout(() => { syncWriteTimer = 0; void flushCloudBalance(); }, delay);
-  }
-  async function flushCloudBalance() {
-    const profileNickname = syncNickname;
-    const nickname = settingsNickname(profileNickname);
-    const auth = window.CV_GAMES_AUTH;
-    if (!profileNickname || syncReadyNickname !== profileNickname || !auth?.client) return false;
-    const session = await auth.getAuthorizedSession?.().catch(() => null);
-    const profile = session ? await auth.getProfile?.({ session }).catch(() => null) : null;
-    if (!session?.user?.id || profile?.nickname !== nickname || !profile?.setup_complete) return false;
-    const balance = getBalance(profileNickname);
-    const revision = walletMutationRevision;
-    syncWriteChain = syncWriteChain.catch(() => false).then(async () => {
-      if (syncNickname !== profileNickname || syncReadyNickname !== profileNickname) return false;
-      const payload = { cv_coins: safeBalance(balance), updated_at: new Date().toISOString() };
-      let { data, error } = await auth.client.from('starfall_settings')
-        .update(payload).eq('nickname', nickname).select('nickname').maybeSingle();
-      if (error) throw error;
-      if (!data) {
-        ({ data, error } = await auth.client.from('starfall_settings')
-          .insert({ nickname, ...payload }).select('nickname').maybeSingle());
-        // Se outra aba criou a linha ao mesmo tempo, atualize a mesma linha.
-        if (error?.code === '23505') {
-          ({ error } = await auth.client.from('starfall_settings')
-            .update(payload).eq('nickname', nickname));
-        }
-        if (error) throw error;
-      }
-      if (syncNickname !== profileNickname) return false;
-      syncLastError = '';
-      saveBaseline(nickname, balance);
-      if (walletMutationRevision !== revision && getBalance(profileNickname) !== balance) scheduleCloudWrite();
-      return true;
-    }).catch((error) => {
-      syncLastError = String(error?.message || error || 'Falha ao sincronizar CV Coins.');
-      // O saldo continua salvo localmente; uma nova tentativa pode ser feita sem perder o valor.
-      return false;
-    });
-    return syncWriteChain;
-  }
-
-  function activateAccountSync(force = false) {
-    const profileNickname = currentNickname();
-    const nickname = settingsNickname(profileNickname);
-    if (!force && (pendingNickname === profileNickname || syncReadyNickname === profileNickname || syncAttemptedNickname === profileNickname)) return syncReadyPromise;
-    const generation = ++syncGeneration;
-    pendingNickname = profileNickname;
-    syncAttemptedNickname = profileNickname;
-    syncNickname = '';
-    syncReadyNickname = '';
-    syncReadyPromise = (async () => {
-      const auth = window.CV_GAMES_AUTH;
-      if (!auth?.client) { syncAttemptedNickname = ''; return; }
-      let session = null;
-      let accountProfile = null;
-      try {
-        session = await auth.getAuthorizedSession?.();
-        accountProfile = session ? await auth.getProfile?.({ session }) : null;
-      } catch { session = null; accountProfile = null; }
-      if (!session?.user?.id || !accountProfile?.setup_complete || accountProfile.nickname !== nickname) return;
-      if (nickname === 'poder' && !auth.isScoreAdmin?.(session.user)) return;
-      if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
-
-      const localAtStart = getBalance(profileNickname);
-      const revisionAtStart = walletMutationRevision;
-      let { data, error } = await auth.client.from('starfall_settings')
-        .select('cv_coins,cv_coins_reset_at').eq('nickname', nickname).maybeSingle();
-      if (error && /cv_coins_reset_at/i.test(String(error.message || error.details || ''))) {
-        ({ data, error } = await auth.client.from('starfall_settings')
-          .select('cv_coins').eq('nickname', nickname).maybeSingle());
-      }
-      if (error) throw error;
-      if (generation !== syncGeneration || profileNickname !== currentNickname()) return;
-
-      const resetMarker = String(data?.cv_coins_reset_at || '');
-      let resetApplied = false;
-      if (resetMarker) {
-        try {
-          resetApplied = localStorage.getItem(resetMarkerKey(nickname)) !== resetMarker;
-          if (resetApplied) {
-            writeLocalBalance(0, profileNickname);
-            saveBaseline(nickname, 0);
-            localStorage.setItem(resetMarkerKey(nickname), resetMarker);
-          }
-        } catch { /* A versão remota ainda será aplicada na próxima sincronização. */ }
-      }
-      const localAtFinish = getBalance(profileNickname);
-      const changedDuringLoad = walletMutationRevision !== revisionAtStart
-        ? resetApplied ? localAtFinish : localAtFinish - localAtStart
-        : 0;
-      const baseline = readBaseline(nickname);
-      const remoteBalance = data ? safeBalance(data.cv_coins) : 0;
-      const localAtMerge = resetApplied ? 0 : localAtStart;
-      const localUnsyncedDelta = data && baseline !== null ? localAtMerge - baseline : 0;
-      const initialMergedBalance = data
-        ? baseline === null ? Math.max(remoteBalance, localAtMerge) : safeBalance(remoteBalance + localUnsyncedDelta)
-        : localAtStart;
-      const mergedBalance = safeBalance(initialMergedBalance + changedDuringLoad);
-
-      syncNickname = profileNickname;
-      syncReadyNickname = profileNickname;
-      writeLocalBalance(mergedBalance, profileNickname);
-      if (data && mergedBalance === remoteBalance) saveBaseline(nickname, remoteBalance);
-      refreshBadges();
-      dispatchBalanceChange(mergedBalance, profileNickname);
-      if (!data || mergedBalance !== remoteBalance) scheduleCloudWrite();
-    })().catch((error) => {
-      syncLastError = String(error?.message || error || 'Falha ao carregar CV Coins.');
-      if (generation === syncGeneration) {
-        syncNickname = '';
-        syncReadyNickname = '';
-        syncAttemptedNickname = '';
-      }
-      // Sem conexão ou sem a migração do banco, o perfil segue usando o saldo deste aparelho.
-    }).finally(() => {
-      if (generation === syncGeneration) {
-        pendingNickname = '';
-        refreshBadges();
-      }
-    });
-    return syncReadyPromise;
-  }
-
-  const setBalance = (value, nickname) => {
-    const targetNickname = normalizeNickname(nickname || currentNickname());
-    if (isUnlimitedProfile(targetNickname)) {
-      refreshBadges();
-      return Infinity;
-    }
-    const safeValue = writeLocalBalance(value, targetNickname);
-    walletMutationRevision += 1;
+  const dispatchChange = () => {
     refreshBadges();
-    dispatchBalanceChange(safeValue, targetNickname);
-    if (syncNickname === targetNickname && syncReadyNickname === targetNickname) scheduleCloudWrite();
-    return safeValue;
+    window.dispatchEvent(new CustomEvent('cv-games-wallet-change', {
+      detail:{ currency:'cv-coin', balance:getBalance(), accountId:walletUserId || '' }
+    }));
   };
-  function resetSynchronizedBalances() {
-    try {
-      const keys = [];
-      for (let index = 0; index < localStorage.length; index += 1) {
-        const key = localStorage.key(index);
-        if (key?.startsWith(storagePrefix)) keys.push(key);
-      }
-      keys.forEach((key) => localStorage.setItem(key, '0'));
-    } catch { /* A redefinição ainda vale para o perfil atual. */ }
-    walletMutationRevision += 1;
-    const nickname = currentNickname();
-    refreshBadges();
-    dispatchBalanceChange(getBalance(nickname), nickname);
-    if (syncNickname === nickname && syncReadyNickname === nickname) scheduleCloudWrite();
+
+  let walletUserId = '';
+  let walletNickname = '';
+  let walletState = null;
+  let walletLoading = null;
+  let walletError = '';
+  let generation = 0;
+  let lastSessionUserId = '';
+
+  function isAccountWallet(nickname = currentNickname()) {
+    return Boolean(walletUserId && walletState && walletNickname === normalizeNickname(nickname));
   }
-  const addCoins = (amount, nickname) => isUnlimitedProfile(nickname || currentNickname())
-    ? Infinity
-    : setBalance(getBalance(nickname) + Math.max(0, Math.floor(Number(amount) || 0)), nickname);
-  const spendCoins = (amount, nickname) => {
-    if (isUnlimitedProfile(nickname || currentNickname())) return true;
+
+  function getBalance(nickname = currentNickname()) {
+    const normalized = normalizeNickname(nickname);
+    if (isAccountWallet(normalized)) return safeBalance(walletState.balance);
+    if (walletUserId && walletNickname === normalized) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(accountKey(walletUserId)) || 'null');
+        if (cached && cached.nickname === normalized) return safeBalance(cached.balance);
+      } catch { /* O saldo local da conta será recarregado do banco. */ }
+    }
+    return readLocalBalance(normalized);
+  }
+
+  function setBalance(value, nickname = currentNickname()) {
+    const normalized = normalizeNickname(nickname);
+    const balance = safeBalance(value);
+    if (isAccountWallet(normalized)) {
+      walletState = { ...walletState, balance };
+      try { localStorage.setItem(accountKey(walletUserId), JSON.stringify({ nickname:normalized, balance })); } catch { /* Cache opcional. */ }
+    } else {
+      writeLocalBalance(balance, normalized);
+    }
+    dispatchChange();
+    return balance;
+  }
+
+  // O modo offline mantém sua carteira local. Uma conta Google nunca pode
+  // acrescentar ou descontar saldo remoto chamando funções do navegador.
+  function addCoins(amount, nickname = currentNickname()) {
+    if (isAccountWallet(nickname)) return getBalance(nickname);
+    return setBalance(getBalance(nickname) + Math.max(0, Math.floor(Number(amount) || 0)), nickname);
+  }
+  function spendCoins(amount, nickname = currentNickname()) {
+    if (isAccountWallet(nickname)) return false;
     const cost = Math.max(0, Math.floor(Number(amount) || 0));
     const balance = getBalance(nickname);
     if (balance < cost) return false;
     setBalance(balance - cost, nickname);
     return true;
-  };
-  const waitUntilReady = (nickname = currentNickname()) => {
-    const target = normalizeNickname(nickname);
-    if (target !== currentNickname()) return Promise.resolve();
-    if (pendingNickname !== target && syncReadyNickname !== target && syncAttemptedNickname !== target) activateAccountSync();
-    return syncReadyPromise;
-  };
-  async function persistBalance(nickname = currentNickname()) {
-    const target = normalizeNickname(nickname);
-    if (target !== currentNickname()) return false;
-    await waitUntilReady(target);
-    if (syncReadyNickname !== target || syncNickname !== target) {
-      await activateAccountSync(true);
-    }
-    if (syncReadyNickname !== target || syncNickname !== target) return false;
-    window.clearTimeout(syncWriteTimer);
-    syncWriteTimer = 0;
-    return Boolean(await flushCloudBalance());
   }
 
-  function getResetMarker(nickname = currentNickname()) {
-    try { return localStorage.getItem(resetMarkerKey(nickname)) || ''; } catch { return ''; }
+  async function loadAccountState(force = false) {
+    if (!force && isAccountWallet()) return getEconomyStateSnapshot();
+    if (walletLoading && !force) return walletLoading;
+    const myGeneration = ++generation;
+    walletLoading = (async () => {
+      const auth = window.CV_GAMES_AUTH;
+      if (!auth?.client) return null;
+      let session = null;
+      let cloudProfile = null;
+      try {
+        session = await auth.getAuthorizedSession?.();
+        cloudProfile = session ? await auth.getProfile?.({ session }) : null;
+      } catch (error) {
+        walletError = String(error?.message || 'Não foi possível verificar a conta.');
+        return null;
+      }
+      if (myGeneration !== generation) return null;
+      if (!session?.user?.id || !cloudProfile?.setup_complete) {
+        walletUserId = '';
+        walletNickname = '';
+        walletState = null;
+        lastSessionUserId = session?.user?.id || '';
+        dispatchChange();
+        return null;
+      }
+      const id = session.user.id;
+      const nickname = normalizeNickname(cloudProfile.nickname_display || cloudProfile.nickname);
+      lastSessionUserId = id;
+      const { data, error } = await auth.client.rpc('cv_economy_get_state');
+      if (error) throw error;
+      if (myGeneration !== generation || currentNickname() !== nickname) return null;
+      walletUserId = id;
+      walletNickname = nickname;
+      walletState = {
+        balance:safeBalance(data?.balance),
+        catalog:Array.isArray(data?.catalog) ? data.catalog : [],
+        owned:Array.isArray(data?.owned) ? data.owned : [],
+        equipped:data?.equipped && typeof data.equipped === 'object' ? data.equipped : {},
+        dailyCalendar:data?.daily_calendar && typeof data.daily_calendar === 'object' ? data.daily_calendar : null,
+        ledger:Array.isArray(data?.ledger) ? data.ledger : []
+      };
+      walletError = '';
+      window.CV_GAMES_PROFILE?.saveCosmetics?.(walletState.equipped);
+      try { localStorage.setItem(accountKey(id), JSON.stringify({ nickname, balance:walletState.balance })); } catch { /* Cache opcional. */ }
+      dispatchChange();
+      window.dispatchEvent(new CustomEvent('cv-games-cosmetics-change', { detail:{ ...walletState, userId:id } }));
+      return getEconomyStateSnapshot();
+    })().catch((error) => {
+      walletError = String(error?.message || error || 'Não foi possível carregar a carteira.');
+      return null;
+    }).finally(() => { if (myGeneration === generation) walletLoading = null; });
+    return walletLoading;
   }
-  window.CV_GAMES_WALLET = Object.freeze({ currency: 'CV Coin', getBalance, setBalance, addCoins, spendCoins, resetSynchronizedBalances, hasUnlimitedBalance: isUnlimitedProfile, refresh: refreshBadges, waitUntilReady, persistBalance, getResetMarker, getSyncError: () => syncLastError });
-  window.addEventListener('cv-games-profile-change', () => { refreshBadges(); void activateAccountSync(); });
-  window.addEventListener('cv-games-wallet-change', refreshBadges);
-  window.addEventListener('storage', (event) => {
-    if (!event.key || event.key.startsWith(storagePrefix) || event.key === 'cv-games-profile') {
-      refreshBadges();
-      if (event.key === 'cv-games-profile') void activateAccountSync();
-    }
+
+  function getEconomyStateSnapshot() {
+    if (!walletState) return null;
+    return {
+      ...walletState,
+      catalog:walletState.catalog.map((item) => ({ ...item })),
+      owned:[...walletState.owned],
+      equipped:{ ...walletState.equipped },
+      dailyCalendar:walletState.dailyCalendar ? {
+        ...walletState.dailyCalendar,
+        claims:Array.isArray(walletState.dailyCalendar.claims) ? walletState.dailyCalendar.claims.map((claim) => ({ ...claim })) : []
+      } : null,
+      ledger:walletState.ledger.map((item) => ({ ...item }))
+    };
+  }
+
+  async function getEconomyState(force = false) {
+    if (!force && isAccountWallet()) return getEconomyStateSnapshot();
+    const snapshot = await loadAccountState(force);
+    return snapshot || getEconomyStateSnapshot();
+  }
+
+  async function refresh(force = true) {
+    await loadAccountState(force);
+    return getBalance();
+  }
+
+  async function callAccountRpc(name, args = {}) {
+    await loadAccountState();
+    if (!walletUserId || !walletState) throw new Error('Entre com uma conta Google configurada para usar este recurso.');
+    const auth = window.CV_GAMES_AUTH;
+    const { data, error } = await auth.client.rpc(name, args);
+    if (error) throw error;
+    if (typeof data?.balance === 'number') setBalance(data.balance, walletNickname);
+    await loadAccountState(true);
+    return data;
+  }
+
+  async function purchaseCosmetic(cosmeticId) {
+    const result = await callAccountRpc('cv_buy_cosmetic', { p_cosmetic_id:String(cosmeticId || '') });
+    return result;
+  }
+  async function equipCosmetic(cosmeticId) {
+    const result = await callAccountRpc('cv_equip_cosmetic', { p_cosmetic_id:String(cosmeticId || '') });
+    return result;
+  }
+  async function claimStarfallMission(missionId) {
+    return callAccountRpc('cv_wallet_claim_starfall_mission', { p_mission_id:String(missionId || '') });
+  }
+
+  function waitUntilReady(nickname = currentNickname()) {
+    if (normalizeNickname(nickname) !== currentNickname()) return Promise.resolve();
+    return loadAccountState();
+  }
+  async function persistBalance(nickname = currentNickname()) {
+    if (normalizeNickname(nickname) !== currentNickname()) return false;
+    await loadAccountState();
+    // Contas são somente leitura no cliente; alterações vêm de RPCs transacionais.
+    return isAccountWallet(nickname);
+  }
+  function resetSynchronizedBalances() {
+    try {
+      const keys = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(localPrefix)) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.setItem(key, '0'));
+    } catch { /* O cache local ainda é opcional. */ }
+    dispatchChange();
+  }
+
+  const api = Object.freeze({
+    currency:'CV Coin', getBalance, setBalance, addCoins, spendCoins,
+    refresh, waitUntilReady, persistBalance, resetSynchronizedBalances,
+    isAccountWallet, getEconomyState, purchaseCosmetic, equipCosmetic,
+    claimStarfallMission, getResetMarker:() => '', getSyncError:() => walletError
   });
-  window.addEventListener('online', () => { void activateAccountSync(true); });
-  window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange(() => {
-    window.setTimeout(() => { void activateAccountSync(true); }, 0);
+  window.CV_GAMES_WALLET = api;
+  window.CV_GAMES_ECONOMY = api;
+
+  window.addEventListener('cv-games-profile-change', () => {
+    walletUserId = ''; walletNickname = ''; walletState = null; walletLoading = null;
+    dispatchChange(); void loadAccountState(true);
+  });
+  window.addEventListener('cv-games-auth-change', () => { void loadAccountState(true); });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'cv-games-profile') { walletUserId = ''; walletNickname = ''; walletState = null; void loadAccountState(true); }
+    if (!event.key || event.key.startsWith(localPrefix)) dispatchChange();
+  });
+  window.addEventListener('online', () => { void loadAccountState(true); });
+  window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange((event, session) => {
+    const nextId = session?.user?.id || '';
+    if (nextId !== lastSessionUserId || ['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)) {
+      walletUserId = ''; walletNickname = ''; walletState = null;
+      window.setTimeout(() => { void loadAccountState(true); }, 0);
+    }
   });
   refreshBadges();
-  void activateAccountSync();
+  void loadAccountState();
 }());
-

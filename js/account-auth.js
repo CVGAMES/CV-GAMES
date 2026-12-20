@@ -21,6 +21,20 @@
   let profileCache = null;
   let profileCacheUserId = '';
 
+  async function fetchProfile(userId) {
+    let { data, error } = await client.from('cv_profiles')
+      .select('user_id,nickname,nickname_display,avatar_url,avatar_emoji,avatar_customized,setup_complete,updated_at')
+      .eq('user_id', userId).maybeSingle();
+    if (error && ['42703','PGRST204'].includes(error.code)) {
+      ({ data, error } = await client.from('cv_profiles')
+        .select('user_id,nickname,nickname_display,avatar_url,setup_complete,updated_at')
+        .eq('user_id', userId).maybeSingle());
+      if (!error && data) data = { ...data, avatar_emoji:'🎮', avatar_customized:false };
+    }
+    if (error) throw error;
+    return data;
+  }
+
   async function getAuthorizedSession() {
     if (!client) return null;
     const { data, error } = await client.auth.getSession();
@@ -34,10 +48,7 @@
     const session = options.session || await getAuthorizedSession();
     if (!session?.user?.id || !client) return null;
     if (!options.force && profileCacheUserId === session.user.id && profileCache) return profileCache;
-    const { data, error } = await client.from('cv_profiles')
-      .select('user_id,nickname,nickname_display,avatar_url,setup_complete,updated_at')
-      .eq('user_id', session.user.id).maybeSingle();
-    if (error) throw error;
+    const data = await fetchProfile(session.user.id);
     profileCacheUserId = session.user.id;
     profileCache = data || null;
     return profileCache;
@@ -54,18 +65,15 @@
     });
     if (error) throw error;
     profileCacheUserId = activeSession.user.id;
-    profileCache = data;
-    return data;
+    const savedProfile = await fetchProfile(activeSession.user.id);
+    profileCache = savedProfile || data;
+    return profileCache;
   }
 
-  async function updateAvatar(avatarUrl, session) {
+  async function updateAvatar(_avatarUrl, session, avatarEmoji) {
     const activeSession = session || await getAuthorizedSession();
     if (!activeSession?.user?.id || !client) throw new Error('Entre na conta para alterar o avatar.');
-    const safeUrl = String(avatarUrl || '').slice(0, 1000);
-    const { data, error } = await client.from('cv_profiles')
-      .update({ avatar_url: safeUrl || null, updated_at: new Date().toISOString() })
-      .eq('user_id', activeSession.user.id)
-      .select('user_id,nickname,nickname_display,avatar_url,setup_complete,updated_at').single();
+    const { data, error } = await client.rpc('cv_update_profile_avatar', { p_avatar_emoji: avatarEmoji || '🎮' });
     if (error) throw error;
     profileCacheUserId = activeSession.user.id;
     profileCache = data;

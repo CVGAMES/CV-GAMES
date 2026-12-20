@@ -1056,7 +1056,6 @@
     const base = config.url.replace(/\/$/, '') + '/rest/v1/';
     const dailyRow = {
       nickname,
-      cv_coins:Math.max(0, Math.min(10000000, Math.floor(Number(window.CV_GAMES_WALLET?.getBalance?.(nickname) ?? championshipProgress.cvCoins) || 0))),
       daily_mission_date:championshipProgress.missionDate,
       daily_mission_kills:Math.max(0, Math.min(10, Math.floor(Number(championshipProgress.kills) || 0))),
       daily_mission_waves:Math.max(0, Math.min(3, Math.floor(Number(championshipProgress.waves) || 0))),
@@ -1182,6 +1181,10 @@
         } catch { /* O estado diário é sincronizado separadamente em starfall_settings. */ }
       }
     } else if (championshipUi.sync) championshipUi.sync.textContent = 'Progresso salvo neste aparelho para este perfil.';
+    const sharedEconomy = await window.CV_GAMES_WALLET?.getEconomyState?.();
+    if (isCurrentLoad() && window.CV_GAMES_WALLET?.isAccountWallet?.(nickname) && sharedEconomy?.dailyCalendar) {
+      championshipProgress.dailyLoginCalendar = normalizeDailyCalendarState(sharedEconomy.dailyCalendar);
+    }
     if (!isCurrentLoad()) return;
     resetChampionshipDailyProgress(championshipProgress);
     writeChampionshipProgressLocal();
@@ -1448,19 +1451,42 @@
           if (profileNickname() !== normalizeRankNickname(nickname)
             || normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey()).claimed.includes(mission.id)
             || (Number(normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey()).progress[mission.id]) || 0) < mission.target) return;
-          const currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
-          const nextBalance = wallet?.addCoins ? wallet.addCoins(mission.reward, nickname) : Math.min(10000000, (Number(currentBalance) || 0) + mission.reward);
-          if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
+          let currentBalance = wallet?.getBalance?.(nickname) ?? Math.max(0, Number(championshipProgress.cvCoins) || 0);
+          let nextBalance = currentBalance;
+          let grantedReward = mission.reward;
+          let balanceSaved = false;
+          if (wallet?.isAccountWallet?.(nickname)) {
+            try {
+              const claim = await wallet.claimStarfallMission(mission.id);
+              if (!claim?.ok) {
+                action.disabled = false;
+                toast(claim?.reason === 'daily_limit'
+                  ? 'LIMITE DE 3 MISSÕES COM MOEDAS ATINGIDO HOJE'
+                  : 'ESSA MISSÃO JÁ FOI RESGATADA NESTA CONTA');
+                return;
+              }
+              nextBalance = Number(claim.balance) || 0;
+              grantedReward = Number(claim.reward) || 0;
+              balanceSaved = true;
+            } catch (error) {
+              action.disabled = false;
+              toast(error?.message || 'A RECOMPENSA SEGURA ESTÁ INDISPONÍVEL · ATUALIZE O BANCO');
+              return;
+            }
+          } else {
+            nextBalance = wallet?.addCoins ? wallet.addCoins(mission.reward, nickname) : Math.min(10000000, currentBalance + mission.reward);
+            if (!wallet?.addCoins) wallet?.setBalance?.(nextBalance, nickname);
+            balanceSaved = await wallet?.persistBalance?.(nickname);
+          }
           championshipProgress.cvCoins = Number.isFinite(Number(nextBalance)) ? Number(nextBalance) : currentBalance;
           championshipProgress.dailyMissionState = normalizeDailyMissionState(championshipProgress.dailyMissionState, saoPauloDateKey());
           championshipProgress.dailyMissionState.claimed.push(mission.id);
           scheduleChampionshipCloudSave();
-          const balanceSaved = await wallet?.persistBalance?.(nickname);
           const progressSaved = await persistChampionshipProgressNow();
           renderChampionshipMenu();
           toast(balanceSaved === false && progressSaved === false
             ? 'RECOMPENSA SALVA NESTE APARELHO · SINCRONIZAÇÃO INDISPONÍVEL'
-            : 'MISSÃO DIÁRIA RESGATADA · +' + mission.reward + ' CV COINS');
+            : 'MISSÃO DIÁRIA RESGATADA · +' + grantedReward + ' CV COINS');
         });
         reward.append(rewardDetails, action);
       } else {
@@ -12542,9 +12568,14 @@
       emblem.setAttribute('aria-hidden', 'true');
       emblem.textContent = 'CV';
       const amount = document.createElement('strong');
-      amount.textContent = '+' + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV COINS';
+      const accountWallet = window.CV_GAMES_WALLET?.isAccountWallet?.(rankNickname() || championshipProgress.nickname);
+      amount.textContent = storeRouletteDuplicateCoins > 0
+        ? '+' + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV COINS'
+        : accountWallet ? 'SEM CRÉDITO AUTOMÁTICO' : 'REPETIDA';
       const breakdown = document.createElement('small');
-      breakdown.textContent = 'O giro é devolvido + 25 CV Coins por nave repetida';
+      breakdown.textContent = storeRouletteDuplicateCoins > 0
+        ? 'O giro é devolvido + 25 CV Coins por nave repetida'
+        : accountWallet ? 'A conta recebe moedas apenas por recompensas confirmadas no servidor.' : 'Nave que você já possui';
       reward.append(emblem, amount, breakdown);
       result.append(reward);
       $('[data-store-result-title]').textContent = storeRouletteDuplicateCount > 1 ? 'NAVES REPETIDAS' : 'NAVE REPETIDA';
@@ -12566,8 +12597,11 @@
       });
       selector.append(button);
     });
+    const accountWallet = window.CV_GAMES_WALLET?.isAccountWallet?.(rankNickname() || championshipProgress.nickname);
     const duplicateSummary = storeRouletteDuplicateCount
-      ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (custo devolvido + 25 de bônus por nave).'
+      ? storeRouletteDuplicateCoins > 0
+        ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida: +' : ' naves repetidas: +') + storeRouletteDuplicateCoins.toLocaleString('pt-BR') + ' CV Coins (custo devolvido + 25 de bônus por nave).'
+        : accountWallet ? ' ' + storeRouletteDuplicateCount + (storeRouletteDuplicateCount === 1 ? ' nave repetida sem reembolso automático.' : ' naves repetidas sem reembolso automático.') : ''
       : '';
     const spinCostLabel = storeRouletteCost === 0 ? 'Giro grátis de boas-vindas.' : 'Custo: ' + storeRouletteCost.toLocaleString('pt-BR') + ' CV Coins.';
     $('[data-store-result-title]').textContent = storeRouletteDuplicateCount ? 'PRÊMIOS RECEBIDOS' : winners.length > 1 ? 'PACOTE DESBLOQUEADO' : 'NAVE DESBLOQUEADA';
@@ -12580,7 +12614,6 @@
     if (!winners.length && !duplicateCount) return;
     storeRouletteResults = winners;
     storeRouletteDuplicateCount = duplicateCount;
-    storeRouletteDuplicateCoins = duplicateCount * 75;
     storeRouletteResultIndex = 0;
     storeRouletteCost = cost;
     renderStoreResultSelection();
@@ -12643,7 +12676,7 @@
       if (storePrizeAlreadyOwned(skin, nickname)) duplicateCount += 1;
       else winners.push(skin);
     });
-    const duplicateCoins = duplicateCount * (cost + 25);
+    const duplicateCoins = wallet?.isAccountWallet?.(nickname) ? 0 : duplicateCount * (cost + 25);
     storeRouletteDuplicateCount = duplicateCount;
     storeRouletteDuplicateCoins = duplicateCoins;
     if (duplicateCoins > 0) {

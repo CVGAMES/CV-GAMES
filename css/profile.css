@@ -38,12 +38,59 @@
 
 .profile-hero h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.04em; }
 .profile-hero .eyebrow { margin-bottom: .35rem; }
+.profile-account-email { margin:.28rem 0 0; color:var(--muted); font-size:.8rem; overflow-wrap:anywhere; }
+.profile-account-email[hidden] { display:none !important; }
 .profile-privacy {
   margin: 1rem 0 0;
   padding: .9rem 1rem;
   color: var(--muted);
   font-size: .88rem;
 }
+
+.profile-hero[data-cosmetic-banner="nebula"] {
+  background:radial-gradient(ellipse at 78% 10%,rgba(136,89,255,.2),transparent 42%),linear-gradient(120deg,var(--surface),rgba(11,37,75,.92));
+}
+.profile-hero[data-cosmetic-banner="grid"] {
+  background-color:var(--surface);
+  background-image:linear-gradient(rgba(66,211,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(66,211,255,.075) 1px,transparent 1px),linear-gradient(120deg,var(--surface),rgba(8,45,70,.92));
+  background-size:22px 22px,22px 22px,auto;
+}
+.profile-avatar[data-cosmetic-frame="aurora"] { border:2px solid #51dff9; box-shadow:0 0 0 4px rgba(50,202,255,.12),0 0 26px rgba(63,207,255,.35); }
+.profile-avatar[data-cosmetic-frame="orbit"] { border:2px solid #ad7bff; box-shadow:0 0 0 4px rgba(161,100,255,.13),0 0 28px rgba(141,76,255,.35); }
+.profile-avatar[data-cosmetic-frame="gold"] { border:2px solid #ffd877; box-shadow:0 0 0 4px rgba(255,194,68,.14),0 0 28px rgba(255,182,52,.34); }
+.profile-hero h1[data-cosmetic-badge="comet"]::after { content:" ✦"; color:#75e7ff; font-size:.58em; vertical-align:top; }
+.profile-hero h1[data-cosmetic-badge="champion"]::after { content:" ★"; color:#ffd36f; font-size:.58em; vertical-align:top; }
+
+.profile-economy { padding:clamp(1rem,2.5vw,1.4rem); border:1px solid color-mix(in srgb,#48d7ff 38%,var(--line)); border-radius:1.1rem; background:linear-gradient(145deg,color-mix(in srgb,#127cb1 7%,var(--surface)),var(--surface)); }
+.profile-economy .profile-section-heading { align-items:center; }
+.profile-economy .eyebrow { margin:0 0 .3rem; color:#62ddff; font-size:.68rem; font-weight:900; letter-spacing:.11em; }
+.profile-economy-balance { display:flex; min-width:9.5rem; align-items:center; gap:.65rem; padding:.65rem .85rem; border:1px solid rgba(255,208,98,.38); border-radius:.9rem; background:rgba(9,21,40,.7); }
+.profile-economy-balance img { width:2.2rem; height:2.2rem; object-fit:contain; }
+.profile-economy-balance span { display:grid; line-height:1.05; }
+.profile-economy-balance strong { color:#ffe08a; font-size:1.25rem; font-variant-numeric:tabular-nums; }
+.profile-economy-balance small { margin-top:.2rem; color:var(--muted); font-size:.58rem; font-weight:900; letter-spacing:.1em; }
+.profile-economy-status { min-height:1.2rem; margin:0 0 .75rem; color:var(--muted); font-size:.82rem; }
+.profile-cosmetic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.profile-cosmetic-card { display:grid; grid-template-columns:3.35rem minmax(0,1fr); grid-template-rows:1fr auto; align-items:center; gap:.55rem .75rem; min-width:0; padding:.8rem; border:1px solid var(--line); border-radius:.9rem; background:color-mix(in srgb,var(--surface) 92%,#188ac4 8%); }
+.profile-cosmetic-art { display:grid; width:3.2rem; height:3.2rem; grid-row:1; place-items:center; border:1px solid rgba(103,214,255,.38); border-radius:.85rem; background:radial-gradient(circle at 30% 20%,rgba(55,217,255,.25),rgba(13,30,58,.9) 70%); color:#a8edff; font-size:1.45rem; font-weight:900; }
+.profile-cosmetic-art.cosmetic-value-orbit { border-color:rgba(171,122,255,.5); background:radial-gradient(circle at 30% 20%,rgba(152,93,255,.32),rgba(23,20,65,.9) 70%); color:#d7bdff; }
+.profile-cosmetic-art.cosmetic-value-gold,.profile-cosmetic-art.cosmetic-value-champion { border-color:rgba(255,211,113,.55); background:radial-gradient(circle at 30% 20%,rgba(255,201,74,.27),rgba(55,39,12,.92) 70%); color:#ffe090; }
+.profile-cosmetic-art.cosmetic-value-nebula { background:radial-gradient(circle at 30% 25%,rgba(148,94,255,.58),rgba(11,32,72,.94) 72%); color:#8ee8ff; }
+.profile-cosmetic-art.cosmetic-value-grid { background-image:linear-gradient(rgba(66,211,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(66,211,255,.18) 1px,transparent 1px),linear-gradient(145deg,#102d53,#071426); background-size:8px 8px,8px 8px,auto; }
+.profile-cosmetic-copy { min-width:0; }
+.profile-cosmetic-slot { color:#68dbfa; font-size:.6rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; }
+.profile-cosmetic-copy h3 { margin:.12rem 0 0; color:var(--text); font-size:.92rem; }
+.profile-cosmetic-copy p { margin:.2rem 0 0; color:var(--muted); font-size:.73rem; line-height:1.35; }
+.profile-cosmetic-card > .button { grid-column:1 / -1; min-height:2.25rem; padding:.42rem .7rem; font-size:.78rem; }
+.profile-cosmetic-card > .button:disabled { opacity:.72; }
+.profile-wallet-history { margin-top:.8rem; border:1px solid var(--line); border-radius:.8rem; background:rgba(7,18,34,.34); }
+.profile-wallet-history summary { padding:.65rem .8rem; color:var(--text); font-size:.8rem; font-weight:850; cursor:pointer; }
+.profile-wallet-history ol { display:grid; gap:.35rem; margin:0; padding:0 .8rem .7rem; list-style:none; }
+.profile-wallet-entry { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.4rem 0; border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent); color:var(--muted); font-size:.72rem; }
+.profile-wallet-entry strong { flex:0 0 auto; color:#8de8ba; font-variant-numeric:tabular-nums; }
+.profile-wallet-entry strong.is-debit { color:#ffaaa0; }
+.profile-wallet-empty { padding:.35rem 0; color:var(--muted); font-size:.76rem; }
+.profile-economy-rules { margin:.75rem 0 0; color:var(--muted); font-size:.72rem; line-height:1.5; }
 
 .profile-authorized-nicks {
   display:grid;
@@ -274,6 +321,9 @@
   .profile-hero-actions { width:100%; justify-content:flex-start; }
   .profile-hero-actions .button { width:auto; }
   .profile-section-heading { align-items: flex-start; flex-direction: column; }
+  .profile-economy .profile-section-heading { align-items:flex-start; }
+  .profile-economy-balance { align-self:stretch; }
+  .profile-cosmetic-grid { grid-template-columns:minmax(0,1fr); }
   .profile-power-rank .profile-section-heading { align-items:flex-start; }
   .profile-power-rank .profile-section-heading .button { width:100%; }
   .profile-player-reset-all { align-items:stretch; flex-direction:column; }
@@ -293,6 +343,8 @@
   .profile-stat-grid,
   .achievement-grid,
   .profile-game-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-cosmetic-card { grid-template-columns:2.75rem minmax(0,1fr); }
+  .profile-cosmetic-art { width:2.65rem; height:2.65rem; }
   .profile-form-actions .button { width: 100%; }
   .profile-empty { align-items: flex-start; flex-direction: column; }
 }

@@ -5,6 +5,11 @@
   const schemaVersion = 2;
   const avatarOptions = Object.freeze(['🎮', '👾', '🕹️', '🔥', '⚡', '🏆', '🐉', '🚀']);
   const defaultProfile = Object.freeze({ nickname: 'Jogador', avatar: '🎮' });
+  const cosmeticSlots = Object.freeze({
+    frame:new Set(['frame-aurora','frame-orbit','frame-gold']),
+    banner:new Set(['banner-nebula','banner-grid']),
+    badge:new Set(['badge-comet','badge-champion'])
+  });
 
   const sanitizeNickname = (value) => {
     const normalized = String(value || '')
@@ -16,11 +21,15 @@
 
   const normalizeProfile = (value) => {
     const avatar = avatarOptions.includes(value?.avatar) ? value.avatar : defaultProfile.avatar;
+    const cosmetics = Object.fromEntries(Object.entries(cosmeticSlots).map(([slot, allowed]) => [
+      slot, allowed.has(String(value?.cosmetics?.[slot] || '')) ? String(value.cosmetics[slot]) : ''
+    ]));
     return {
       nickname: sanitizeNickname(value?.nickname),
       avatar,
       avatarUrl: /^https:\/\//i.test(String(value?.avatarUrl || '')) ? String(value.avatarUrl).slice(0, 1000) : '',
-      accountId: /^[0-9a-f-]{36}$/i.test(String(value?.accountId || '')) ? String(value.accountId) : ''
+      accountId: /^[0-9a-f-]{36}$/i.test(String(value?.accountId || '')) ? String(value.accountId) : '',
+      cosmetics
     };
   };
 
@@ -51,6 +60,14 @@
     return profile;
   };
 
+  const saveCosmetics = (value) => {
+    const current = getProfile();
+    const profile = normalizeProfile({ ...current, cosmetics:value });
+    try { localStorage.setItem(storageKey, JSON.stringify({ version:schemaVersion, ...profile })); } catch { /* Os itens voltam a ser carregados da conta. */ }
+    try { window.dispatchEvent(new CustomEvent('cv-games-profile-cosmetics-change', { detail:profile.cosmetics })); } catch { /* A renderização atual segue válida. */ }
+    return profile.cosmetics;
+  };
+
   const resetProfile = () => {
     try {
       localStorage.removeItem(storageKey);
@@ -69,6 +86,7 @@
     sanitizeNickname,
     getProfile,
     saveProfile,
+    saveCosmetics,
     resetProfile
   });
 }());

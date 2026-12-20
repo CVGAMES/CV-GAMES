@@ -18,20 +18,20 @@
 </script>
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/site-dialog.css">
-  <link rel="stylesheet" href="css/profile.css?v=google-profile-account-polish-v2">
+  <link rel="stylesheet" href="css/profile.css?v=shared-profile-economy-v1">
   <script src="data/jogos.js" defer></script>
   <script src="js/progress-reset.js?v=google-account-clean-slate-v1" defer></script>
-  <script src="js/profile-store.js?v=google-account-profile-v1" defer></script>
+  <script src="js/profile-store.js?v=shared-profile-account-v1" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="js/supabase-config.js?v=google-one-tap-20261213" defer></script>
-  <script src="js/account-auth.js?v=google-home-one-tap-20261213" defer></script>
+  <script src="js/account-auth.js?v=shared-profile-account-v1" defer></script>
   <script src="js/stats.js" defer></script>
   <script src="js/achievements.js" defer></script>
-  <script src="js/cv-wallet.js?v=google-account-wallet-v1" defer></script>
+  <script src="js/cv-wallet.js?v=shared-profile-economy-v1" defer></script>
   <script src="js/account-progress.js?v=google-account-progress-v1" defer></script>
   <script src="js/account-flow.js?v=google-home-nickname-after-login-20261213" defer></script>
   <script src="js/site-dialog.js" defer></script>
-  <script src="js/profile.js?v=google-account-profile-v2" defer></script>
+  <script src="js/profile.js?v=shared-profile-economy-v1" defer></script>
   <link rel="stylesheet" href="css/christmas-theme.css?v=cv-site-static-20261128">
   <script src="js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
 </head>
@@ -93,6 +93,7 @@
           <div>
             <p class="eyebrow" data-profile-type>Perfil local</p>
             <h1 id="profile-title" data-profile-name>Jogador</h1>
+            <p class="profile-account-email" data-profile-email hidden></p>
           </div>
         </div>
         <div class="profile-hero-actions">
@@ -106,6 +107,27 @@
       <p class="profile-page-status" data-profile-page-status role="status" aria-live="polite" hidden></p>
 
         <p class="profile-privacy">🔒 Offline, o progresso fica neste aparelho. Com Google, ele também acompanha sua conta entre dispositivos.</p>
+
+        <section class="profile-section profile-economy" aria-labelledby="economy-title">
+          <div class="profile-section-heading">
+            <div>
+              <p class="eyebrow">CV GAMES · PROGRESSO COMPARTILHADO</p>
+              <h2 id="economy-title">🪙 Carteira e coleção</h2>
+              <p>Seu saldo e os cosméticos comprados acompanham a conta Google em todos os dispositivos.</p>
+            </div>
+            <div class="profile-economy-balance" aria-live="polite">
+              <img src="img/cv-coin/cv-coin.png" alt="">
+              <span><strong data-economy-balance>0</strong><small>CV COIN</small></span>
+            </div>
+          </div>
+          <p class="profile-economy-status" data-economy-status role="status" aria-live="polite">Carregando coleção…</p>
+          <div class="profile-cosmetic-grid" data-cosmetic-grid></div>
+          <details class="profile-wallet-history">
+            <summary>Movimentações recentes</summary>
+            <ol data-wallet-ledger></ol>
+          </details>
+          <p class="profile-economy-rules">Regras: compras e giros são confirmados no Supabase; o preço vem do catálogo do servidor e cada compra só pode ser cobrada uma vez. O saldo offline fica neste aparelho e não é transferido para a conta.</p>
+        </section>
 
         <section class="profile-section profile-power-rank" data-power-rank-admin hidden aria-labelledby="power-rank-title">
           <div class="profile-section-heading">

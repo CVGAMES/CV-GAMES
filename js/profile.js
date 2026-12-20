@@ -40,14 +40,23 @@
     const loginButton = document.querySelector('[data-open-owner-login]');
     const logoutButton = document.querySelector('[data-account-logout]');
     const editButton = document.querySelector('[data-edit-profile]');
+    const emailLabel = document.querySelector('[data-profile-email]');
     if (loginButton) loginButton.hidden = true;
     if (logoutButton) { logoutButton.hidden = !isProtectedAccount; logoutButton.textContent = 'Sair da conta'; }
     if (editButton) { editButton.hidden = !isProtectedAccount || !cloudProfile?.setup_complete; editButton.textContent = 'Editar avatar'; }
+    if (emailLabel) {
+      emailLabel.textContent = ownerSession?.user?.email || '';
+      emailLabel.hidden = !isProtectedAccount || !ownerSession?.user?.email;
+    }
     if (cloudProfile?.setup_complete && ownerSession) {
       const nickname = cloudProfile.nickname_display || cloudProfile.nickname;
-      const avatarUrl = cloudProfile.avatar_url || ownerSession.user.user_metadata?.avatar_url || ownerSession.user.user_metadata?.picture || '';
-      if (currentProfile.nickname !== nickname || currentProfile.avatarUrl !== avatarUrl || currentProfile.accountId !== ownerSession.user.id) {
-        currentProfile = profileStore?.saveProfile?.({ ...currentProfile, nickname, avatarUrl, accountId:ownerSession.user.id }) || currentProfile;
+      const avatarUrl = cloudProfile.avatar_customized
+        ? ''
+        : cloudProfile.avatar_url || ownerSession.user.user_metadata?.avatar_url || ownerSession.user.user_metadata?.picture || '';
+      const avatarEmoji = cloudProfile.avatar_emoji || currentProfile.avatar || '🎮';
+      if (currentProfile.nickname !== nickname || currentProfile.avatarUrl !== avatarUrl
+        || currentProfile.avatar !== avatarEmoji || currentProfile.accountId !== ownerSession.user.id) {
+        currentProfile = profileStore?.saveProfile?.({ ...currentProfile, nickname, avatar:avatarEmoji, avatarUrl, accountId:ownerSession.user.id }) || currentProfile;
       }
     } else if (!ownerSession && (currentProfile.nickname !== 'Jogador' || currentProfile.accountId)) {
       currentProfile = profileStore?.saveProfile?.({ nickname:'Jogador', avatar:currentProfile.avatar, accountId:'' }) || currentProfile;
@@ -186,13 +195,18 @@
         ? await accountAuth.client.rpc('starfall_admin_reset_all_players_progress', { p_category:'all' })
         : await accountAuth.client.rpc('starfall_admin_reset_player_progress', { p_nickname:nickname, p_category:category });
       if (error) throw error;
+      if (isBulkReset || category === 'coins') {
+        const { error:walletResetError } = await accountAuth.client.rpc('cv_admin_reset_wallet', {
+          p_nickname:isBulkReset ? null : nickname
+        });
+        if (walletResetError) throw walletResetError;
+      }
       const currentNickname = normalizedNickname(profileStore?.getProfile?.()?.nickname);
       if (isBulkReset) {
         window.CV_GAMES_WALLET?.resetSynchronizedBalances?.();
-        await window.CV_GAMES_WALLET?.persistBalance?.(currentNickname);
+        await window.CV_GAMES_WALLET?.refresh?.(true);
       } else if (category === 'coins') {
-        window.CV_GAMES_WALLET?.setBalance?.(0, nickname);
-        if (currentNickname === nickname) await window.CV_GAMES_WALLET?.persistBalance?.(nickname);
+        if (currentNickname === nickname) await window.CV_GAMES_WALLET?.refresh?.(true);
       }
       resultMessage = isBulkReset
         ? `${Number(data?.players_reset) || 0} perfil(is) redefinido(s). As moedas locais deste navegador foram limpas; nos outros dispositivos, a redefinição será aplicada ao abrir o Starfall. O placar foi mantido.`
@@ -555,11 +569,148 @@
     }));
   };
 
+  const economySlotNames = { frame:'Moldura', banner:'Banner', badge:'Insígnia' };
+  const economySlotIcons = { frame:'◉', banner:'▰', badge:'✦' };
+  const economyHistoryNames = {
+    opening:'Saldo inicial', daily:'Calendário diário', starfall_mission:'Missão do Starfall',
+    ship_spin:'Giro de nave', cosmetic_purchase:'Compra de cosmético', admin_adjustment:'Ajuste administrativo'
+  };
+  let economyRefreshPending = false;
+
+  const applyEquippedCosmetics = (state) => {
+    const equipped = state?.equipped || {};
+    const items = new Map((state?.catalog || []).map((item) => [item.id, item]));
+    const hero = document.querySelector('.profile-hero');
+    const avatar = document.querySelector('[data-profile-avatar]');
+    const banner = items.get(equipped.banner);
+    const frame = items.get(equipped.frame);
+    if (hero) hero.dataset.cosmeticBanner = banner?.value || '';
+    if (avatar) avatar.dataset.cosmeticFrame = frame?.value || '';
+    const title = document.querySelector('[data-profile-name]');
+    if (title) title.dataset.cosmeticBadge = items.get(equipped.badge)?.value || '';
+  };
+
+  const renderWalletLedger = (ledger = []) => {
+    const target = document.querySelector('[data-wallet-ledger]');
+    if (!target) return;
+    if (!ledger.length) {
+      target.replaceChildren(createElement('li', 'profile-wallet-empty', 'As movimentações da conta aparecerão aqui.'));
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    ledger.slice(0, 8).forEach((entry) => {
+      const row = createElement('li', 'profile-wallet-entry');
+      const details = entry.details || {};
+      const label = entry.kind === 'cosmetic_purchase' && details.title
+        ? `Compra: ${details.title}`
+        : entry.kind === 'starfall_mission' && details.mission_id
+          ? `Missão do Starfall · ${details.mission_id}`
+          : (economyHistoryNames[entry.kind] || 'Movimentação');
+      let date = '';
+      if (entry.created_at) {
+        const timestamp = new Date(entry.created_at);
+        if (!Number.isNaN(timestamp.valueOf())) date = new Intl.DateTimeFormat('pt-BR', { dateStyle:'short', timeStyle:'short' }).format(timestamp);
+      }
+      row.append(createElement('span', '', `${label}${date ? ` · ${date}` : ''}`));
+      const amount = Number(entry.amount) || 0;
+      row.append(createElement('strong', amount < 0 ? 'is-debit' : 'is-credit', `${amount > 0 ? '+' : ''}${amount.toLocaleString('pt-BR')} CV`));
+      fragment.append(row);
+    });
+    target.replaceChildren(fragment);
+  };
+
+  const renderCosmeticGrid = (state) => {
+    const target = document.querySelector('[data-cosmetic-grid]');
+    if (!target) return;
+    const items = Array.isArray(state?.catalog) ? state.catalog : [];
+    if (!items.length) {
+      target.replaceChildren(createEmptyState('🎨', ownerSession?.user?.id ? 'Coleção compartilhada indisponível' : 'Sua coleção começa com a conta Google', ownerSession?.user?.id
+        ? 'A atualização segura do banco precisa ser aplicada para liberar compras e cosméticos.'
+        : 'Entre com o Google para salvar saldo, comprar itens e equipar cosméticos em qualquer dispositivo.'));
+      return;
+    }
+    const owned = new Set(state.owned || []);
+    const equipped = state.equipped || {};
+    const fragment = document.createDocumentFragment();
+    items.forEach((item) => {
+      const card = createElement('article', `profile-cosmetic-card is-${item.slot}`);
+      const art = createElement('div', `profile-cosmetic-art cosmetic-${item.slot} cosmetic-value-${item.value || ''}`, economySlotIcons[item.slot] || '✦');
+      art.setAttribute('aria-hidden', 'true');
+      const content = createElement('div', 'profile-cosmetic-copy');
+      content.append(createElement('small', 'profile-cosmetic-slot', economySlotNames[item.slot] || 'Cosmético'));
+      content.append(createElement('h3', '', item.title));
+      content.append(createElement('p', '', item.description));
+      const isOwned = owned.has(item.id);
+      const isEquipped = equipped[item.slot] === item.id;
+      const action = createElement('button', `button ${isOwned ? 'button-secondary' : 'button-primary'}`, isEquipped
+        ? 'Equipado'
+        : isOwned ? 'Equipar' : `Comprar · ${Number(item.price || 0).toLocaleString('pt-BR')} CV`);
+      action.type = 'button';
+      action.disabled = economyRefreshPending || isEquipped || !ownerSession?.user?.id;
+      action.setAttribute('aria-label', isOwned ? `${isEquipped ? 'Equipado: ' : 'Equipar '}${item.title}` : `Comprar ${item.title} por ${item.price} CV Coins`);
+      action.addEventListener('click', () => { void handleCosmeticAction(item, isOwned); });
+      card.append(art, content, action);
+      fragment.append(card);
+    });
+    target.replaceChildren(fragment);
+  };
+
+  async function handleCosmeticAction(item, isOwned) {
+    if (economyRefreshPending || !ownerSession?.user?.id || !window.CV_GAMES_WALLET) return;
+    economyRefreshPending = true;
+    const status = document.querySelector('[data-economy-status]');
+    let resultMessage = '';
+    if (status) status.textContent = isOwned ? 'Equipando item…' : 'Confirmando compra no servidor…';
+    try {
+      if (!isOwned) {
+        const result = await window.CV_GAMES_WALLET.purchaseCosmetic(item.id);
+        if (!result?.ok) {
+          if (result?.reason === 'insufficient_funds') throw new Error(`Faltam ${(Number(result.price) - Number(result.balance)).toLocaleString('pt-BR')} CV Coins para este item.`);
+          throw new Error('Não foi possível confirmar a compra. Atualize o perfil e tente novamente.');
+        }
+      }
+      await window.CV_GAMES_WALLET.equipCosmetic(item.id);
+      resultMessage = isOwned ? `${item.title} equipado no seu perfil.` : `${item.title} comprado e equipado.`;
+    } catch (error) {
+      resultMessage = error?.message || 'Não foi possível concluir a ação.';
+    }
+    economyRefreshPending = false;
+    const state = await window.CV_GAMES_WALLET.getEconomyState(true);
+    renderEconomyState(state);
+    if (status) status.textContent = resultMessage || 'Não foi possível concluir a ação.';
+  }
+
+  function renderEconomyState(state) {
+    const balance = Number(state?.balance ?? window.CV_GAMES_WALLET?.getBalance?.() ?? 0);
+    setText('[data-economy-balance]', balance.toLocaleString('pt-BR'));
+    const status = document.querySelector('[data-economy-status]');
+    const isConnected = Boolean(ownerSession?.user?.id && window.CV_GAMES_WALLET?.isAccountWallet?.());
+    if (!isConnected) {
+      if (status) status.textContent = ownerSession?.user?.id
+        ? 'Sua conta está conectada. A carteira compartilhada será ativada depois de aplicar a atualização do Supabase.'
+        : 'Entre com o Google para usar o saldo compartilhado e salvar sua coleção na conta.';
+      renderCosmeticGrid(null);
+      renderWalletLedger([]);
+      applyEquippedCosmetics(null);
+      return;
+    }
+    if (status && !economyRefreshPending) status.textContent = 'Carteira protegida · compras e resgates são confirmados pelo servidor.';
+    renderCosmeticGrid(state);
+    renderWalletLedger(state?.ledger || []);
+    applyEquippedCosmetics(state);
+  }
+
+  async function refreshEconomy(force = false) {
+    const state = await window.CV_GAMES_WALLET?.getEconomyState?.(force);
+    renderEconomyState(state);
+  }
+
   const init = async () => {
     renderProfileIdentity();
     renderDashboard();
     prepareMenu();
-    refreshOwnerAccount();
+    await refreshOwnerAccount();
+    await refreshEconomy();
     document.querySelector('[data-power-rank-refresh]')?.addEventListener('click', () => { void refreshPowerRankAdmin(); });
     document.querySelectorAll('[data-reset-player-category]').forEach((button) => {
       button.addEventListener('click', () => { void resetPlayerProgress(button.dataset.resetPlayerCategory); });
@@ -590,7 +741,7 @@
         setText('[data-profile-status]', 'O nick fica vinculado à conta Google e não pode ser alterado por aqui.');
         return;
       }
-      try { await accountAuth?.updateAvatar?.('', ownerSession); }
+      try { await accountAuth?.updateAvatar?.('', ownerSession, selectedAvatar); }
       catch (error) { setText('[data-profile-status]', error?.message || 'Não foi possível salvar o avatar.'); return; }
       const profile = typeof profileStore?.saveProfile === 'function'
         ? profileStore.saveProfile({ ...current, nickname:current.nickname, avatar:selectedAvatar, avatarUrl:'', accountId:ownerSession.user.id })
@@ -599,7 +750,8 @@
       setEditorOpen(false);
       const pageStatus = document.querySelector('[data-profile-page-status]');
       if (pageStatus) { pageStatus.textContent = `Perfil salvo como ${profile.nickname}.`; pageStatus.hidden = false; }
-      refreshOwnerAccount();
+      await refreshOwnerAccount();
+      await refreshEconomy(true);
     });
 
     document.querySelector('[data-owner-login-form]')?.addEventListener('submit', async (event) => {
@@ -618,6 +770,7 @@
         profileStore?.saveProfile?.({ nickname:authenticatedProfile(), avatar:current.avatar });
         renderProfileIdentity(); renderDashboard();
         await refreshOwnerAccount();
+        await refreshEconomy(true);
       } catch (error) {
         if (password) password.value = '';
         if (status) status.textContent = error?.message === 'Invalid login credentials'
@@ -626,15 +779,16 @@
       } finally { if (submit) submit.disabled = false; }
     });
 
-    document.querySelector('[data-owner-logout]')?.addEventListener('click', async () => {
+    document.querySelector('[data-account-logout]')?.addEventListener('click', async () => {
       try {
         await accountAuth?.signOut?.();
         ownerSession = null;
         const current = profileStore?.getProfile?.() || { avatar:'🎮' };
         profileStore?.saveProfile?.({ nickname:'Jogador', avatar:current.avatar, accountId:'' });
         await refreshOwnerAccount();
+        await refreshEconomy(true);
       } catch {
-        const logout = document.querySelector('[data-owner-logout]');
+        const logout = document.querySelector('[data-account-logout]');
         if (logout) logout.textContent = 'Tente sair novamente';
       }
     });
@@ -671,9 +825,19 @@
     window.addEventListener('cv-games-favorites-change', renderDashboard);
     window.addEventListener('cv-games-achievements-change', renderDashboard);
     window.addEventListener('cv-games-account-progress-ready', renderDashboard);
-    window.addEventListener('cv-games-profile-change', () => { renderProfileIdentity(); refreshOwnerAccount(); });
+    window.addEventListener('cv-games-profile-change', () => {
+      renderProfileIdentity();
+      void refreshOwnerAccount().then(() => refreshEconomy(true));
+    });
     accountAuth?.client?.auth.onAuthStateChange((event) => {
-      if (['SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED'].includes(event)) window.setTimeout(refreshOwnerAccount, 0);
+      if (['SIGNED_IN', 'SIGNED_OUT', 'TOKEN_REFRESHED'].includes(event)) window.setTimeout(async () => {
+        await refreshOwnerAccount();
+        await refreshEconomy(true);
+      }, 0);
+    });
+    window.addEventListener('cv-games-cosmetics-change', (event) => renderEconomyState(event.detail));
+    window.addEventListener('cv-games-wallet-change', () => {
+      setText('[data-economy-balance]', Number(window.CV_GAMES_WALLET?.getBalance?.() || 0).toLocaleString('pt-BR'));
     });
     window.addEventListener('storage', (event) => {
       if ([favoriteStorageKey, 'cv-games-stats', 'cv-games-achievements'].includes(event.key)) renderDashboard();
