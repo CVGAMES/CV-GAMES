@@ -6,6 +6,7 @@
     : (Array.isArray(window.CV_GAMES_CATALOG) ? window.CV_GAMES_CATALOG : []);
   const stats = window.CV_GAMES_STATS;
   const favoriteStorageKey = 'cv-games-favorites';
+  const favoriteStateStorageKey = 'cv-games-favorites-state-v1';
   const themeStorageKey = 'cv-games-theme';
   const ownGamesPriority = ['cv-starfall', 'cv-xadrez-3d', 'cv-xadrez', 'cv-damas', 'cv-jogo-da-velha', 'cv-quadrados', 'nexus-rota-zero', 'cv-neon-breaker'];
   const filters = { category: 'todos', favoritesOnly: false };
@@ -27,6 +28,22 @@
 
   const saveFavorites = () => {
     try {
+      let state = {};
+      try {
+        const saved = JSON.parse(localStorage.getItem(favoriteStateStorageKey) || 'null');
+        if (saved?.entries && typeof saved.entries === 'object') state = saved.entries;
+      } catch { /* Migra a lista antiga de favoritos logo abaixo. */ }
+      const previous = getFavorites();
+      previous.forEach((id) => {
+        if (!Object.prototype.hasOwnProperty.call(state, id)) state[id] = { active:true, updatedAt:0 };
+      });
+      const now = Date.now();
+      catalog.forEach((game) => {
+        const wasFavorite = previous.has(game.id);
+        const isFavorite = favorites.has(game.id);
+        if (wasFavorite !== isFavorite) state[game.id] = { active:isFavorite, updatedAt:now };
+      });
+      localStorage.setItem(favoriteStateStorageKey, JSON.stringify({ version:1, entries:state }));
       localStorage.setItem(favoriteStorageKey, JSON.stringify([...favorites]));
       notifyFavoritesChange();
     } catch {
@@ -48,7 +65,7 @@
       ? stats.getGameStats(game.id)
       : { visits: 0 };
     const localVisits = Number(localStats.visits) || 0;
-    const localStatsLabel = localVisits === 1 ? 'acesso neste dispositivo' : 'acessos neste dispositivo';
+    const localStatsLabel = localVisits === 1 ? 'acesso neste perfil' : 'acessos neste perfil';
     const card = document.createElement('article');
     card.className = 'game-card';
     card.dataset.gameId = game.id;
@@ -192,7 +209,7 @@
     if (recentlyPlayed.length) {
       renderGames('continue-games', recentlyPlayed, { showLocalStats: true });
       const continueDescription = document.querySelector('[data-continue-description]');
-      if (continueDescription) continueDescription.textContent = 'Seus últimos jogos acessados neste dispositivo.';
+      if (continueDescription) continueDescription.textContent = 'Seus últimos jogos acessados neste perfil.';
     } else if (continueGrid) {
       continueGrid.replaceChildren();
     }
@@ -206,8 +223,8 @@
     const popularDescription = document.querySelector('[data-popular-description]');
     if (popularDescription) {
       popularDescription.textContent = usesLocalStats
-        ? 'Ranking local ordenado por acessos neste dispositivo.'
-        : 'Sem histórico local, exibimos uma seleção inicial do CV GAMES.';
+        ? 'Ranking do perfil ativo, ordenado por acessos. Com Google, acompanha sua conta.'
+        : 'Sem histórico neste perfil, exibimos uma seleção inicial do CV GAMES.';
     }
   };
 
@@ -552,9 +569,7 @@
 
       const playLink = event.target.closest('[data-play-game-id]');
       if (playLink) {
-        if (typeof stats?.registerAccess === 'function'
-          && typeof stats?.isExternalDestination === 'function'
-          && stats.isExternalDestination(playLink.href)) {
+        if (typeof stats?.registerAccess === 'function') {
           stats.registerAccess(playLink.dataset.playGameId);
         }
         return;
@@ -614,6 +629,19 @@
     prepareSearch();
     prepareCategories();
     prepareFavorites();
+    window.addEventListener('cv-games-account-progress-ready', () => {
+      favorites = getFavorites();
+      ownGamesPriority.forEach((id) => favorites.add(id));
+      saveFavorites();
+      applyFilters();
+      renderStatisticsSections();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === favoriteStorageKey || event.key === favoriteStateStorageKey) {
+        favorites = getFavorites();
+        applyFilters();
+      }
+    });
     applyFilters();
     setupNewsInvitation();
   };

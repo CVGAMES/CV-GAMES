@@ -13,6 +13,11 @@
   const neonPhaseCount = 5;
   const neonComboTarget = 5;
   const fanExclusiveGameIds = Object.freeze(['cv-starfall', neonGameId]);
+  const rewardById = Object.freeze({
+    'primeiro-jogo':20, explorador:30, gamer:35, colecionador:25, fiel:35,
+    aventureiro:40, veterano:50, 'fa-cv-games':60, 'quebra-gelo':35,
+    'combo-neon':50, 'mestre-neon':75
+  });
 
   const definitions = Object.freeze([
     {
@@ -238,6 +243,7 @@
       description: definition.description,
       unlocked: Boolean(record),
       unlockedAt: record?.unlockedAt || null,
+      reward: rewardById[definition.id] || 0,
       progress: {
         current: Math.min(progress.current, progress.target),
         target: progress.target,
@@ -399,6 +405,7 @@
   window.CV_GAMES_ACHIEVEMENTS = Object.freeze({
     storageKey,
     definitions,
+    rewards:rewardById,
     getState,
     sync,
     reset,

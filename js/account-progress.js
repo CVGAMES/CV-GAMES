@@ -4,7 +4,9 @@
   const auth = window.CV_GAMES_AUTH;
   const bucketPrefix = 'cv-games-progress-bucket-v1:';
   const activeBucketKey = 'cv-games-progress-active-owner-v1';
-  const exactKeys = new Set(['cv-games-stats', 'cv-games-achievements', 'cv-games-favorites']);
+  const favoritesKey = 'cv-games-favorites';
+  const favoritesStateKey = 'cv-games-favorites-state-v1';
+  const exactKeys = new Set(['cv-games-stats', 'cv-games-achievements', favoritesKey, favoritesStateKey, 'cv-games-achievement-rewards-v1']);
   const prefixes = [
     'cv-games-cv-starfall', 'cv-starfall', 'starfall-'
   ];
@@ -61,9 +63,34 @@
     }
     return localValue === undefined ? remoteValue : remoteValue === undefined ? localValue : remoteValue;
   };
+  const parseJson = (raw, fallback) => {
+    try { return JSON.parse(raw); } catch { return fallback; }
+  };
+  const favoriteEntries = (snapshot) => {
+    const savedState = parseJson(snapshot?.[favoritesStateKey], null);
+    const entries = savedState && typeof savedState === 'object' && !Array.isArray(savedState)
+      && savedState.entries && typeof savedState.entries === 'object' && !Array.isArray(savedState.entries)
+      ? savedState.entries : null;
+    if (entries) return Object.fromEntries(Object.entries(entries).filter(([id, item]) => (
+      typeof id === 'string' && item && typeof item === 'object' && typeof item.active === 'boolean'
+    )).map(([id, item]) => [id, { active:item.active, updatedAt:Math.max(0, Number(item.updatedAt) || 0) }]));
+    const legacy = parseJson(snapshot?.[favoritesKey], []);
+    return Object.fromEntries((Array.isArray(legacy) ? legacy : [])
+      .filter((id) => typeof id === 'string').map((id) => [id, { active:true, updatedAt:0 }]));
+  };
+  const mergeFavoriteEntries = (left, right) => {
+    const merged = { ...left };
+    Object.entries(right).forEach(([id, item]) => {
+      const existing = merged[id];
+      if (!existing || item.updatedAt > existing.updatedAt
+        || (item.updatedAt === existing.updatedAt && item.active === false)) merged[id] = item;
+    });
+    return merged;
+  };
   const mergeSnapshots = (remote, local) => {
     const merged = { ...remote };
     Object.entries(local).forEach(([key, localRaw]) => {
+      if (key === favoritesKey || key === favoritesStateKey) return;
       const remoteRaw = merged[key];
       if (remoteRaw == null) { merged[key] = localRaw; return; }
       if (key.includes('-sync-v1:') || key.includes('-reset-v1:')) return;
@@ -77,6 +104,9 @@
         }
       }
     });
+    const entries = mergeFavoriteEntries(favoriteEntries(remote), favoriteEntries(local));
+    merged[favoritesStateKey] = JSON.stringify({ version:1, entries });
+    merged[favoritesKey] = JSON.stringify(Object.entries(entries).filter(([, item]) => item.active).map(([id]) => id));
     return merged;
   };
 
@@ -102,7 +132,13 @@
     } else activeOwner = nextOwner;
 
     cloudReady = false;
-    if (nextOwner === 'offline') return;
+    if (nextOwner === 'offline') {
+      const normalized = mergeSnapshots({}, readTracked());
+      replaceTracked(normalized);
+      saveBucket('offline', normalized);
+      window.dispatchEvent(new CustomEvent('cv-games-account-progress-ready', { detail:{ userId:'' } }));
+      return;
+    }
     try {
       const profileStore = window.CV_GAMES_PROFILE;
       const currentProfile = profileStore?.getProfile?.() || {};
@@ -114,13 +150,14 @@
       });
       localStorage.setItem('cv-games-account-mode', 'google');
     } catch { /* O progresso da conta ainda pode sincronizar sem atualizar o perfil visual. */ }
-    const firstGoogleLogin = nextOwner.startsWith('google:') && previousOwner === 'offline';
     const { data, error } = await auth.client.from('cv_player_progress')
       .select('state').eq('user_id', profile.user_id).maybeSingle();
     if (revision !== activationRevision) return;
     if (error) return;
     const remote = data?.state && typeof data.state === 'object' && !Array.isArray(data.state) ? data.state : {};
-    const localState = firstGoogleLogin ? mergeSnapshots(readTracked(), currentSnapshot) : readTracked();
+    // O progresso do modo Jogador pertence ao aparelho/perfil offline e não é
+    // somado à conta Google quando a pessoa entra ou troca de conta.
+    const localState = readTracked();
     const merged = mergeSnapshots(remote, localState);
     replaceTracked(merged);
     saveBucket(nextOwner, merged);

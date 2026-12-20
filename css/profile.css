@@ -91,6 +91,20 @@
 .profile-wallet-entry strong.is-debit { color:#ffaaa0; }
 .profile-wallet-empty { padding:.35rem 0; color:var(--muted); font-size:.76rem; }
 .profile-economy-rules { margin:.75rem 0 0; color:var(--muted); font-size:.72rem; line-height:1.5; }
+.profile-collection-paused { margin:.65rem 0 0; padding:.75rem .85rem; border:1px dashed var(--line); border-radius:.75rem; color:var(--muted); font-size:.84rem; }
+.cv-wallet-badge { position:relative; }
+.profile-achievement-alert { display:inline-grid; width:1.1rem; height:1.1rem; place-items:center; border:1px solid #ffe2a0; border-radius:50%; background:#ed7a3b; color:#fff; font-size:.75rem; font-weight:950; line-height:1; box-shadow:0 0 0 3px rgba(237,122,59,.15); }
+.profile-achievement-alert[hidden] { display:none !important; }
+.cv-wallet-badge > .profile-achievement-alert { position:absolute; top:-.3rem; right:-.3rem; }
+.profile-achievements-open { display:inline-flex; align-items:center; gap:.5rem; margin:0 0 .75rem; }
+.profile-achievements-open.has-unclaimed-reward { border-color:#d78c42; }
+.profile-achievements-dialog { width:min(68rem,calc(100% - 1.5rem)); max-width:68rem; max-height:min(88vh,54rem); overflow:auto; padding:0; border:1px solid var(--line); border-radius:1.1rem; background:var(--bg); color:var(--text); }
+.profile-achievements-dialog::backdrop { background:rgba(3,9,20,.78); backdrop-filter:blur(5px); }
+.profile-achievements-dialog .profile-section { margin:0; border:0; }
+.profile-achievements-dialog .profile-section-heading { align-items:flex-start; }
+.profile-achievement-claim-status { min-height:1.2rem; margin:.3rem 0 .8rem; color:var(--primary); font-size:.85rem; }
+.achievement-reward { margin-top:auto !important; padding-top:.7rem; color:#ffe08a !important; font-size:.8rem !important; font-weight:850; }
+.achievement-claim-button { width:100%; margin-top:.8rem; }
 
 .profile-authorized-nicks {
   display:grid;

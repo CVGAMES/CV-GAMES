@@ -14,6 +14,7 @@
   let ownerSession = null;
   let powerRankAdminSessionActive = false;
   let powerRankAdminBusy = false;
+  let achievementClaimBusy = false;
 
   const normalizedNickname = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
   const authenticatedProfile = () => normalizedNickname(ownerSession?.user?.app_metadata?.cv_profile || '');
@@ -376,7 +377,7 @@
       body.append(title, category);
     }
     const visits = getVisits(game.id);
-    const meta = createElement('p', 'profile-game-meta', visits ? `🎮 ${accessLabel(visits)}` : '🎮 Ainda não jogado neste dispositivo');
+    const meta = createElement('p', 'profile-game-meta', visits ? `🎮 ${accessLabel(visits)} no perfil` : '🎮 Ainda não registrado neste perfil');
     const link = createElement('a', 'button button-primary', 'Jogar');
     link.href = game.href;
     link.dataset.profileGameId = game.id;
@@ -448,9 +449,21 @@
     });
   };
 
+  const renderAchievementNotice = (achievementState) => {
+    const claims = window.CV_GAMES_WALLET?.getAchievementClaims?.() || {};
+    const pending = achievementState.achievements.filter((achievement) => achievement.unlocked && !claims[achievement.id]).length;
+    document.querySelectorAll('[data-achievement-alert]').forEach((node) => { node.hidden = pending < 1; });
+    document.querySelectorAll('[data-achievements-open]').forEach((button) => {
+      const label = pending ? `Ver conquistas · ${pending} recompensa${pending === 1 ? '' : 's'} disponível${pending === 1 ? '' : 'is'}` : 'Ver conquistas';
+      button.setAttribute('aria-label', label);
+      button.classList.toggle('has-unclaimed-reward', pending > 0);
+    });
+  };
+
   const renderAchievements = (achievementState) => {
     const target = document.querySelector('[data-achievement-grid]');
-    if (!target) return;
+    if (!target) { renderAchievementNotice(achievementState); return; }
+    const claims = window.CV_GAMES_WALLET?.getAchievementClaims?.() || {};
     const fragment = document.createDocumentFragment();
 
     achievementState.achievements.forEach((achievement) => {
@@ -461,18 +474,50 @@
       const title = createElement('h3', '', achievement.title);
       const description = createElement('p', '', achievement.description);
       const footer = createElement('div', 'achievement-card-footer');
-      const status = createElement('span', 'achievement-status', achievement.unlocked ? 'Desbloqueada' : 'Bloqueada');
+      const claimed = Boolean(claims[achievement.id]);
+      const status = createElement('span', 'achievement-status', claimed ? 'Recompensa resgatada' : achievement.unlocked ? 'Desbloqueada' : 'Bloqueada');
       const progress = createElement('span', 'achievement-progress', `${achievement.progress.current} / ${achievement.progress.target} ${achievement.progress.label}`);
       footer.append(status, progress);
-      card.append(icon, title, description, footer);
+      const reward = createElement('p', 'achievement-reward', `Recompensa: ${achievement.reward} CV Coin`);
+      card.append(icon, title, description, reward, footer);
+      if (achievement.unlocked && !claimed) {
+        const claim = createElement('button', 'button button-primary achievement-claim-button', `Resgatar +${achievement.reward} CV Coin`);
+        claim.type = 'button';
+        claim.dataset.claimAchievement = achievement.id;
+        claim.disabled = achievementClaimBusy;
+        card.append(claim);
+      }
       fragment.appendChild(card);
     });
 
     target.replaceChildren(fragment);
     setText('[data-achievements-note]', achievementState.metrics.isAfterReset
       ? 'O progresso das conquistas considera as ações desde a última redefinição de perfil.'
-      : 'Conquistas calculadas com suas ações locais confirmadas.');
+      : 'Cada conquista pode ser resgatada uma vez. As recompensas seguem o perfil ativo: locais no modo Jogador e sincronizadas na conta Google.');
+    renderAchievementNotice(achievementState);
   };
+
+  async function claimGameAchievement(achievementId) {
+    if (achievementClaimBusy) return;
+    achievementClaimBusy = true;
+    renderAchievements(getAchievementState());
+    const status = document.querySelector('[data-achievement-claim-status]');
+    if (status) status.textContent = 'Confirmando recompensa…';
+    try {
+      const result = await window.CV_GAMES_WALLET?.claimAchievement?.(achievementId);
+      if (!result?.ok) throw new Error('Não foi possível confirmar a recompensa.');
+      const amount = Number(result.amount) || 0;
+      if (status) status.textContent = result.already_claimed
+        ? 'Esta recompensa já foi resgatada neste perfil.'
+        : `Você resgatou ${amount.toLocaleString('pt-BR')} CV Coin.`;
+      await refreshEconomy(true);
+    } catch (error) {
+      if (status) status.textContent = error?.message || 'Não foi possível resgatar agora. Tente novamente.';
+    } finally {
+      achievementClaimBusy = false;
+      renderDashboard();
+    }
+  }
 
   const renderDashboard = () => {
     const achievementState = getAchievementState();
@@ -573,7 +618,7 @@
   const economySlotIcons = { frame:'◉', banner:'▰', badge:'✦' };
   const economyHistoryNames = {
     opening:'Saldo inicial', daily:'Calendário diário', starfall_mission:'Missão do Starfall',
-    ship_spin:'Giro de nave', cosmetic_purchase:'Compra de cosmético', admin_adjustment:'Ajuste administrativo'
+    ship_spin:'Giro de nave', cosmetic_purchase:'Compra de cosmético', achievement_reward:'Conquista resgatada', admin_adjustment:'Ajuste administrativo'
   };
   let economyRefreshPending = false;
 
@@ -594,7 +639,7 @@
     const target = document.querySelector('[data-wallet-ledger]');
     if (!target) return;
     if (!ledger.length) {
-      target.replaceChildren(createElement('li', 'profile-wallet-empty', 'As movimentações da conta aparecerão aqui.'));
+      target.replaceChildren(createElement('li', 'profile-wallet-empty', 'As movimentações aparecem aqui após receber ou resgatar CV Coin.'));
       return;
     }
     const fragment = document.createDocumentFragment();
@@ -603,6 +648,8 @@
       const details = entry.details || {};
       const label = entry.kind === 'cosmetic_purchase' && details.title
         ? `Compra: ${details.title}`
+        : entry.kind === 'achievement_reward' && details.title
+          ? `Conquista: ${details.title}`
         : entry.kind === 'starfall_mission' && details.mission_id
           ? `Missão do Starfall · ${details.mission_id}`
           : (economyHistoryNames[entry.kind] || 'Movimentação');
@@ -687,17 +734,19 @@
     const isConnected = Boolean(ownerSession?.user?.id && window.CV_GAMES_WALLET?.isAccountWallet?.());
     if (!isConnected) {
       if (status) status.textContent = ownerSession?.user?.id
-        ? 'Sua conta está conectada. A carteira compartilhada será ativada depois de aplicar a atualização do Supabase.'
-        : 'Entre com o Google para usar o saldo compartilhado e salvar sua coleção na conta.';
-      renderCosmeticGrid(null);
-      renderWalletLedger([]);
-      applyEquippedCosmetics(null);
+        ? 'A carteira compartilhada será ativada após aplicar a atualização do Supabase.'
+        : 'Modo Jogador: saldo e resgates ficam salvos neste aparelho. Entre com Google para levar o saldo entre dispositivos.';
+      const localClaims = Object.entries(window.CV_GAMES_WALLET?.getAchievementClaims?.() || {}).map(([id, claim]) => ({
+        kind:'achievement_reward', amount:Number(claim.reward) || 0, created_at:claim.claimedAt || '',
+        details:{ title:achievements?.definitions?.find((item) => item.id === id)?.title || id }
+      }));
+      renderWalletLedger(localClaims);
+      renderDashboard();
       return;
     }
-    if (status && !economyRefreshPending) status.textContent = 'Carteira protegida · compras e resgates são confirmados pelo servidor.';
-    renderCosmeticGrid(state);
+    if (status && !economyRefreshPending) status.textContent = 'Carteira vinculada ao perfil Google. A coleção visual está pausada para uma reformulação futura.';
     renderWalletLedger(state?.ledger || []);
-    applyEquippedCosmetics(state);
+    renderDashboard();
   }
 
   async function refreshEconomy(force = false) {
@@ -717,6 +766,19 @@
     });
     document.querySelector('[data-reset-all-player-progress]')?.addEventListener('click', () => { void resetPlayerProgress('all'); });
     document.querySelector('[data-reset-all-daily-missions]')?.addEventListener('click', () => { void resetAllDailyMissions(); });
+    document.querySelectorAll('[data-achievements-open]').forEach((button) => button.addEventListener('click', () => {
+      const dialog = document.querySelector('[data-achievements-dialog]');
+      if (!dialog) return;
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }));
+    document.querySelectorAll('[data-achievements-close]').forEach((button) => button.addEventListener('click', () => {
+      document.querySelector('[data-achievements-dialog]')?.close?.();
+    }));
+    document.querySelector('[data-achievement-grid]')?.addEventListener('click', (event) => {
+      const claim = event.target.closest('[data-claim-achievement]');
+      if (claim) void claimGameAchievement(claim.dataset.claimAchievement);
+    });
 
     document.querySelector('[data-edit-profile]')?.addEventListener('click', () => setEditorOpen(true));
     document.querySelectorAll('[data-cancel-profile]').forEach((button) => button.addEventListener('click', () => setEditorOpen(false)));
@@ -814,9 +876,7 @@
     document.addEventListener('click', (event) => {
       const gameLink = event.target.closest('[data-profile-game-id]');
       if (!gameLink) return;
-      if (typeof stats?.registerAccess === 'function'
-        && typeof stats?.isExternalDestination === 'function'
-        && stats.isExternalDestination(gameLink.href)) {
+      if (typeof stats?.registerAccess === 'function') {
         stats.registerAccess(gameLink.dataset.profileGameId);
       }
     });

@@ -3,6 +3,12 @@
 
   const localPrefix = 'cv-games-cv-coin-v1:';
   const accountPrefix = 'cv-games-account-wallet-v2:';
+  const achievementClaimsKey = 'cv-games-achievement-rewards-v1';
+  const achievementRewards = Object.freeze({
+    'primeiro-jogo':20, explorador:30, gamer:35, colecionador:25, fiel:35,
+    aventureiro:40, veterano:50, 'fa-cv-games':60, 'quebra-gelo':35,
+    'combo-neon':50, 'mestre-neon':75
+  });
   const maxBalance = 10000000;
   const normalizeNickname = (value) => String(value || 'Jogador').normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR') || 'jogador';
@@ -127,6 +133,7 @@
         owned:Array.isArray(data?.owned) ? data.owned : [],
         equipped:data?.equipped && typeof data.equipped === 'object' ? data.equipped : {},
         dailyCalendar:data?.daily_calendar && typeof data.daily_calendar === 'object' ? data.daily_calendar : null,
+        achievementClaims:Array.isArray(data?.achievement_claims) ? data.achievement_claims : [],
         ledger:Array.isArray(data?.ledger) ? data.ledger : []
       };
       walletError = '';
@@ -153,6 +160,7 @@
         ...walletState.dailyCalendar,
         claims:Array.isArray(walletState.dailyCalendar.claims) ? walletState.dailyCalendar.claims.map((claim) => ({ ...claim })) : []
       } : null,
+      achievementClaims:walletState.achievementClaims.map((claim) => ({ ...claim })),
       ledger:walletState.ledger.map((item) => ({ ...item }))
     };
   }
@@ -191,6 +199,42 @@
     return callAccountRpc('cv_wallet_claim_starfall_mission', { p_mission_id:String(missionId || '') });
   }
 
+  function getAchievementClaims() {
+    if (isAccountWallet()) {
+      return Object.fromEntries((walletState.achievementClaims || []).map((claim) => [String(claim.achievement_id), {
+        reward:safeBalance(claim.reward), claimedAt:claim.claimed_at || ''
+      }]));
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(achievementClaimsKey) || '{}');
+      return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    } catch { return {}; }
+  }
+
+  async function claimAchievement(achievementId) {
+    const id = String(achievementId || '');
+    const reward = achievementRewards[id];
+    if (!reward) throw new Error('Esta conquista não tem uma recompensa disponível.');
+    const unlocked = window.CV_GAMES_ACHIEVEMENTS?.getState?.()?.achievements?.some((item) => item.id === id && item.unlocked);
+    if (!unlocked) throw new Error('Conclua a conquista antes de resgatar a recompensa.');
+    await loadAccountState();
+    if (walletUserId && walletState) {
+      await window.CV_GAMES_ACCOUNT_PROGRESS?.flush?.();
+      const auth = window.CV_GAMES_AUTH;
+      const { data, error } = await auth.client.rpc('cv_claim_game_achievement', { p_achievement_id:id });
+      if (error) throw error;
+      await loadAccountState(true);
+      return data || { ok:true, amount:reward, balance:getBalance() };
+    }
+    const claims = getAchievementClaims();
+    if (claims[id]) return { ok:true, already_claimed:true, amount:safeBalance(claims[id].reward) };
+    const balance = addCoins(reward);
+    claims[id] = { reward, claimedAt:new Date().toISOString() };
+    try { localStorage.setItem(achievementClaimsKey, JSON.stringify(claims)); } catch { /* O saldo local permanece nesta sessão. */ }
+    window.dispatchEvent(new CustomEvent('cv-games-achievements-change', { detail:{ achievementClaimed:id } }));
+    return { ok:true, amount:reward, balance };
+  }
+
   function waitUntilReady(nickname = currentNickname()) {
     if (normalizeNickname(nickname) !== currentNickname()) return Promise.resolve();
     return loadAccountState();
@@ -217,7 +261,8 @@
     currency:'CV Coin', getBalance, setBalance, addCoins, spendCoins,
     refresh, waitUntilReady, persistBalance, resetSynchronizedBalances,
     isAccountWallet, getEconomyState, purchaseCosmetic, equipCosmetic,
-    claimStarfallMission, getResetMarker:() => '', getSyncError:() => walletError
+    claimStarfallMission, claimAchievement, getAchievementClaims,
+    getResetMarker:() => '', getSyncError:() => walletError
   });
   window.CV_GAMES_WALLET = api;
   window.CV_GAMES_ECONOMY = api;

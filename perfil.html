@@ -18,7 +18,7 @@
 </script>
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/site-dialog.css">
-  <link rel="stylesheet" href="css/profile.css?v=shared-profile-economy-v1">
+  <link rel="stylesheet" href="css/profile.css?v=profile-achievement-rewards-v2">
   <script src="data/jogos.js" defer></script>
   <script src="js/progress-reset.js?v=google-account-clean-slate-v1" defer></script>
   <script src="js/profile-store.js?v=shared-profile-account-v1" defer></script>
@@ -26,12 +26,12 @@
   <script src="js/supabase-config.js?v=google-one-tap-20261213" defer></script>
   <script src="js/account-auth.js?v=shared-profile-account-v1" defer></script>
   <script src="js/stats.js" defer></script>
-  <script src="js/achievements.js" defer></script>
-  <script src="js/cv-wallet.js?v=shared-profile-economy-v1" defer></script>
-  <script src="js/account-progress.js?v=google-account-progress-v1" defer></script>
+  <script src="js/achievements.js?v=profile-achievement-rewards-v2" defer></script>
+  <script src="js/cv-wallet.js?v=profile-achievement-rewards-v2" defer></script>
+  <script src="js/account-progress.js?v=profile-progress-sync-v2" defer></script>
   <script src="js/account-flow.js?v=google-home-nickname-after-login-20261213" defer></script>
   <script src="js/site-dialog.js" defer></script>
-  <script src="js/profile.js?v=shared-profile-economy-v1" defer></script>
+  <script src="js/profile.js?v=profile-achievement-rewards-v2" defer></script>
   <link rel="stylesheet" href="css/christmas-theme.css?v=cv-site-static-20261128">
   <script src="js/theme-toggle.js?v=cv-site-static-20261128" defer></script>
 </head>
@@ -53,7 +53,7 @@
         <a href="index.html#categorias">Categorias</a>
         <a href="perfil.html" aria-current="page">Perfil</a>
       </nav>
-      <div class="header-actions"><span class="cv-wallet-badge" title="Saldo CV Coin"><img src="img/cv-coin/cv-coin.png" alt=""><span><strong data-cv-coin-balance>0</strong><small>CV COIN</small></span></span>
+      <div class="header-actions"><span class="cv-wallet-badge" title="Saldo CV Coin"><img src="img/cv-coin/cv-coin.png" alt=""><span><strong data-cv-coin-balance>0</strong><small>CV COIN</small></span><span class="profile-achievement-alert" data-achievement-alert hidden aria-label="Conquista disponível para resgate">!</span></span>
         <a class="favorite-button" href="index.html?favoritos=1#jogos" aria-label="Ver favoritos" title="Ver favoritos"><span class="favorite-icon" aria-hidden="true">♥</span><span class="favorite-count" data-favorite-count>0</span><span>Favoritos</span></a>
         <button class="icon-button" type="button" data-theme-toggle aria-label="Ativar tema de Natal" title="Ativar tema de Natal">🎄</button>
       </div>
@@ -112,16 +112,16 @@
           <div class="profile-section-heading">
             <div>
               <p class="eyebrow">CV GAMES · PROGRESSO COMPARTILHADO</p>
-              <h2 id="economy-title">🪙 Carteira e coleção</h2>
-              <p>Seu saldo e os cosméticos comprados acompanham a conta Google em todos os dispositivos.</p>
+              <h2 id="economy-title">🪙 Seu CV Coin</h2>
+              <p>Veja seu saldo e as recompensas resgatadas. Com Google, eles acompanham a conta em outros dispositivos.</p>
             </div>
             <div class="profile-economy-balance" aria-live="polite">
               <img src="img/cv-coin/cv-coin.png" alt="">
               <span><strong data-economy-balance>0</strong><small>CV COIN</small></span>
             </div>
           </div>
-          <p class="profile-economy-status" data-economy-status role="status" aria-live="polite">Carregando coleção…</p>
-          <div class="profile-cosmetic-grid" data-cosmetic-grid></div>
+          <p class="profile-economy-status" data-economy-status role="status" aria-live="polite">Carregando CV Coin…</p>
+          <p class="profile-collection-paused">A coleção de cosméticos está pausada enquanto preparamos uma área de perfil com animações.</p>
           <details class="profile-wallet-history">
             <summary>Movimentações recentes</summary>
             <ol data-wallet-ledger></ol>
@@ -209,12 +209,13 @@
         <div class="profile-section-heading">
           <div>
             <h2 id="stats-title">📊 Suas estatísticas</h2>
-            <p>Dados locais deste aparelho; quando sua conta Google está conectada, eles também são sincronizados no perfil.</p>
+            <p>Os dados ficam separados por perfil. Com Google, favoritos e histórico acompanham a conta em outros dispositivos.</p>
           </div>
+          <button class="button button-secondary profile-achievements-open" type="button" data-achievements-open aria-label="Ver conquistas">🏆 Ver conquistas <span class="profile-achievement-alert" data-achievement-alert hidden aria-hidden="true">!</span></button>
         </div>
         <dl class="profile-stat-grid">
           <div class="profile-stat"><dt>Jogos diferentes</dt><dd data-stat-unique>0</dd></div>
-          <div class="profile-stat"><dt>Acessos locais</dt><dd data-stat-accesses>0</dd></div>
+          <div class="profile-stat"><dt>Acessos</dt><dd data-stat-accesses>0</dd></div>
           <div class="profile-stat"><dt>Favoritos</dt><dd data-stat-favorites>0</dd></div>
           <div class="profile-stat"><dt>Conquistas</dt><dd data-stat-achievements>0/11</dd></div>
           <div class="profile-stat profile-stat-text"><dt>Mais jogado</dt><dd data-stat-most-played>—</dd></div>
@@ -222,15 +223,20 @@
         </dl>
       </section>
 
-      <section class="profile-section" aria-labelledby="achievements-title">
-        <div class="profile-section-heading">
-          <div>
-            <h2 id="achievements-title">🏆 Conquistas</h2>
-            <p data-achievements-note>Conquistas calculadas com suas ações locais confirmadas.</p>
+      <dialog class="profile-achievements-dialog" data-achievements-dialog aria-labelledby="achievements-title">
+        <section class="profile-section" aria-labelledby="achievements-title">
+          <div class="profile-section-heading">
+            <div>
+              <p class="eyebrow">CV GAMES · PROGRESSO</p>
+              <h2 id="achievements-title">🏆 Conquistas</h2>
+              <p data-achievements-note>Conquistas calculadas com suas ações no perfil ativo.</p>
+            </div>
+            <button class="button button-secondary" type="button" data-achievements-close aria-label="Fechar conquistas">Fechar</button>
           </div>
-        </div>
-        <div class="achievement-grid" data-achievement-grid></div>
-      </section>
+          <p class="profile-achievement-claim-status" data-achievement-claim-status role="status" aria-live="polite"></p>
+          <div class="achievement-grid" data-achievement-grid></div>
+        </section>
+      </dialog>
 
       <section class="profile-section" aria-labelledby="most-played-title">
         <div class="profile-section-heading">
