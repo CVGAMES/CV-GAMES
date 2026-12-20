@@ -236,9 +236,12 @@
   const SAURION_SUMMON_SLOT_COOLDOWN = 18;
   const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
-  const SAURION_ULTIMATE_CHARGE_INTERVAL = .36;
-  const SAURION_ULTIMATE_CHARGE_ON_HIT = .035;
-  const SAURION_ULTIMATE_CHARGE_ON_KILL = .05;
+  const SAURION_ULTIMATE_CHARGE_INTERVAL = .34;
+  const SAURION_ULTIMATE_CHARGE_ON_HIT = .037;
+  const SAURION_ULTIMATE_CHARGE_ON_KILL = .055;
+  const SAURION_ULTIMATE_CHARGE_ON_DINO_HIT = .012;
+  const SAURION_ULTIMATE_CHARGE_ON_DINO_KILL = .018;
+  const SAURION_ULTIMATE_DINO_CHARGE_INTERVAL = .65;
   const SAURION_ULTIMATE_DURATION = 8;
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
   const SAURION_BOSS_DAMAGE_SCALE = .82;
@@ -359,7 +362,7 @@
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
-    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
+    saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
@@ -2866,18 +2869,27 @@
       : 'Ativar Chamado da Matilha · carga completa · tecla G');
     ui.saurionUlt.title = active
       ? 'Chamado da Matilha · ' + Math.ceil(state.saurionUlt.life) + 's restantes · Q e E bloqueados durante a Ultimate'
-      : 'G · Chamado da Matilha · invoca as espécies disponíveis por 8s · tiros básicos carregam a barra';
+      : 'G · Chamado da Matilha · invoca as espécies disponíveis por 8s · tiros básicos e ataques dos dinos carregam a barra';
   }
-  function gainSaurionUltCharge(amount = SAURION_ULTIMATE_CHARGE_ON_HIT) {
-    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX || state.saurionUltChargeGate > 0) return;
+  function addSaurionUltCharge(amount) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
     const previous = state.saurionUltCharge;
     state.saurionUltCharge = Math.min(SAURION_ULTIMATE_CHARGE_MAX, previous + amount);
-    state.saurionUltChargeGate = SAURION_ULTIMATE_CHARGE_INTERVAL;
     updateSaurionUltHud();
     if (previous < SAURION_ULTIMATE_CHARGE_MAX && state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) {
       toast('CHAMADO DA MATILHA · G DISPONÍVEL');
       tone(620, .22, 'triangle', .04);
     }
+  }
+  function gainSaurionUltCharge(amount = SAURION_ULTIMATE_CHARGE_ON_HIT) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUlt || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX || state.saurionUltChargeGate > 0) return;
+    state.saurionUltChargeGate = SAURION_ULTIMATE_CHARGE_INTERVAL;
+    addSaurionUltCharge(amount);
+  }
+  function gainSaurionDinoUltCharge(enemy) {
+    if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX || state.saurionDinoUltChargeGate > 0) return;
+    state.saurionDinoUltChargeGate = SAURION_ULTIMATE_DINO_CHARGE_INTERVAL;
+    addSaurionUltCharge(enemy?.dead ? SAURION_ULTIMATE_CHARGE_ON_DINO_KILL : SAURION_ULTIMATE_CHARGE_ON_DINO_HIT);
   }
   function applySaurionUltimateArrival(summon) {
     const color = saurionSummonColor(summon);
@@ -3809,7 +3821,7 @@
     if (ui.mahoragaAwakening) { ui.mahoragaAwakening.hidden = true; ui.mahoragaAwakening.classList.remove('is-visible'); }
     state.prismDispatchSkinId = ''; state.prismDispatchSlot = ''; state.prismQCooldown = 0; state.prismHorizonAnchor = null; state.prismHorizonWindowBonus = 0; state.prismHorizonDamageBonus = 0; state.prismCoreRangeBonus = 0; state.prismCoreDamageBonus = 0; state.prismCooldownBonus = 0;
     state.scoreMultiplier = 1; state.magnet = 105; state.pierce = 0; state.critChance = 0; state.armorChance = 0; state.regenLevel = 0; state.regenTimer = 24; state.drones = 0; state.droneCooldown = 0; state.lastBossType = '';
-    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionUltCharge = 0; state.saurionUltChargeGate = 0; state.saurionUlt = null; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
+    state.blastRadius = 0; state.bossDamageBonus = 0; state.bonusShots = 0; state.lowHullBoost = 0; state.salvageHeal = 0; state.singularityRadius = 300; state.singularityDuration = 7; state.tempestTideCooldown = 0; state.tempestTideRadiusBonus = 0; state.tempestTideForceBonus = 0; state.reflectTime = 0; state.reflectContacts = new Set(); state.reflectDamageBonus = 0; state.reflectDurationBonus = 0; state.redshiftPerimeter = null; state.redshiftPerimeterCooldown = 0; state.redshiftPerimeterDurationBonus = 0; state.redshiftPerimeterDamageBonus = 0; state.redshiftPerimeterRangeBonus = 0; state.flashTrail = null; state.flashTrailCooldown = 0; state.flashTrailDurationBonus = 0; state.flashTrailDamageBonus = 0; state.flashTrailDensity = 0; state.flashTrailContacts = new Set(); state.eclipseTime = 0; state.eclipsePhase = 'idle'; state.eclipseCutTimer = 0; state.eclipseDurationBonus = 0; state.eclipseCutBonus = 0; state.eclipseCutDamage = 0; state.eclipseHitCooldowns = []; state.eclipseImpactCooldown = 0; state.eclipseParadox = null; state.eclipseParadoxCooldown = 0; state.eclipseParadoxDurationBonus = 0; state.eclipseParadoxRadiusBonus = 0; state.eclipseParadoxSuppressBonus = 0; state.eclipseParadoxDamageBonus = 0; state.eclipseParadoxCooldownBonus = 0; state.dinoRoarBonus = 0; state.dinoRoarRangeBonus = 0; state.dinoRoarCharges = 2; state.dinoRoarRecharge = 0; state.dinoStampedeCharges = 3; state.dinoStampedeRecharge = 0; state.dinoStampedeExtra = 0; state.dinoStampedeDamageBonus = 0; state.saurionSummonCooldownE = 0; state.saurionSummonCooldownQ = 0; state.saurionSpeciesCooldowns = {}; state.saurionSummons = []; state.saurionUltCharge = 0; state.saurionUltChargeGate = 0; state.saurionDinoUltChargeGate = 0; state.saurionUlt = null; state.saurionAnkylShieldCooldown = 0; state.saurionPlayerBuffCooldown = 0; state.saurionRexRageCooldown = 0; state.saurionPlayerBuffTime = 0; state.saurionPlayerDamageBuff = 0; state.saurionPlayerFireRateBuff = 0; state.endlessDamage = 0; state.endlessSpeed = 0;
     state.waveDamageTaken = false;
     state.auroraLink = null; state.auroraLinkCooldown = 0; state.auroraLinkDurationBonus = 0; state.auroraLinkTargetBonus = 0; state.auroraLinkDamageBonus = 0; state.auroraUltCharge = 0; state.auroraUlt = null; state.auroraEFirstTapAt = 0; state.auroraEFirstTapCharge = 0; state.damageCounterTotal = 0; state.damageCounterLastHit = 0; state.damageCounterIdle = 0; state.damageCounterPopups = [];
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
@@ -7683,6 +7695,7 @@
     const biteY = enemy.y - mobileSize(3);
     damageEnemy(enemy, damage, true);
     if (Number.isFinite(previousHp) && enemy.hp < previousHp) {
+      gainSaurionDinoUltCharge(enemy);
       const width = clamp(enemy.r * 3.1, mobileSize(42), mobileSize(88));
       state.effects.push({ type:'saurion-bite', x:biteX, y:biteY, width, height:width * .829, life:.3, total:.3 });
     }
@@ -7713,6 +7726,7 @@
     state.saurionSummonCooldownE = Math.max(0, state.saurionSummonCooldownE - dt);
     state.saurionSummonCooldownQ = Math.max(0, state.saurionSummonCooldownQ - dt);
     state.saurionUltChargeGate = Math.max(0, (state.saurionUltChargeGate || 0) - dt);
+    state.saurionDinoUltChargeGate = Math.max(0, (state.saurionDinoUltChargeGate || 0) - dt);
     state.saurionAnkylShieldCooldown = Math.max(0, state.saurionAnkylShieldCooldown - dt);
     state.saurionPlayerBuffCooldown = Math.max(0, state.saurionPlayerBuffCooldown - dt);
     state.saurionRexRageCooldown = Math.max(0, state.saurionRexRageCooldown - dt);
