@@ -57,7 +57,7 @@ body.cv-starfall-page { color:#f2fbff; font-family:'Oxanium',sans-serif; }
 .ring-b { width: min(76%, 66vh); aspect-ratio: 1; margin: calc(min(76%, 66vh) / -2) 0 0 calc(min(76%, 66vh) / -2); border: 1px solid rgba(130, 210, 255, .3); animation: spin 40s linear infinite reverse; }
 .stage-floor { position: absolute; bottom: 3%; width: min(46%, 44vh); height: 12%; border-radius: 50%; background: radial-gradient(ellipse, rgba(80, 190, 255, .6), rgba(40, 110, 255, .15) 60%, transparent 72%); border: 1px solid rgba(120, 210, 255, .35); animation: pulse 3s ease-in-out infinite; }
 .stage-ship { position: relative; z-index: 2; max-height: 86%; max-width: 62%; object-fit: contain; filter: drop-shadow(0 0 22px rgba(70, 200, 255, .7)); animation: float 4.2s ease-in-out infinite; }
-.spark { position: absolute; left: calc(30% + var(--i) * 4.4%); bottom: 14%; width: 4px; height: 4px; background: #9fe6ff; box-shadow: 0 0 8px #5fd0ff; opacity: 0; animation: rise 5s linear infinite; animation-delay: calc(var(--i) * -.55s); }
+.spark { position: absolute; left: calc(30% + var(--i) * 4.4%); bottom: 14%; width: 4px; height: 4px; background: #9fe6ff; box-shadow: 0 0 8px #5fd0ff; opacity: 0; animation: rise 3.6s linear infinite; animation-delay: calc(var(--i) * -.4s); }
 .ship-name { flex: none; text-align: center; margin-top: 8px; }
 .ship-name small { display: block; color: #78b6ff; font: 600 clamp(8px, 1.1vh, 11px) 'Chakra Petch'; letter-spacing: 3px; }
 .ship-name strong { font: 700 clamp(22px, 4vh, 40px)/1.05 'Chakra Petch'; letter-spacing: 6px; color: #fff; text-shadow: 0 0 16px #2f8cff, 0 3px 0 #04103a; }

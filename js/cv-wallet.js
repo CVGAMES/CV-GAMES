@@ -7,7 +7,11 @@
   const achievementRewards = Object.freeze({
     'primeiro-jogo':20, explorador:30, gamer:35, colecionador:25, fiel:35,
     aventureiro:40, veterano:50, 'fa-cv-games':60, 'quebra-gelo':35,
-    'combo-neon':50, 'mestre-neon':75
+    'combo-neon':50, 'mestre-neon':75,
+    'starfall:first-flight':10, 'starfall:guardian-hunter':25,
+    'starfall:clean-orbit':15, 'starfall:daily-pilot':20,
+    'starfall:planet-hopper':30, 'starfall:star-legend':40,
+    'starfall:ability-collector':25
   });
   const maxBalance = 10000000;
   const normalizeNickname = (value) => String(value || 'Jogador').normalize('NFD')
@@ -29,16 +33,21 @@
     return balance;
   };
   const refreshBadges = () => {
-    const balance = getBalance(currentNickname()).toLocaleString('pt-BR');
+    const loading = isBalanceLoading();
+    const unavailable = isBalanceUnavailable();
+    const balance = loading || unavailable ? '' : getBalance(currentNickname()).toLocaleString('pt-BR');
     document.querySelectorAll('[data-cv-coin-balance]').forEach((node) => {
+      node.classList.toggle('cv-coin-balance-loading', loading);
+      node.classList.toggle('cv-coin-balance-unavailable', unavailable);
       node.textContent = balance;
-      node.setAttribute('aria-label', `${balance} CV Coins`);
+      node.setAttribute('aria-label', loading ? 'Carregando saldo de CV Coins' : unavailable ? 'Saldo de CV Coins indisponível' : `${balance} CV Coins`);
+      node.setAttribute('aria-busy', String(loading));
     });
   };
   const dispatchChange = () => {
     refreshBadges();
     window.dispatchEvent(new CustomEvent('cv-games-wallet-change', {
-      detail:{ currency:'cv-coin', balance:getBalance(), accountId:walletUserId || '' }
+      detail:{ currency:'cv-coin', balance:getBalance(), accountId:walletUserId || '', nickname:walletNickname, loading:isBalanceLoading(), unavailable:isBalanceUnavailable() }
     }));
   };
 
@@ -47,6 +56,7 @@
   let walletState = null;
   let walletLoading = null;
   let walletError = '';
+  let accountLoadPending = false;
   let generation = 0;
   let lastSessionUserId = '';
 
@@ -65,6 +75,10 @@
     }
     return readLocalBalance(normalized);
   }
+
+  function accountIdentityExpected() { return Boolean(profile().accountId); }
+  function isBalanceLoading() { return accountLoadPending && accountIdentityExpected(); }
+  function isBalanceUnavailable() { return Boolean(walletError && accountIdentityExpected() && !isBalanceLoading()); }
 
   function setBalance(value, nickname = currentNickname()) {
     const normalized = normalizeNickname(nickname);
@@ -98,9 +112,15 @@
     if (!force && isAccountWallet()) return getEconomyStateSnapshot();
     if (walletLoading && !force) return walletLoading;
     const myGeneration = ++generation;
+    walletError = '';
+    accountLoadPending = accountIdentityExpected();
+    dispatchChange();
     walletLoading = (async () => {
       const auth = window.CV_GAMES_AUTH;
-      if (!auth?.client) return null;
+      if (!auth?.client) {
+        if (accountIdentityExpected()) walletError = 'Carteira da conta indisponível.';
+        return null;
+      }
       let session = null;
       let cloudProfile = null;
       try {
@@ -145,7 +165,13 @@
     })().catch((error) => {
       walletError = String(error?.message || error || 'Não foi possível carregar a carteira.');
       return null;
-    }).finally(() => { if (myGeneration === generation) walletLoading = null; });
+    }).finally(() => {
+      if (myGeneration === generation) {
+        walletLoading = null;
+        accountLoadPending = false;
+        dispatchChange();
+      }
+    });
     return walletLoading;
   }
 
@@ -215,7 +241,9 @@
     const id = String(achievementId || '');
     const reward = achievementRewards[id];
     if (!reward) throw new Error('Esta conquista não tem uma recompensa disponível.');
-    const unlocked = window.CV_GAMES_ACHIEVEMENTS?.getState?.()?.achievements?.some((item) => item.id === id && item.unlocked);
+    const unlocked = id.startsWith('starfall:')
+      ? window.CV_STARFALL_PROFILE?.getAchievementState?.(id.slice('starfall:'.length))
+      : window.CV_GAMES_ACHIEVEMENTS?.getState?.()?.achievements?.some((item) => item.id === id && item.unlocked);
     if (!unlocked) throw new Error('Conclua a conquista antes de resgatar a recompensa.');
     await loadAccountState();
     if (walletUserId && walletState) {
@@ -226,6 +254,7 @@
       await loadAccountState(true);
       return data || { ok:true, amount:reward, balance:getBalance() };
     }
+    if (accountIdentityExpected()) throw new Error('Não foi possível carregar a carteira Google. Tente novamente em instantes.');
     const claims = getAchievementClaims();
     if (claims[id]) return { ok:true, already_claimed:true, amount:safeBalance(claims[id].reward) };
     const balance = addCoins(reward);
@@ -262,6 +291,7 @@
     refresh, waitUntilReady, persistBalance, resetSynchronizedBalances,
     isAccountWallet, getEconomyState, purchaseCosmetic, equipCosmetic,
     claimStarfallMission, claimAchievement, getAchievementClaims,
+    isBalanceLoading, isBalanceUnavailable,
     getResetMarker:() => '', getSyncError:() => walletError
   });
   window.CV_GAMES_WALLET = api;
@@ -277,6 +307,10 @@
     if (!event.key || event.key.startsWith(localPrefix)) dispatchChange();
   });
   window.addEventListener('online', () => { void loadAccountState(true); });
+  window.addEventListener('pageshow', () => { if (accountIdentityExpected()) void loadAccountState(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && accountIdentityExpected()) void loadAccountState(true);
+  });
   window.CV_GAMES_AUTH?.client?.auth.onAuthStateChange((event, session) => {
     const nextId = session?.user?.id || '';
     if (nextId !== lastSessionUserId || ['SIGNED_OUT','SIGNED_IN','USER_UPDATED'].includes(event)) {

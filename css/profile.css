@@ -68,6 +68,9 @@
 .profile-economy-balance img { width:2.2rem; height:2.2rem; object-fit:contain; }
 .profile-economy-balance span { display:grid; line-height:1.05; }
 .profile-economy-balance strong { color:#ffe08a; font-size:1.25rem; font-variant-numeric:tabular-nums; }
+.profile-economy-balance strong.cv-coin-balance-loading { width:auto; min-width:18px; min-height:18px; }
+.profile-economy-balance strong.cv-coin-balance-loading::after { width:14px; height:14px; }
+.profile-economy-balance strong.cv-coin-balance-unavailable::after { font-size:1rem; }
 .profile-economy-balance small { margin-top:.2rem; color:var(--muted); font-size:.58rem; font-weight:900; letter-spacing:.1em; }
 .profile-economy-status { min-height:1.2rem; margin:0 0 .75rem; color:var(--muted); font-size:.82rem; }
 .profile-cosmetic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }

@@ -163,6 +163,10 @@ a { color: inherit; }
 .cv-wallet-badge > img { width:1.72rem; height:1.72rem; flex:none; object-fit:contain; border-radius:50%; mix-blend-mode:screen; filter:drop-shadow(0 0 5px rgba(255,199,72,.36)); }
 .cv-wallet-badge > span { display:grid; justify-items:start; gap:.02rem; line-height:1; }
 .cv-wallet-badge strong { color:#ffe4a0; font-size:.75rem; font-weight:950; }
+.cv-coin-balance-loading { display:inline-block; min-width:14px; min-height:14px; color:transparent !important; font-size:0 !important; vertical-align:middle; }
+.cv-coin-balance-loading::after { content:""; display:inline-block; width:12px; height:12px; border:2px solid rgba(255,224,138,.25); border-top-color:#ffe08a; border-radius:50%; animation:cv-coin-spin .72s linear infinite; vertical-align:middle; }
+.cv-coin-balance-unavailable::after { content:"—"; color:#b9c8dc; font-size:.8rem; }
+@keyframes cv-coin-spin { to { transform:rotate(360deg); } }
 .cv-wallet-badge small { color:#cbb88e; font-size:.48rem; font-weight:900; letter-spacing:.1em; }
 
 .favorite-button,

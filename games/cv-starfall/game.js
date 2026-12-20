@@ -265,6 +265,7 @@
   let prismaAccountAuthorized = false;
   let accountUnlockedShipIds = new Set();
   let accountShipProgressLoaded = false;
+  let accountShipHydrationPending = Boolean(window.CV_GAMES_PROFILE?.getProfile?.()?.accountId);
   let accountShipLoadRevision = 0;
   let accountShipWriteChain = Promise.resolve();
   let shipSelectionRevision = 0;
@@ -280,6 +281,11 @@
     { id: 'star-legend', icon: '🌌', title: 'Lenda das estrelas', description: 'Alcance a onda 50.', metric: 'bestWaveReached', target: 50, unit: 'ondas' },
     { id: 'ability-collector', icon: '✨', title: 'Mestre das naves', description: 'Use a habilidade de cada nave disponível para este perfil.', metric: 'abilityShips', target: abilityShipsTarget(), unit: 'naves' }
   ];
+  const starfallAchievementRewards = Object.freeze({
+    'first-flight':10, 'guardian-hunter':25, 'clean-orbit':15,
+    'daily-pilot':20, 'planet-hopper':30, 'star-legend':40,
+    'ability-collector':25
+  });
   const zones = [
     { name: 'Órbita Azul', colors: ['#07132b', '#111d36'], stars: '190,220,255' },
     { name: 'Marte Rubro', colors: ['#29101d', '#361a2b'], stars: '255,196,177' },
@@ -1590,6 +1596,7 @@
     if (!Number.isFinite(Number(amount))) return;
     let changed = false;
     let newlyCompleted = false;
+    let completedDailyMission = false;
     const legacyMission = championshipMissions.find((item) => item.id === metric);
     if (legacyMission) {
       const before = Math.max(0, Number(championshipProgress[metric]) || 0);
@@ -1608,13 +1615,17 @@
         : Math.min(mission.target, before + Math.max(0, Math.floor(Number(amount) || 0)));
       dailyState.progress[mission.id] = next;
       changed ||= next !== before;
-      newlyCompleted ||= next >= mission.target && before < mission.target;
+      if (next >= mission.target && before < mission.target) {
+        newlyCompleted = true;
+        completedDailyMission = true;
+      }
     }
     championshipProgress.dailyMissionState = dailyState;
     if (changed) {
       scheduleChampionshipCloudSave();
       if (championshipUi.modal && !championshipUi.modal.hidden) renderChampionshipMenu();
-      if (newlyCompleted) toast('MISSÃO DIÁRIA CONCLUÍDA · RESGATE SUA RECOMPENSA ANTES DA VIRADA');
+      if (completedDailyMission) dailyMissionCompletionToast();
+      else if (newlyCompleted) toast('MISSÃO CONCLUÍDA · RESGATE SUA RECOMPENSA NO MENU');
     }
   }
   async function openChampionshipMenu() {
@@ -1875,6 +1886,10 @@
   function saveAchievementProgress() {
     try { localStorage.setItem(achievementStorageKey(), JSON.stringify(state.achievementProgress)); } catch { /* As conquistas continuam visíveis nesta sessão. */ }
   }
+  function isStarfallAchievementUnlocked(id) {
+    if (!state.achievementProgress) state.achievementProgress = readAchievementProgress();
+    return Boolean(state.achievementProgress?.unlocked?.[String(id || '')]);
+  }
   function achievementValue(definition) {
     const value = state.achievementProgress?.[definition.metric];
     return definition.metric === 'abilityShips' ? (Array.isArray(value) ? value.length : 0) : Math.max(0, Number(value) || 0);
@@ -1932,7 +1947,22 @@
       const description = document.createElement('p'); description.textContent = definition.description;
       body.append(title, description);
       if (unlocked) {
-        const status = document.createElement('span'); status.className = 'ach-status'; status.textContent = 'Conquista desbloqueada'; body.append(status);
+        const rewardId = `starfall:${definition.id}`;
+        const reward = starfallAchievementRewards[definition.id] || 0;
+        const walletLoading = Boolean(window.CV_GAMES_WALLET?.isBalanceLoading?.());
+        const claim = walletLoading ? null : window.CV_GAMES_WALLET?.getAchievementClaims?.()?.[rewardId];
+        if (claim) {
+          const status = document.createElement('span'); status.className = 'ach-status';
+          status.textContent = `Recompensa resgatada · +${Number(claim.reward) || reward} CV Coins`;
+          body.append(status);
+        } else {
+          const rewardButton = document.createElement('button');
+          rewardButton.className = 'ach-reward-button'; rewardButton.type = 'button';
+          rewardButton.textContent = walletLoading ? 'CARREGANDO CONTA…' : `RESGATAR +${reward} CV COINS`;
+          rewardButton.disabled = walletLoading;
+          rewardButton.addEventListener('click', () => { void claimStarfallAchievement(rewardId, rewardButton); });
+          body.append(rewardButton);
+        }
       } else {
         const progress = document.createElement('span'); progress.className = 'ach-progress';
         const amount = document.createElement('b'); amount.textContent = `${value}/${target}`;
@@ -1944,6 +1974,20 @@
       }
       card.append(icon, body); ui.achievementsList.append(card);
     });
+  }
+  async function claimStarfallAchievement(rewardId, button) {
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'RESGATANDO…';
+    try {
+      const result = await window.CV_GAMES_WALLET?.claimAchievement?.(rewardId);
+      if (!result?.ok) throw new Error('Não foi possível confirmar o resgate.');
+      toast(`CONQUISTA RESGATADA · +${Number(result.amount) || starfallAchievementRewards[rewardId.slice(9)] || 0} CV COINS`);
+    } catch (error) {
+      toast(error?.message || 'NÃO FOI POSSÍVEL RESGATAR A RECOMPENSA');
+    } finally {
+      renderAchievements();
+    }
   }
   function recordAchievementEvent(eventName, value) {
     if (!state.achievementProgress) state.achievementProgress = readAchievementProgress();
@@ -2101,6 +2145,7 @@
   function clearAccountShipProgress() {
     accountUnlockedShipIds = new Set();
     accountShipProgressLoaded = false;
+    accountShipHydrationPending = false;
     prismaAccountAuthorized = false;
     state.bestCompletedWave = readBestWave();
     state.selectedSkin = readSkin();
@@ -2142,9 +2187,13 @@
     if (!isAuthorizedPilotNickname(profileAtLoad)) {
       accountUnlockedShipIds = new Set();
       accountShipProgressLoaded = false;
+      accountShipHydrationPending = false;
       prismaAccountAuthorized = false;
+      updateEquippedShip();
       return;
     }
+    accountShipHydrationPending = true;
+    updateEquippedShip();
     const selectionRevisionAtLoad = shipSelectionRevision;
     const auth = window.CV_GAMES_AUTH;
     if (!auth?.client) { clearAccountShipProgress(); return; }
@@ -2186,12 +2235,14 @@
         ? cloudSelected
         : canSelectAccountShip(localSelected) ? localSelected : 'aurora';
       try { localStorage.setItem('cv-games-cv-starfall-skin', state.selectedSkin); } catch { /* A escolha vale nesta sessão. */ }
+      accountShipHydrationPending = false;
       renderSkinPicker(); updateEquippedShip(); updateHud(); updateAdminToolsUI(); void refreshRankAdminAccess();
       await persistAccountShipProgress();
     } catch {
       if (!isCurrentLoad()) return;
       accountUnlockedShipIds = new Set();
       accountShipProgressLoaded = false;
+      accountShipHydrationPending = false;
       state.bestCompletedWave = readBestWave();
       state.selectedSkin = readSkin();
       renderSkinPicker(); updateEquippedShip(); updateHud(); updateAdminToolsUI(); void refreshRankAdminAccess();
@@ -2230,6 +2281,9 @@
 
   function updateEquippedShip() {
     if (!ui.equippedShip) return;
+    ui.equippedShip.classList.toggle('is-loading', accountShipHydrationPending);
+    ui.hubShipVisual?.classList.toggle('is-loading', accountShipHydrationPending);
+    ui.hubShipVisual?.closest('.starfall-hub-ship-name')?.classList.toggle('is-loading', accountShipHydrationPending);
     const skin = currentSkin();
     ui.panel?.classList.toggle('is-vulture-hud', skin.id === 'vulture');
     ui.panel?.classList.toggle('is-aurora-hud', skin.id === 'aurora');
@@ -3530,10 +3584,17 @@
     window.CV_GAME_AUDIO?.playTone(freq, duration, type, volume);
   }
   function toast(text) {
+    ui.toast.classList.remove('is-daily-mission');
     ui.toast.textContent = text;
     ui.toast.classList.remove('is-visible');
     void ui.toast.offsetWidth;
     ui.toast.classList.add('is-visible');
+  }
+  function dailyMissionCompletionToast() {
+    ui.toast.textContent = 'MISSÃO DIÁRIA CONCLUÍDA · RESGATE NO MENU';
+    ui.toast.classList.remove('is-visible', 'is-daily-mission');
+    void ui.toast.offsetWidth;
+    ui.toast.classList.add('is-visible', 'is-daily-mission');
   }
   function resetGame() {
     state.ferrumPressure = 0;
@@ -11130,6 +11191,7 @@
     accountShipLoadRevision++;
     accountUnlockedShipIds = new Set();
     accountShipProgressLoaded = false;
+    accountShipHydrationPending = Boolean(window.CV_GAMES_PROFILE?.getProfile?.()?.accountId);
     prismaAccountAuthorized = false;
     if (state.damageCounterEditing) finishDamageCounterEdit(false);
     secretShipUnlocks = readSecretShipUnlocks(activeNickname);
@@ -11213,6 +11275,7 @@
   }
   window.CV_STARFALL_PROFILE = Object.freeze({
     getCurrentNick:getProfileHubNickname,
+    getAchievementState:isStarfallAchievementUnlocked,
     isRankEligible:() => { const nickname = getProfileHubNickname(); return Boolean(nickname && isAuthorizedPilotNickname(nickname)); },
     connect:connectProfileHubNickname,
     disconnect:disconnectProfileHub
@@ -11931,6 +11994,8 @@
     if (event.key === window.CV_GAMES_PROFILE?.storageKey || event.key === 'cv-games-profile') handleProfileChange();
   });
   window.addEventListener('cv-games-wallet-change', (event) => {
+    renderAchievements();
+    if (event.detail?.loading || event.detail?.unavailable) return;
     const nickname = normalizeRankNickname(championshipProgress.nickname || rankNickname());
     const changedNickname = normalizeRankNickname(event.detail?.nickname || '');
     if (!changedNickname || changedNickname !== nickname) return;
@@ -13022,6 +13087,7 @@
       pauseGame();
       ui.status.textContent = 'Missão pausada ao sair da página.';
     }
+    if (!document.hidden && isAuthorizedPilotNickname(profileNickname())) void loadAccountShipProgress();
     if (!document.hidden && state.eclipsePhase === 'cinematic' && ui.eclipseVideo?.paused) ui.eclipseVideo.play()?.catch?.(() => {});
   });
   function moveDamageCounterWithPointer(event) {

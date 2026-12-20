@@ -728,8 +728,7 @@
   }
 
   function renderEconomyState(state) {
-    const balance = Number(state?.balance ?? window.CV_GAMES_WALLET?.getBalance?.() ?? 0);
-    setText('[data-economy-balance]', balance.toLocaleString('pt-BR'));
+    renderEconomyBalance(state);
     const status = document.querySelector('[data-economy-status]');
     const isConnected = Boolean(ownerSession?.user?.id && window.CV_GAMES_WALLET?.isAccountWallet?.());
     if (!isConnected) {
@@ -749,6 +748,20 @@
     renderDashboard();
   }
 
+  function renderEconomyBalance(state = null) {
+    const node = document.querySelector('[data-economy-balance]');
+    if (!node) return;
+    const wallet = window.CV_GAMES_WALLET;
+    const loading = Boolean(wallet?.isBalanceLoading?.());
+    const unavailable = Boolean(wallet?.isBalanceUnavailable?.());
+    const balance = Number(state?.balance ?? wallet?.getBalance?.() ?? 0);
+    node.classList.toggle('cv-coin-balance-loading', loading);
+    node.classList.toggle('cv-coin-balance-unavailable', unavailable);
+    node.textContent = loading || unavailable ? '' : balance.toLocaleString('pt-BR');
+    node.setAttribute('aria-label', loading ? 'Carregando saldo de CV Coins' : unavailable ? 'Saldo de CV Coins indisponível' : `${balance.toLocaleString('pt-BR')} CV Coins`);
+    node.setAttribute('aria-busy', String(loading));
+  }
+
   async function refreshEconomy(force = false) {
     const state = await window.CV_GAMES_WALLET?.getEconomyState?.(force);
     renderEconomyState(state);
@@ -756,6 +769,7 @@
 
   const init = async () => {
     renderProfileIdentity();
+    renderEconomyBalance();
     renderDashboard();
     prepareMenu();
     await refreshOwnerAccount();
@@ -897,7 +911,7 @@
     });
     window.addEventListener('cv-games-cosmetics-change', (event) => renderEconomyState(event.detail));
     window.addEventListener('cv-games-wallet-change', () => {
-      setText('[data-economy-balance]', Number(window.CV_GAMES_WALLET?.getBalance?.() || 0).toLocaleString('pt-BR'));
+      renderEconomyBalance();
     });
     window.addEventListener('storage', (event) => {
       if ([favoriteStorageKey, 'cv-games-stats', 'cv-games-achievements'].includes(event.key)) renderDashboard();
