@@ -149,7 +149,7 @@
     skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
     shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
     damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
-    deviceTypeIndicators: [], adminTools: null, adminClearWave: null, adminToggleBuffs: null, adminToggleCooldown: null, achievementsModal: $('[data-achievements-modal]'), achievementsList: $('[data-achievements-list]'), achievementsCount: $('[data-achievement-count]'), dailyStart: $('[data-start-daily]'), dailyRecord: $('[data-daily-record]'),
+    deviceTypeIndicators: [], adminTools: null, adminClearWave: null, adminToggleBuffs: null, adminToggleCooldown: null, achievementsModal: $('[data-achievements-modal]'), achievementsOpenButton: $('[data-open-achievements]'), achievementsRewardAlert: $('[data-achievement-reward-alert]'), achievementsList: $('[data-achievements-list]'), achievementsCount: $('[data-achievement-count]'), dailyStart: $('[data-start-daily]'), dailyRecord: $('[data-daily-record]'),
     dailySummaryModal: $('[data-daily-summary-modal]'), dailySummaryStart: $('[data-start-daily-again]'), dailySummaryDate: $('[data-daily-summary-date]'), dailySummaryResult: $('[data-daily-summary-result]'), dailySummaryRecord: $('[data-daily-summary-record]'), dailySummaryDetails: $('[data-daily-summary-details]'), runSummary: $('[data-run-summary]'), joystick: $('[data-joystick]'), joystickNub: $('[data-joystick-nub]'), controlHint: $('[data-control-hint]'),
     rankList: $('[data-rank-list]'), rankStatus: $('[data-rank-status]'), rankAdminPanel: $('[data-rank-admin]'), rankAdminReset: $('[data-rank-reset]'), rankAdminStatus: $('[data-rank-admin-status]'), rankDialog: $('[data-rank-dialog]'), rankDialogTitle: $('[data-rank-dialog-title]'), rankDialogKicker: $('[data-rank-dialog-kicker]'), rankDialogSummary: $('[data-rank-dialog-summary]'), rankDetailOverview: $('[data-rank-detail-overview]'), rankDetailSections: $('[data-rank-detail-sections]'), authorizedPilots: $('[data-authorized-pilots]'), authorizedPilotList: $('[data-authorized-pilot-list]'), copyAuthorizedPilots: $('[data-copy-authorized-pilots]'), authorizedPilotsStatus: $('[data-authorized-pilots-status]'), vultureScrapHud: $('[data-vulture-scrap-hud]'), vultureScrapCount: $('[data-vulture-scrap-count]'), vultureScrapFill: $('[data-vulture-scrap-fill]'), vultureScrapLabel: $('[data-vulture-scrap-label]'), vultureChargeMeter: $('[data-vulture-charge-meter]'), vultureChargeLabel: $('[data-vulture-charge-label]')
   };
@@ -1929,8 +1929,25 @@
     }
     renderAchievements();
   }
+  function updateAchievementRewardAlert() {
+    const button = ui.achievementsOpenButton;
+    const badge = ui.achievementsRewardAlert;
+    if (!button || !badge) return;
+    const wallet = window.CV_GAMES_WALLET;
+    const walletUnavailable = Boolean(wallet?.isBalanceLoading?.() || wallet?.isBalanceUnavailable?.());
+    const claims = walletUnavailable ? null : wallet?.getAchievementClaims?.();
+    const hasClaimableReward = Boolean(claims && typeof claims === 'object' && !Array.isArray(claims))
+      && starfallAchievements.some((definition) => {
+        if (achievementValue(definition) < achievementTarget(definition)) return false;
+        const rewardId = `starfall:${definition.id}`;
+        return (starfallAchievementRewards[definition.id] || 0) > 0 && !claims[rewardId];
+      });
+    badge.hidden = !hasClaimableReward;
+    button.setAttribute('aria-label', hasClaimableReward ? 'Conquistas · há CV Coins para coletar' : 'Conquistas');
+  }
   function renderAchievements() {
     if (!state.achievementProgress) state.achievementProgress = readAchievementProgress();
+    updateAchievementRewardAlert();
     const unlockedCount = starfallAchievements.filter((item) => achievementValue(item) >= achievementTarget(item)).length;
     if (ui.achievementsCount) ui.achievementsCount.textContent = `${unlockedCount}/${starfallAchievements.length}`;
     const unlockedLabel = $('[data-achievements-unlocked]');
@@ -2865,7 +2882,6 @@
       const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
       enemy.tempestRepulse = { time:.32, total:.32, vx:Math.cos(angle) * 92, vy:Math.sin(angle) * 92, spin:(enemy.x < summon.x ? -1 : 1) * .8 };
       if (summon.kind === 'spino' || summon.kind === 'rex' || summon.kind === 'carno') enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, summon.kind === 'spino' ? 1.4 : .8);
-      if (summon.kind === 'trike') enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, 1.8);
       if (summon.kind === 'rex') {
         enemy.saurionAttackSlowTime = Math.max(enemy.saurionAttackSlowTime || 0, 1.8);
         enemy.saurionAttackSlowFactor = .94;
@@ -2873,7 +2889,7 @@
       if (summon.kind === 'carno') enemy.saurionSlowTime = Math.max(enemy.saurionSlowTime || 0, 1.8);
       if (summon.kind === 'titan') applySaurionDamage(enemy, .04, .012, summon.saurionUltDamageScale);
     }
-    if (summon.kind === 'trike') summon.provokeTime = 1.8;
+    if (summon.kind === 'trike') applySaurionTauntToSomeEnemies(summon, state.enemies.filter((enemy) => !enemy.dead && distance(summon, enemy) <= mobileSize(410) + enemy.r), 1.8);
     if (summon.kind === 'ankyl' && state.saurionAnkylShieldCooldown <= 0) {
       state.saurionAnkylShieldCooldown = SAURION_ANKYL_SHIELD_COOLDOWN;
       if (restoreOneShield()) state.effects.push({ type:'saurion-ankyl-shield', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(72), followPlayer:true, life:.72, total:.72 });
@@ -4398,9 +4414,26 @@
     }
     const rabbit = state.megumiRabbits.filter((shikigami) => shikigami.life > 0).sort((a, b) => distance(enemy || state.player, a) - distance(enemy || state.player, b))[0];
     if (rabbit) return rabbit;
-    const saurionDecoy = currentSkin().id === 'saurion-primal' ? saurionSummons().find((summon) => summon.kind === 'trike' && summon.provokeTime > 0) : null;
-    if (currentSkin().id === 'saurion-primal' && saurionDecoy?.kind === 'trike' && saurionDecoy.provokeTime > 0) return saurionDecoy;
+    const isSaurionBoss = Boolean(enemy && (enemy.kind === 'boss' || enemy.isMiniBoss));
+    if (currentSkin().id === 'saurion-primal' && enemy && !isSaurionBoss && enemy.saurionTauntTime > 0) {
+      const tauntTarget = enemy.saurionTauntTarget;
+      if (tauntTarget && saurionSummons().includes(tauntTarget)) return tauntTarget;
+    }
     return state.player;
+  }
+  function applySaurionTauntToSomeEnemies(summon, enemies, duration) {
+    if (!summon || summon.kind !== 'trike' || !(duration > 0)) return 0;
+    const eligible = enemies.filter((enemy) => !enemy.dead && enemy.kind !== 'boss' && !enemy.isMiniBoss);
+    if (!eligible.length) return 0;
+    const targetCount = Math.min(3, Math.max(1, Math.floor(eligible.length * .4)));
+    for (let index = 0; index < targetCount; index++) {
+      const chosenIndex = Math.floor(randomUnit('ability') * eligible.length);
+      const [enemy] = eligible.splice(chosenIndex, 1);
+      if (!enemy) continue;
+      enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, duration);
+      enemy.saurionTauntTarget = summon;
+    }
+    return targetCount;
   }
   function enemyFire(enemy) {
     if (megumiShadowCloakActive() || vultureCloakActive()) return;
@@ -7422,7 +7455,7 @@
       attackCooldown:.65, stompCooldown:6,
       tailCooldown:creature.kind === 'spino' ? 2.5 : creature.kind === 'titan' ? 1.1 : creature.kind === 'ankyl' ? 2.2 : 10,
       rushCooldown:creature.kind === 'trike' ? .15 : 1.8,
-      provokeTime:0, fearTime:0, dashTime:0, dashDirection:1, dashHit:new Set(), trampleCooldowns:new Map(), tailPose:0, commandCooldown:0, rageUsed:false,
+      fearTime:0, dashTime:0, dashDirection:1, dashHit:new Set(), trampleCooldowns:new Map(), tailPose:0, commandCooldown:0, rageUsed:false,
       saurionUltimateTemporary:Boolean(options.ultimateTemporary), saurionUltDamageScale:options.ultimateTemporary ? SAURION_ULTIMATE_DAMAGE_SCALE : 1
     };
     summon.maxHp = summon.hp;
@@ -7492,7 +7525,6 @@
       const angle = Math.atan2(enemy.y - summon.y, enemy.x - summon.x);
       enemy.tempestRepulse = { time:.48, total:.48, vx:Math.cos(angle) * 145, vy:Math.sin(angle) * 145, spin:(enemy.x < summon.x ? -1 : 1) * 1.3 };
       if (summon.kind === 'spino') enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 2.2);
-      if (summon.kind === 'trike') { enemy.saurionTauntTime = Math.max(enemy.saurionTauntTime || 0, 8); summon.provokeTime = 8; }
       if (summon.kind === 'rex') {
         enemy.saurionFearTime = Math.max(enemy.saurionFearTime || 0, 8);
         enemy.saurionAttackSlowTime = Math.max(enemy.saurionAttackSlowTime || 0, 8);
@@ -7504,6 +7536,7 @@
       }
       if (summon.kind === 'titan') applySaurionDamage(enemy, .10, .025, summon.saurionUltDamageScale);
     }
+    if (summon.kind === 'trike') applySaurionTauntToSomeEnemies(summon, state.enemies.filter((enemy) => !enemy.dead && distance(summon, enemy) <= mobileSize(410) + enemy.r), 8);
     if ((summon.kind === 'rex' || summon.kind === 'carno') && state.saurionPlayerBuffCooldown <= 0) {
       state.saurionPlayerBuffCooldown = SAURION_PLAYER_BUFF_COOLDOWN;
       state.saurionPlayerBuffTime = 8;
@@ -7695,7 +7728,6 @@
     summon.stompCooldown -= dt;
     summon.tailCooldown -= dt;
     summon.commandCooldown = Math.max(0, summon.commandCooldown - dt);
-    summon.provokeTime = Math.max(0, summon.provokeTime - dt);
     summon.fearTime = Math.max(0, summon.fearTime - dt);
     if (summon.life <= 0 || summon.hp <= 0) {
       finishSaurionSummon(summon, summon.hp <= 0 ? 'destroyed' : 'expired');
@@ -8409,6 +8441,7 @@
       let angle = Math.atan2(aimTarget.y - enemy.y, aimTarget.x - enemy.x);
       enemy.saurionFearTime = Math.max(0, (enemy.saurionFearTime || 0) - dt);
       enemy.saurionTauntTime = Math.max(0, (enemy.saurionTauntTime || 0) - dt);
+      if (enemy.saurionTauntTime <= 0 || enemy.kind === 'boss' || enemy.isMiniBoss) enemy.saurionTauntTarget = null;
       enemy.saurionSlowTime = Math.max(0, (enemy.saurionSlowTime || 0) - dt);
       enemy.saurionAttackSlowTime = Math.max(0, (enemy.saurionAttackSlowTime || 0) - dt);
       enemy.utahraptorPinnedTime = Math.max(0, (enemy.utahraptorPinnedTime || 0) - dt);
@@ -9131,7 +9164,7 @@
       const fade = clamp(summon.life / .5, 0, 1);
       if (summon.kind === 'utahraptor') {
         for (const raptor of summon.raptors || []) {
-          const height = mobileSize(58);
+          const height = mobileSize(76);
           ctx.save(); ctx.translate(raptor.x, raptor.y); ctx.rotate((raptor.angle ?? -Math.PI / 2) - Math.PI / 2);
           ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fade;
           if (raptor.dashTime > 0) {
@@ -11519,6 +11552,8 @@
     secretShipUnlocks = readSecretShipUnlocks(activeNickname);
     state.best = readBest();
     state.bestCompletedWave = readBestWave();
+    state.achievementProgress = readAchievementProgress();
+    renderAchievements();
     state.selectedSkin = 'aurora';
     state.skinBeforeDaily = '';
     if (!isDeveloperProfile()) {
