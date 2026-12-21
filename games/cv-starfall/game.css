@@ -1350,6 +1350,29 @@ body[data-cv-starfall-state="playing"] .starfall-primary-ability[aria-pressed="t
 }
 @media(prefers-reduced-motion:reduce) { .starfall-tempest-ult.is-ready { animation:none; filter:drop-shadow(0 0 10px rgba(91,156,255,.65)); } }
 
+/* Flashblade: six-segment Dança Supersônica charge and its G ultimate. */
+.starfall-flashblade-ult-meter[hidden],.starfall-flashblade-ult[hidden] { display:none !important; }
+.starfall-flashblade-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; width:min(43vw,15rem); aspect-ratio:2172/724; pointer-events:none; filter:drop-shadow(0 0 8px rgba(255,188,75,.24)); }
+.starfall-flashblade-ult-meter > img,.starfall-flashblade-ult img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.starfall-flashblade-ult-segments { position:absolute; left:28%; right:9%; top:43.5%; bottom:31.8%; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1.2%; }
+.starfall-flashblade-ult-segments i { position:relative; display:block; overflow:hidden; clip-path:polygon(17% 0,100% 0,82% 100%,0 100%); }
+.starfall-flashblade-ult-segments i::before { position:absolute; inset:2px 0; width:var(--charge-fill,0%); content:""; background:linear-gradient(180deg,#fff9dc 0%,#ffd477 46%,#e88924 100%); box-shadow:0 0 10px rgba(255,182,56,.86); transition:width .18s ease; }
+.starfall-flashblade-ult-count { position:absolute; right:7.7%; top:51%; min-width:1.4rem; color:#fff4d5; font-size:clamp(.46rem,1.2vw,.64rem); font-weight:1000; line-height:1; text-align:center; text-shadow:0 1px 4px #1b1006,0 0 8px #ffb940; }
+.starfall-flashblade-ult-meter.is-charged { filter:drop-shadow(0 0 13px rgba(255,187,69,.86)); }
+.starfall-flashblade-ult-meter.is-active { filter:drop-shadow(0 0 12px rgba(255,210,122,.72)); }
+.starfall-flashblade-ult { position:absolute; z-index:3; right:.85rem; bottom:4.25rem; display:block; width:11rem; min-width:11rem; height:4.4rem; padding:0; border:0; border-radius:.6rem; background:transparent; opacity:.35; filter:drop-shadow(0 0 6px rgba(255,177,49,.2)); cursor:pointer; touch-action:manipulation; transition:opacity .18s ease,filter .18s ease,transform .18s ease; }
+.starfall-flashblade-ult small { position:absolute; z-index:1; top:.12rem; right:.1rem; display:grid; width:1rem; height:1rem; place-items:center; border:1px solid rgba(255,240,180,.9); border-radius:50%; background:#382410; color:#fff4d5; font-size:.56rem; font-weight:950; }
+.starfall-flashblade-ult.is-ready { opacity:.98; animation:starfall-flashblade-ready 1.25s ease-in-out infinite alternate; }
+.starfall-flashblade-ult.is-ready:hover,.starfall-flashblade-ult.is-ready:focus-visible { opacity:1; filter:drop-shadow(0 0 16px rgba(255,192,80,.9)); transform:translateY(-1px); }
+.starfall-flashblade-ult:disabled { cursor:not-allowed; }
+@keyframes starfall-flashblade-ready { from { filter:drop-shadow(0 0 5px rgba(255,177,49,.26)); } to { filter:drop-shadow(0 0 15px rgba(255,205,99,.86)); } }
+@media(max-width:700px) {
+  .starfall-game-panel.is-flashblade-hud .starfall-flashblade-ult-meter:not([hidden]) { position:fixed; right:max(.65rem,env(safe-area-inset-right,0px)); bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .7rem); width:min(43vw,11rem); z-index:10000; }
+  body[data-cv-starfall-state="playing"] .starfall-flashblade-ult:not([hidden]) { position:fixed; left:max(.65rem,env(safe-area-inset-left,0px)); right:auto; bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .75rem); width:min(8.2rem,38vw); min-width:0; height:3.3rem; z-index:10002; }
+  body[data-cv-starfall-state="playing"] .starfall-flashblade-ult small { top:-.2rem; right:-.12rem; }
+}
+@media(prefers-reduced-motion:reduce) { .starfall-flashblade-ult.is-ready { animation:none; filter:drop-shadow(0 0 10px rgba(255,192,80,.65)); } }
+
 /* Saurion: nine-segment pack charge and its G ultimate. */
 .starfall-saurion-ult-meter[hidden],.starfall-saurion-ult[hidden] { display:none !important; }
 .starfall-saurion-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; width:min(43vw,15rem); aspect-ratio:2172/724; pointer-events:none; filter:drop-shadow(0 0 8px rgba(116,255,43,.24)); }
