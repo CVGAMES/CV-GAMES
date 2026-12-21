@@ -209,7 +209,7 @@
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
     { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas: cada fragmento intercepta um tiro e o converte em projétil teleguiado; os fragmentos intactos são lançados contra inimigos ao final.' },
-    { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com quatro Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, E lança adagas suspensas e Q marca o alvo do Rolo Compressor.' },
+    { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com oito Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, cada toque em E lança duas ou três adagas sem recarga, até 20; Q marca o alvo do Rolo Compressor.' },
     { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
@@ -232,7 +232,7 @@
   const shipAbilityDetails = Object.freeze({
     aurora: { e:'Explosão Nova · causa dano em uma área ao redor da nave. Um acerto efetivo carrega um segmento do G; durante a Coroa da Hipernova, E converge as estrelas restantes na área atingida para a finalização. Com carga parcial do G, toque E duas vezes rapidamente: a segunda ativação consome as cargas, empurra os inimigos e redireciona tiros próximos em direções aleatórias; essa variação não causa dano direto. Recarga: 22s.', q:'Elo Estelar · conecta até dez alvos por 7s e pulsa a cada 0,78s. Contra um chefe sozinho, concentra os pulsos nele. Cada vida perdida pela Aurora durante o Elo causa 2 de dano a cada alvo conectado. Melhorias prolongam a duração até 9s, elevam o dano dos pulsos até 3 e reduzem a recarga de 24s para 18s. Acertos efetivos carregam o G; durante a ult, o Elo guia os disparos das estrelas pelos alvos conectados.' },
     aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.' },
-    chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar. Durante a Parada Temporal, cada toque em E suspende quatro Lâminas Cronométricas; até 20 por Ultimate, em cinco salvas. Elas voam para o inimigo mais próximo quando o tempo retorna.', q:'Ecos repetem os disparos da nave após 0,30s. Durante a Parada Temporal, Q marca o inimigo mais forte para o Rolo Compressor: ele cai quando o tempo retorna, atravessa alvos, causa dano em área, empurra sobreviventes e explode depois de meio segundo. Melhorias aumentam a duração máxima da Ultimate de 5s até 9s.' },
+    chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar. Durante a Parada Temporal, cada toque em E suspende duas ou três Lâminas Cronométricas, sem recarga, até 20 por Ultimate. Elas voam mais rápido para o inimigo mais próximo quando o tempo retorna.', q:'Ecos repetem os disparos da nave após 0,30s. Durante a Parada Temporal, Q marca o inimigo mais forte para o Rolo Compressor: ele cai quando o tempo retorna, atravessa alvos, causa dano em área, empurra sobreviventes e explode depois de meio segundo. Melhorias aumentam a duração máxima da Ultimate de 5s até 9s.' },
     tempest: { e:'O Poço Negro é disparado na direção da nave e curva suavemente conforme ela se move. A singularidade puxa inimigos por 7 segundos e causa dano periódico reduzido; melhorias prolongam a duração até 10s.', q:'A Maré Reversa afasta inimigos, causa mais dano, desvia tiros comuns em 40% das vezes e redireciona alguns contra os adversários. Também protege a nave por um instante. Começa com quatro cargas, pode chegar a seis; ao gastar todas, recupera o conjunto após 24s, ou 18s com melhorias.' },
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.' },
     redshift: { e:'O Escudo de Retorno reflete projéteis que atingem a nave durante a proteção. Melhorias aumentam duração e dano e reduzem a recarga.', q:'O Perímetro de Cerco acompanha a nave com feixes cortantes. Inimigos que cruzam as linhas recebem dano. Melhorias ampliam a duração de 6s para 8s e podem reduzir a recarga de 28s para 22s.' },
@@ -248,7 +248,7 @@
   const SAURION_SUMMON_SLOT_COOLDOWN = 18;
   const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
-  const CHRONOS_ULTIMATE_CHARGE_MAX = 4;
+  const CHRONOS_ULTIMATE_CHARGE_MAX = 8;
   const SAURION_ULTIMATE_CHARGE_INTERVAL = .34;
   const SAURION_ULTIMATE_CHARGE_ON_HIT = .037;
   const SAURION_ULTIMATE_CHARGE_ON_KILL = .055;
@@ -2071,7 +2071,7 @@
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
-    if (skin.id === 'chronos') return 'E 22s · Q 24s→18s · Ecos 70%→85% por 6→8s · G: 4 fragmentos · Parada 5→9s';
+    if (skin.id === 'chronos') return 'E 22s · Q 24s→18s · Ecos 70%→85% por 6→8s · G: 8 fragmentos · Parada 5→9s';
     if (skin.id === 'aurora') return 'E 22s · Q 24s→18s · 8→10 alvos por 7→9s · pulso até 3';
     if (skin.id === 'aegis') return 'E 30s→27s · 1 carga de escudo temporária por 9s · Q 36s→33s · 3→4 sentinelas por 5→6s';
     if (skin.id === 'redshift') return 'E 30s→25s · Q 28s→22s · duração do Q até 8s';
@@ -2893,9 +2893,10 @@
     if (!ui.chronosUltMeter || !ui.chronosUlt) return;
     const isChronos = currentSkin().id === 'chronos';
     const show = isChronos && ['playing','paused','upgrade'].includes(state.mode);
-    const charge = clamp(Number(state.chronosUltCharge) || 0, 0, CHRONOS_ULTIMATE_CHARGE_MAX);
+    const fragments = clamp(Number(state.chronosUltCharge) || 0, 0, CHRONOS_ULTIMATE_CHARGE_MAX);
+    const charge = fragments / 2;
     const active = Boolean(state.chronosUlt?.life > 0);
-    const ready = charge >= CHRONOS_ULTIMATE_CHARGE_MAX && !active;
+    const ready = fragments >= CHRONOS_ULTIMATE_CHARGE_MAX && !active;
     ui.chronosUltMeter.hidden = !show;
     ui.chronosUlt.hidden = !show || !ready;
     if (ui.chronosTimeStopOverlay) ui.chronosTimeStopOverlay.hidden = !show || !active;
@@ -2906,12 +2907,12 @@
       segment.classList.toggle('is-filled', fill >= 1);
       segment.classList.toggle('is-partial', fill > 0 && fill < 1);
     });
-    const text = String(Math.floor(charge)) + '/' + CHRONOS_ULTIMATE_CHARGE_MAX;
+    const text = String(Math.floor(fragments)) + '/' + CHRONOS_ULTIMATE_CHARGE_MAX;
     if (ui.chronosUltCount) ui.chronosUltCount.textContent = text;
-    ui.chronosUltMeter.setAttribute('aria-valuenow', String(charge));
+    ui.chronosUltMeter.setAttribute('aria-valuenow', String(fragments));
     ui.chronosUltMeter.setAttribute('aria-label', active
       ? 'Parada Temporal ativa · ' + Math.ceil(state.chronosUlt.life) + ' segundos restantes'
-      : 'Fragmentos de Tempo coletados · ' + text);
+      : 'Fragmentos de Tempo coletados · ' + text + ' · cada segmento exige dois fragmentos');
     ui.chronosUltMeter.classList.toggle('is-charged', ready);
     ui.chronosUltMeter.classList.toggle('is-active', active);
     ui.chronosUlt.disabled = !ready || state.mode !== 'playing';
@@ -2919,13 +2920,16 @@
     ui.chronosUlt.classList.toggle('is-active', active);
     ui.chronosUlt.setAttribute('aria-label', active
       ? 'Parada Temporal ativa · ' + state.chronosUlt.life.toFixed(1).replace('.', ',') + ' segundos restantes'
-      : ready ? 'Ativar Parada Temporal · tecla G' : 'Parada Temporal · colete quatro Fragmentos de Tempo');
+      : ready ? 'Ativar Parada Temporal · tecla G' : 'Parada Temporal · colete oito Fragmentos de Tempo');
     ui.chronosUlt.title = active
       ? 'Parada Temporal · ' + state.chronosUlt.life.toFixed(1).replace('.', ',') + 's restantes · E lança adagas · Q marca o Rolo Compressor'
-      : ready ? 'G · Parada Temporal · E lança até 20 adagas em cinco salvas; Q marca o Rolo Compressor · ' + chronosTimeStopDuration() + 's'
-      : 'Colete quatro Fragmentos de Tempo para carregar a Ultimate';
+      : ready ? 'G · Parada Temporal · E lança até 20 adagas em salvas de duas ou três; Q marca o Rolo Compressor · ' + chronosTimeStopDuration() + 's'
+      : 'Colete oito Fragmentos de Tempo para carregar a Ultimate';
     const timer = ui.chronosTimeStopOverlay?.querySelector('[data-chronos-time-stop-timer]');
-    if (timer) timer.textContent = active ? state.chronosUlt.life.toFixed(1).replace('.', ',') + 's' : '';
+    if (timer) {
+      timer.textContent = active ? state.chronosUlt.life.toFixed(1).replace('.', ',') + 's' : '';
+      if (active) ui.chronosTimeStopOverlay?.setAttribute('aria-label', 'Tempo restante da Parada Temporal: ' + timer.textContent);
+    }
   }
   function addSaurionUltCharge(amount) {
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
@@ -3355,18 +3359,18 @@
     if (skin.id === 'chronos' && state.chronosUlt) {
       const timeStop = state.chronosUlt;
       const daggersRemaining = Math.max(0, 20 - (timeStop.daggersThrown || 0));
-      const eReady = timeStop.eCooldown <= 0 && daggersRemaining > 0;
+      const eReady = daggersRemaining > 0;
       if (ui.ability) {
         ui.ability.disabled = state.mode !== 'playing' || !eReady;
         ui.ability.textContent = daggersRemaining > 0 ? '⌖' : '✓';
         ui.ability.title = daggersRemaining > 0
-          ? 'Lâminas Cronométricas · E lança quatro adagas · ' + daggersRemaining + ' de 20 restantes' + (timeStop.eCooldown > 0 ? ' · pronta em ' + timeStop.eCooldown.toFixed(1).replace('.', ',') + 's' : '')
+          ? 'Lâminas Cronométricas · E lança duas ou três adagas sem recarga · ' + daggersRemaining + ' de 20 restantes'
           : 'As 20 Lâminas Cronométricas desta Parada Temporal já foram lançadas';
         ui.ability.setAttribute('aria-label', ui.ability.title);
       }
       if (ui.abilityCooldown) {
         ui.abilityCooldown.hidden = false;
-        ui.abilityCooldown.textContent = daggersRemaining <= 0 ? '0/20' : eReady ? daggersRemaining + '/20' : daggersRemaining + ' · ' + timeStop.eCooldown.toFixed(1).replace('.', ',') + 's';
+        ui.abilityCooldown.textContent = daggersRemaining + '/20';
       }
       if (ui.eclipseQ) {
         ui.eclipseQ.disabled = state.mode !== 'playing' || timeStop.qUsed;
@@ -3560,7 +3564,7 @@
     ]);
     if (skin.id === 'chronos') abilityDetails.push([
       'ULTIMATE · G', 'Parada Temporal',
-      'Colete quatro Fragmentos de Tempo deixados por inimigos, ataques e fases de chefes. G congela inimigos, tiros e disparos automáticos por 5 segundos; a melhoria Instante Eterno aumenta a duração em 1 segundo por nível, até 9s. Durante a parada, cada toque em E suspende quatro adagas, até 20 por Ultimate. Elas voam ao inimigo mais próximo quando o tempo volta; cada uma causa 1,15 de dano base (0,83 contra chefes), antes de bônus. Q marca o inimigo mais forte uma vez; quando o tempo retorna, o Rolo Compressor cai sobre a marca, atinge os inimigos no caminho, causa impacto em área, empurra sobreviventes e explode após meio segundo.'
+      'Colete oito Fragmentos de Tempo deixados por inimigos, ataques e fases de chefes; cada dois fragmentos completam um dos quatro segmentos. G congela inimigos, tiros e disparos automáticos por 5 segundos; a melhoria Instante Eterno aumenta a duração em 1 segundo por nível, até 9s. Durante a parada, cada toque em E suspende duas ou três adagas, sem recarga, até 20 por Ultimate. Elas voam mais rápido ao inimigo mais próximo quando o tempo volta; cada uma causa 1,15 de dano base (0,83 contra chefes), antes de bônus. Q marca o inimigo mais forte uma vez; quando o tempo retorna, o Rolo Compressor cai sobre a marca, atinge os inimigos no caminho, causa impacto em área, empurra sobreviventes e explode após meio segundo.'
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -7215,13 +7219,12 @@
     if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || state.chronosUlt || state.chronosUltCharge < CHRONOS_ULTIMATE_CHARGE_MAX) return false;
     const duration = chronosTimeStopDuration();
     state.chronosUltCharge = 0;
-    state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, rollerMark:null, eCooldown:0, qUsed:false };
+    state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, rollerMark:null, qUsed:false };
     state.effects.push({ type:'chronos-time-stop-pulse', x:state.player.x, y:state.player.y, life:.9, total:.9 });
     ui.stage?.classList.add('starfall-chronos-time-stopped');
     try { chronosTimeStopAudio.currentTime = 0; void chronosTimeStopAudio.play().catch(() => {}); } catch {}
     burst(state.player.x, state.player.y, '#c77aff', 28, 175);
     recordAchievementEvent('ship-ability', 'chronos');
-    toast('PARADA TEMPORAL · ' + duration + 's · E ADAGAS · Q ROLO COMPRESSOR');
     tone(410, .28, 'sine', .045);
     updateChronosUltHud();
     updateAbilityButton();
@@ -7229,19 +7232,18 @@
   }
   function activateChronosDaggers() {
     const ultimate = state.chronosUlt;
-    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || !ultimate || ultimate.eCooldown > 0 || ultimate.daggersThrown >= 20) return false;
+    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || !ultimate || ultimate.daggersThrown >= 20) return false;
     const target = nearestEnemy();
-    const count = Math.min(4, 20 - ultimate.daggersThrown);
+    const remaining = 20 - ultimate.daggersThrown;
+    let count = 2 + Math.floor(randomUnit('ability') * 2);
+    if (remaining - count === 1) count = count === 2 ? 3 : 2;
+    count = Math.min(count, remaining);
     const baseAngle = target ? Math.atan2(target.y - state.player.y, target.x - state.player.x) : -Math.PI / 2;
     for (let index = 0; index < count; index++) {
       const spread = ((ultimate.daggersThrown + index) - 9.5) * .025 + random(-.012, .012, 'ability');
       ultimate.daggers.push({ x:state.player.x, y:state.player.y, angle:baseAngle + spread, target });
     }
     ultimate.daggersThrown += count;
-    ultimate.eCooldown = .42;
-    state.effects.push({ type:'chronos-dagger-flash', x:state.player.x, y:state.player.y, life:.18, total:.18 });
-    burst(state.player.x, state.player.y, '#d998ff', 6 + count, 86);
-    toast('LÂMINAS CRONOMÉTRICAS · +' + count + ' · ' + ultimate.daggersThrown + '/20 SUSPENSAS');
     tone(780, .1, 'triangle', .03);
     updateAbilityButton();
     return true;
@@ -7269,8 +7271,8 @@
       const force = enemy.kind === 'boss' ? 95 : 265;
       enemy.tempestRepulse = { time:.42, total:.42, vx:Math.cos(angle) * force, vy:Math.sin(angle) * force, spin:(enemy.x < effect.x ? -1 : 1) * 1.1 };
     }
-    burst(effect.x, effect.y, '#dfb2ff', 36, 240);
-    burst(effect.x, effect.y, '#a445ff', 26, 185);
+    burst(effect.x, effect.y, '#dfb2ff', 22, 170);
+    burst(effect.x, effect.y, '#a445ff', 14, 125);
     if (typeof canvas.animate === 'function' && state.performanceMode !== 'light') {
       try { canvas.animate([{ transform:'translate(0,0)' }, { transform:'translate(-5px,2px)' }, { transform:'translate(4px,-3px)' }, { transform:'translate(-2px,1px)' }, { transform:'translate(0,0)' }], { duration:420, easing:'ease-out' }); } catch {}
     }
@@ -7284,7 +7286,7 @@
     for (const dagger of ultimate.daggers) {
       const aim = dagger.target && !dagger.target.dead ? dagger.target : target;
       const angle = aim ? Math.atan2(aim.y - dagger.y, aim.x - dagger.x) : dagger.angle;
-      const speed = mobileSize(625);
+      const speed = mobileSize(820);
       state.bullets.push({ x:dagger.x, y:dagger.y, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(7), damage:1.15 * state.abilityPower * (aim?.kind === 'boss' ? .72 : 1), color:'#d98aff', life:2.8, pierce:0, hit:[], assistTarget:aim, chronosDagger:true });
     }
     if (ultimate.rollerMark) {
@@ -7300,7 +7302,6 @@
   }
   function advanceChronosUltimate(dt) {
     if (!state.chronosUlt) return;
-    state.chronosUlt.eCooldown = Math.max(0, state.chronosUlt.eCooldown - dt);
     state.chronosUlt.life = Math.max(0, state.chronosUlt.life - dt);
     if (state.chronosUlt.life <= 0) endChronosTimeStop();
     else updateChronosUltHud();
@@ -8872,7 +8873,8 @@
       for (const enemy of state.enemies) {
         if (bullet.dead || enemy.dead || (bullet.hit && bullet.hit.includes(enemy))) continue;
         if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.r + enemy.r * .72) {
-          damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, 4, 56);
+          damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, bullet.chronosDagger ? 2 : 4, bullet.chronosDagger ? 30 : 56);
+          if (bullet.chronosDagger) state.effects.push({ type:'chronos-dagger-slash', x:bullet.x, y:bullet.y, angle:Math.atan2(bullet.vy, bullet.vx), life:.16, total:.16 });
           if (bullet.playerPrimaryShot && currentSkin().id === 'aurora') gainAuroraUltCharge(.035);
           if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? SAURION_ULTIMATE_CHARGE_ON_KILL : SAURION_ULTIMATE_CHARGE_ON_HIT);
           if (state.blastRadius > 0) state.enemies.forEach((nearby) => { if (nearby !== enemy && !nearby.dead && distance(enemy, nearby) < state.blastRadius + nearby.r) damageEnemy(nearby, bullet.damage * .45, true); });
@@ -10468,13 +10470,20 @@
         ctx.fillStyle = b.color; ctx.shadowColor = '#ffb74f'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 9;
         ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff2be'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius * .55, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0; continue;
       }
+      if (b.chronosDagger) {
+        const width = mobileSize(54) * combatVisualScale(); const height = width * .34;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.globalAlpha = .96;
+        if (chronosDaggerSprite.complete && chronosDaggerSprite.naturalWidth) ctx.drawImage(chronosDaggerSprite, -width / 2, -height / 2, width, height);
+        else { ctx.fillStyle = '#e8c2ff'; ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(-width / 2, -height / 3); ctx.lineTo(-width / 2, height / 3); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+        continue;
+      }
       if (b.chronosEchoShot || b.aegisSentinelShot || b.megumiShadowShot || b.megumiRabbitShot) { ctx.strokeStyle = b.megumiShadowShot || b.megumiRabbitShot ? 'rgba(192,168,231,.7)' : b.aegisSentinelShot ? 'rgba(168,229,255,.82)' : 'rgba(214,196,255,.76)'; ctx.lineWidth = Math.max(1, displayRadius * .7); ctx.beginPath(); ctx.moveTo(b.x - b.vx * .035, b.y - b.vy * .035); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       ctx.fillStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 12; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius, 0, Math.PI * 2); ctx.fill();
     }
     if (state.chronosUlt?.daggers?.length) for (const dagger of state.chronosUlt.daggers) {
       const width = mobileSize(54) * combatVisualScale(); const height = width * .34;
-      ctx.save(); ctx.translate(dagger.x, dagger.y); ctx.rotate(dagger.angle); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .94;
-      ctx.shadowColor = '#cf79ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13);
+      ctx.save(); ctx.translate(dagger.x, dagger.y); ctx.rotate(dagger.angle); ctx.globalAlpha = .94;
       if (chronosDaggerSprite.complete && chronosDaggerSprite.naturalWidth) ctx.drawImage(chronosDaggerSprite, -width / 2, -height / 2, width, height);
       else { ctx.fillStyle = '#e8c2ff'; ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(-width / 2, -height / 3); ctx.lineTo(-width / 2, height / 3); ctx.closePath(); ctx.fill(); }
       ctx.restore();
@@ -10566,6 +10575,11 @@
         ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
         if (effect.type === 'chronos-mark-flash') { ctx.beginPath(); ctx.ellipse(effect.x, effect.y, radius * 1.3, radius * .42, 0, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
+      } else if (effect.type === 'chronos-dagger-slash') {
+        const length = mobileSize(34) * combatVisualScale();
+        ctx.save(); ctx.translate(effect.x, effect.y); ctx.rotate(effect.angle + Math.PI / 2); ctx.globalAlpha = alpha * .58; ctx.strokeStyle = '#f0d7ff'; ctx.lineWidth = mobileSize(2.2); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-length * .5, length * .1); ctx.quadraticCurveTo(-length * .08, -length * .12, length * .5, -length * .24); ctx.stroke();
+        ctx.restore();
       } else if (effect.type === 'chronos-fragment-collect') {
         const size = mobileSize(38 + (1 - alpha) * 24) * combatVisualScale();
         ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha; ctx.translate(effect.x, effect.y - (1 - alpha) * mobileSize(22)); ctx.rotate((1 - alpha) * .55); ctx.shadowColor = '#cf74ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(15);
@@ -10574,15 +10588,15 @@
       } else if (effect.type === 'chronos-compressor-drop') {
         const size = effect.size * combatVisualScale();
         ctx.save(); ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = effect.landed ? .92 : .74; ctx.strokeStyle = '#dca6ff'; ctx.lineWidth = mobileSize(3); ctx.shadowColor = '#b746ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(23);
+        ctx.globalAlpha = effect.landed ? .86 : .7; ctx.strokeStyle = '#dca6ff'; ctx.lineWidth = mobileSize(2.5); ctx.shadowColor = '#b746ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(8);
         if (!effect.landed) { ctx.beginPath(); ctx.moveTo(effect.x, effect.y - size * 1.15); ctx.lineTo(effect.x, effect.y - size * .52); ctx.stroke(); }
-        ctx.globalAlpha = .24; ctx.fillStyle = '#bd68ff'; ctx.beginPath(); ctx.ellipse(effect.x, effect.y + size * .46, size * .68, size * .16, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = effect.landed ? .94 : .84;
+        ctx.globalAlpha = .16; ctx.fillStyle = '#bd68ff'; ctx.beginPath(); ctx.ellipse(effect.x, effect.y + size * .46, size * .68, size * .16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = effect.landed ? .88 : .78;
         if (chronosCompressorSprite.complete && chronosCompressorSprite.naturalWidth) ctx.drawImage(chronosCompressorSprite, effect.x - size * .68, effect.y - size * .58, size * 1.36, size * 1.12);
         ctx.restore();
       } else if (effect.type === 'chronos-compressor-explosion') {
         const progress = 1 - alpha; const radius = effect.radius * (.28 + progress * .72);
-        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#efceff'; ctx.lineWidth = mobileSize(4 * alpha + 1); ctx.shadowColor = '#c158ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(23);
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .58; ctx.strokeStyle = '#efceff'; ctx.lineWidth = mobileSize(3 * alpha + 1); ctx.shadowColor = '#c158ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(8);
         ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = alpha * .18; ctx.fillStyle = '#bd6fff'; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .86, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       } else if (effect.type === 'ferrum-transformation') {
