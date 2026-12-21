@@ -7222,6 +7222,14 @@
     state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, rollerMark:null, qUsed:false };
     state.effects.push({ type:'chronos-time-stop-pulse', x:state.player.x, y:state.player.y, life:.9, total:.9 });
     ui.stage?.classList.add('starfall-chronos-time-stopped');
+    const clockFlash = ui.stage?.querySelector('[data-chronos-activation-clock]');
+    if (clockFlash) {
+      clockFlash.hidden = false;
+      clockFlash.classList.remove('is-activating');
+      void clockFlash.offsetWidth;
+      clockFlash.classList.add('is-activating');
+      window.setTimeout(() => { clockFlash.hidden = true; clockFlash.classList.remove('is-activating'); }, 1100);
+    }
     try { chronosTimeStopAudio.currentTime = 0; void chronosTimeStopAudio.play().catch(() => {}); } catch {}
     burst(state.player.x, state.player.y, '#c77aff', 28, 175);
     recordAchievementEvent('ship-ability', 'chronos');
