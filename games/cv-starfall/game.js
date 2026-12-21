@@ -176,6 +176,11 @@
     segments: Array.from(document.querySelectorAll('[data-flashblade-ult-segment]')),
     count: $('[data-flashblade-ult-count]')
   };
+  const tigrumUltUI = {
+    button: $('[data-tigrum-ult]'), meter: $('[data-tigrum-ult-meter]'),
+    segments: Array.from(document.querySelectorAll('[data-tigrum-ult-segment]')),
+    count: $('[data-tigrum-ult-count]')
+  };
   let rankAdminSessionActive = false;
   let rankAdminBusy = false;
   let latestLeaderboardRows = [];
@@ -224,7 +229,7 @@
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos. G ativa a Dança Supersônica por 5 segundos: movimento veloz, rastros que ferem inimigos e um corte final fortalecido pelos acertos de disparos, E e Q.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
-    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['poder'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s.' },
+    { id: 'saurion', name: 'Tigrum', color: '#f28a28', accent: '#ffd18a', ability: 'Rugido de Garras', abilityShort: 'RUGIDO', cooldown: 28, cooldownQ: 32, shape: 'dino', secret: true, allowedProfiles: ['poder'], description: 'E: duas cargas de Rugido atordoam uma grande área e soltam garras fortalecidas com mais frequência. Q dispara três investidas de energia com forma de tigre; melhorias acrescentam investidas e reduzem a recarga de 32s até 24s. G ativa Caçada do Alfa: um tigre de energia salta entre alvos marcados e termina com um bote em área.' },
     { id: 'saurion-primal', name: 'Saurion', color: '#55df35', accent: '#c6ff6b', ability: 'Chamado Primal', abilityShort: 'CHAMADO', cooldown: 18, cooldownQ: 18, shape: 'saurion-primal', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial verde. Q e E invocam ou trocam dinossauros com recargas independentes de 18 segundos, reduzidas para 15 segundos enquanto o bônus de combate está ativo. É possível manter até dois aliados diferentes em campo, um por habilidade; espécies repetidas não podem ocupar os dois espaços. Cada dinossauro permanece por 18 segundos e depois entra em recarga própria.' },
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
@@ -247,7 +252,7 @@
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.', g:'Dança Supersônica · por 5 segundos, a nave acelera e deixa rastros cortantes no trajeto. Os rastros atingem cada alvo no máximo uma vez a cada 0,54s; disparos e acertos de E/Q durante a ult fortalecem o corte final. O G aparece apenas com a barra de seis segmentos completa.' },
     redshift: { e:'O Escudo de Retorno reflete projéteis que atingem a nave durante a proteção. Melhorias aumentam duração e dano e reduzem a recarga.', q:'O Perímetro de Cerco acompanha a nave com feixes cortantes. Inimigos que cruzam as linhas recebem dano. Melhorias ampliam a duração de 6s para 8s e podem reduzir a recarga de 28s para 22s.' },
     eclipse: { e:'A Expansão de Domínio inicia com uma abertura cinematográfica e transforma a arena em um santuário. Os cortes cobrem a área por 10 segundos; a nave fica invulnerável durante o efeito e por alguns segundos ao final. Se for ativado durante o Paradoxo, os cortes são reforçados por 3 segundos nos inimigos atingidos pelo Q: +15% contra inimigos comuns e +8% contra chefes. O Q continua ativo normalmente.', q:'Paradoxo Absoluto abre uma distorção espacial que cobre a arena inteira. Inimigos em toda a tela ficam cada vez mais lentos e sofrem pulsos que interrompem movimento e ataques por breves instantes. Quando o campo colapsa, todos os alvos marcados recebem uma Sentença: o dano aumenta conforme o tempo que cada um permaneceu na distorção. Se usar E antes do fim, o Santuário fortalece os cortes por 3 segundos nos alvos atingidos pelo Q sem encerrar o campo; ele continua e aplica a Sentença no fim normal. Melhorias ampliam ainda mais o alcance e a duração, reforçam a supressão e o golpe final, ou reduzem a recarga.' },
-    saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.' },
+    saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.', g:'Caçada do Alfa · marcas laranja destacam inimigos próximos enquanto um tigre de energia salta entre eles por 4,6s. Cada bote corta o alvo sem o atordoar; chefes recebem dano reduzido. A ultimate termina com um golpe em área nos alvos marcados. Disparos carregam lentamente; acertos de E e Q carregam um pouco mais, com limite entre ganhos.' },
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
@@ -286,6 +291,14 @@
   const FLASHBLADE_ULTIMATE_CHARGE_ON_ABILITY = .1;
   const FLASHBLADE_ULTIMATE_DURATION = 5;
   const FLASHBLADE_ULTIMATE_MAX_POWER = 14;
+  const TIGRUM_ULTIMATE_CHARGE_MAX = 6;
+  const TIGRUM_ULTIMATE_CHARGE_INTERVAL = .46;
+  const TIGRUM_ULTIMATE_CHARGE_ON_HIT = .052;
+  const TIGRUM_ULTIMATE_CHARGE_ON_ABILITY = .14;
+  const TIGRUM_ULTIMATE_DURATION = 4.6;
+  const TIGRUM_ULTIMATE_LEAP_INTERVAL = .34;
+  const TIGRUM_ULTIMATE_LEAP_DAMAGE = 1.05;
+  const TIGRUM_ULTIMATE_FINAL_DAMAGE = 1.55;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -405,6 +418,7 @@
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
     tempestUltCharge: 0, tempestUltChargeGate: 0, tempestUlt: null,
     flashbladeUltCharge: 0, flashbladeUltChargeGate: 0, flashbladeUlt: null,
+    tigrumUltCharge: 0, tigrumUltChargeGate: 0, tigrumUlt: null,
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
@@ -2368,6 +2382,7 @@
     ui.panel?.classList.toggle('is-aegis-hud', skin.id === 'aegis');
     ui.panel?.classList.toggle('is-ferrum-hud', skin.id === 'training');
     ui.panel?.classList.toggle('is-saurion-hud', skin.id === 'saurion-primal');
+    ui.panel?.classList.toggle('is-tigrum-hud', skin.id === 'saurion');
     ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
     ui.panel?.classList.toggle('is-tempest-hud', skin.id === 'tempest');
     ui.panel?.classList.toggle('is-flashblade-hud', skin.id === 'flashblade');
@@ -2777,6 +2792,7 @@
     updateTempestUltHud();
     updateFlashbladeUltHud();
     updateSaurionUltHud();
+    updateTigrumUltHud();
     updateChronosUltHud();
   }
   function updateVultureChargeMeter() {
@@ -3318,6 +3334,157 @@
       ultimate.recordTimer = .1;
     }
     if (ultimate.life <= 0) finishFlashbladeUltimate();
+  }
+  function updateTigrumUltHud() {
+    const { button, meter, segments, count } = tigrumUltUI;
+    if (!meter || !button) return;
+    const show = currentSkin().id === 'saurion' && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.tigrumUltCharge) || 0, 0, TIGRUM_ULTIMATE_CHARGE_MAX);
+    const ultimate = state.tigrumUlt;
+    const active = Boolean(ultimate?.life > 0);
+    const ready = charge >= TIGRUM_ULTIMATE_CHARGE_MAX && !active;
+    meter.hidden = !show;
+    button.hidden = !show || !ready;
+    if (!show) return;
+    const meterCharge = active ? clamp(ultimate.life / ultimate.total, 0, 1) * TIGRUM_ULTIMATE_CHARGE_MAX : charge;
+    segments.forEach((segment, index) => {
+      const fill = clamp(meterCharge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const chargeLabel = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    if (count) count.textContent = active ? Math.ceil(ultimate.life) + 's' : chargeLabel + '/6';
+    meter.setAttribute('aria-valuenow', String(meterCharge));
+    meter.setAttribute('aria-label', active
+      ? 'Caçada do Alfa ativa · ' + Math.ceil(ultimate.life) + ' segundos restantes · ' + ultimate.markedEnemies.size + ' alvos marcados'
+      : 'Carga da Caçada do Alfa · ' + chargeLabel + ' de 6 segmentos');
+    meter.classList.toggle('is-charged', ready);
+    meter.classList.toggle('is-active', active);
+    button.disabled = !ready || state.mode !== 'playing';
+    button.classList.toggle('is-ready', ready && state.mode === 'playing');
+    button.setAttribute('aria-label', 'Ativar Caçada do Alfa · tecla G');
+    button.title = ready
+      ? 'G · Caçada do Alfa · marca inimigos próximos e manda um tigre de energia saltar entre eles por 4,6s'
+      : 'Acertos de disparos, E e Q carregam a Caçada do Alfa; o G aparece quando os seis segmentos estiverem completos';
+  }
+  function addTigrumUltCharge(amount) {
+    if (currentSkin().id !== 'saurion' || state.mode !== 'playing' || state.tigrumUlt?.life > 0 || !(amount > 0) || state.tigrumUltCharge >= TIGRUM_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.tigrumUltCharge;
+    state.tigrumUltCharge = Math.min(TIGRUM_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateTigrumUltHud();
+    if (previous < TIGRUM_ULTIMATE_CHARGE_MAX && state.tigrumUltCharge >= TIGRUM_ULTIMATE_CHARGE_MAX) {
+      toast('CAÇADA DO ALFA · G DISPONÍVEL');
+      tone(635, .22, 'sawtooth', .035);
+    }
+  }
+  function gainTigrumUltCharge(fromAbility) {
+    if (state.tigrumUltChargeGate > 0 || state.tigrumUlt?.life > 0) return;
+    state.tigrumUltChargeGate = TIGRUM_ULTIMATE_CHARGE_INTERVAL;
+    addTigrumUltCharge(fromAbility ? TIGRUM_ULTIMATE_CHARGE_ON_ABILITY : TIGRUM_ULTIMATE_CHARGE_ON_HIT);
+  }
+  function markTigrumUltimateTargets(ultimate) {
+    const radius = mobileSize(430);
+    let marked = 0;
+    for (const enemy of state.enemies) {
+      if (enemy.dead || distance(state.player, enemy) > radius + enemy.r) continue;
+      ultimate.markedEnemies.add(enemy);
+      enemy.tigrumUltMarkedUntil = state.elapsed + ultimate.life + .5;
+      marked++;
+    }
+    if (!marked && ultimate.markedEnemies.size === 0) {
+      const nearest = state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => distance(state.player, a) - distance(state.player, b))[0];
+      if (nearest) {
+        ultimate.markedEnemies.add(nearest);
+        nearest.tigrumUltMarkedUntil = state.elapsed + ultimate.life + .5;
+      }
+    }
+  }
+  function tigrumUltimateTargets(ultimate, center) {
+    return Array.from(ultimate.markedEnemies)
+      .filter((enemy) => enemy && !enemy.dead && enemy.hp > 0 && (ultimate.hitCounts.get(enemy) || 0) < (enemy.kind === 'boss' ? 9 : 5))
+      .sort((a, b) => (ultimate.hitCounts.get(a) || 0) - (ultimate.hitCounts.get(b) || 0) || distance(center, a) - distance(center, b));
+  }
+  function leapTigrumUltimate(ultimate) {
+    const start = { x:ultimate.tigerX, y:ultimate.tigerY };
+    let targets = tigrumUltimateTargets(ultimate, start);
+    if (!targets.length) {
+      for (const enemy of ultimate.markedEnemies) if (enemy && !enemy.dead && enemy.hp > 0) ultimate.hitCounts.set(enemy, 0);
+      targets = tigrumUltimateTargets(ultimate, start);
+    }
+    const target = targets[0];
+    if (!target) return;
+    const bossScale = target.kind === 'boss' ? (target.isMiniBoss ? .62 : .42) : 1;
+    state.effects.push({ type:'tigrum-ultimate-pounce', x1:start.x, y1:start.y, x2:target.x, y2:target.y, angle:Math.atan2(target.y - start.y, target.x - start.x), size:mobileSize(24), progress:0, life:.25, total:.25 });
+    ultimate.tigerX = target.x;
+    ultimate.tigerY = target.y;
+    ultimate.hitCounts.set(target, (ultimate.hitCounts.get(target) || 0) + 1);
+    damageEnemy(target, TIGRUM_ULTIMATE_LEAP_DAMAGE * bossScale * state.abilityPower, true);
+    emitDinoClawSet(target);
+    burst(target.x, target.y, '#f28a28', target.kind === 'boss' ? 5 : 7, target.kind === 'boss' ? 75 : 94);
+    burst(target.x, target.y, '#ffe0a0', 3, 48);
+  }
+  function activateTigrumUltimate() {
+    if (currentSkin().id !== 'saurion' || state.mode !== 'playing' || state.tigrumUltCharge < TIGRUM_ULTIMATE_CHARGE_MAX || state.tigrumUlt?.life > 0) return false;
+    state.tigrumUltCharge = 0;
+    state.tigrumUlt = {
+      life:TIGRUM_ULTIMATE_DURATION, total:TIGRUM_ULTIMATE_DURATION, leapTimer:.18,
+      tigerX:state.player.x, tigerY:state.player.y, hudRefresh:0,
+      markedEnemies:new Set(), hitCounts:new Map()
+    };
+    markTigrumUltimateTargets(state.tigrumUlt);
+    state.effects.push({ type:'tigrum-ultimate-roar', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(180), life:.55, total:.55 });
+    burst(state.player.x, state.player.y, '#f28a28', 25, 180);
+    burst(state.player.x, state.player.y, '#ffe0a0', 9, 100);
+    recordAchievementEvent('ship-ability', 'saurion');
+    toast('CAÇADA DO ALFA · ALVOS MARCADOS · 4,6s');
+    tone(105, .32, 'sawtooth', .045);
+    updateTigrumUltHud();
+    updateAbilityButton();
+    return true;
+  }
+  function finishTigrumUltimate() {
+    const ultimate = state.tigrumUlt;
+    if (!ultimate) return;
+    const livingMarks = Array.from(ultimate.markedEnemies).filter((enemy) => enemy && !enemy.dead && enemy.hp > 0);
+    const finalTarget = livingMarks.slice().sort((a, b) => distance({ x:ultimate.tigerX, y:ultimate.tigerY }, a) - distance({ x:ultimate.tigerX, y:ultimate.tigerY }, b))[0];
+    const center = finalTarget ? { x:finalTarget.x, y:finalTarget.y } : { x:state.player.x, y:state.player.y };
+    const radius = mobileSize(238);
+    state.effects.push({ type:'tigrum-ultimate-finish', x:center.x, y:center.y, radius:0, maxRadius:radius, life:.54, total:.54 });
+    let hitCount = 0;
+    for (const enemy of livingMarks) {
+      if (distance(center, enemy) > radius + enemy.r) continue;
+      const bossScale = enemy.kind === 'boss' ? (enemy.isMiniBoss ? .42 : .34) : 1;
+      damageEnemy(enemy, TIGRUM_ULTIMATE_FINAL_DAMAGE * bossScale * state.abilityPower, true);
+      emitDinoClawSet(enemy);
+      burst(enemy.x, enemy.y, '#ff9a35', enemy.kind === 'boss' ? 6 : 9, enemy.kind === 'boss' ? 82 : 112);
+      hitCount++;
+    }
+    state.tigrumUlt = null;
+    burst(center.x, center.y, '#f28a28', 26, 175);
+    burst(center.x, center.y, '#ffe0a0', 11, 118);
+    toast('CAÇADA DO ALFA · BOTE FINAL · ' + hitCount + ' ALVOS');
+    tone(175, .26, 'sawtooth', .04);
+    updateTigrumUltHud();
+  }
+  function advanceTigrumUltimate(dt) {
+    state.tigrumUltChargeGate = Math.max(0, state.tigrumUltChargeGate - dt);
+    const ultimate = state.tigrumUlt;
+    if (!ultimate) return;
+    ultimate.life = Math.max(0, ultimate.life - dt);
+    ultimate.hudRefresh = (ultimate.hudRefresh || 0) - dt;
+    if (ultimate.hudRefresh <= 0) { ultimate.hudRefresh = .12; updateTigrumUltHud(); }
+    if (ultimate.life > 0) {
+      markTigrumUltimateTargets(ultimate);
+      ultimate.leapTimer -= dt;
+      let leaps = 0;
+      while (ultimate.leapTimer <= 0 && ultimate.life > 0 && leaps < 4) {
+        leapTigrumUltimate(ultimate);
+        ultimate.leapTimer += TIGRUM_ULTIMATE_LEAP_INTERVAL;
+        leaps++;
+      }
+    }
+    if (ultimate.life <= 0) finishTigrumUltimate();
   }
   function tempestUltimateRadius() {
     return Math.min(mobileSize(400), Math.min(state.width, state.height) * .48);
@@ -3990,6 +4157,8 @@
         ? 'E: Dobra Temporal · Q: Ecos do Futuro · G: Parada Temporal'
       : skin.id === 'flashblade'
         ? 'E: Corte Flash · Q: Impulso · G: Dança Supersônica'
+      : skin.id === 'saurion'
+        ? 'E: Rugido de Garras · Q: Investida do Tigre · G: Caçada do Alfa'
       : 'Habilidade E: ' + skin.ability + ' · Habilidade Q: ' + secondaryAbilityNames[skin.id];
     ui.shipDetailsList.replaceChildren();
     const abilityDetails = [
@@ -4023,6 +4192,10 @@
     if (skin.id === 'flashblade') abilityDetails.push([
       'ULTIMATE · G', 'Dança Supersônica',
       shipAbilityDetails.flashblade.g
+    ]);
+    if (skin.id === 'saurion') abilityDetails.push([
+      'ULTIMATE · G', 'Caçada do Alfa',
+      shipAbilityDetails.saurion.g
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -4381,6 +4554,7 @@
     state.tempestTideCharges = 4; state.tempestTideChargeBonus = 0; state.tempestTideDamageBonus = 0; state.tempestTideSweepBonus = 0;
     state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.tempestUlt = null;
     state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0;
+    state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
     state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
     state.keys.clear(); state.pointer.active = false; releaseAnalog();
@@ -4421,7 +4595,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
+    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -6071,6 +6245,7 @@
     if (source === 'player' && appliedDamage > 0) {
       addFerrumPressure(appliedDamage, enemy);
       if (currentSkin().id === 'flashblade') registerFlashbladeUltimateHit(enemy, fromAbility === true);
+      if (currentSkin().id === 'saurion') gainTigrumUltCharge(fromAbility === true);
     }
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora' && enemy.auroraQActive > 0 && appliedDamage > 0 && enemy.auroraReflectionCooldown <= 0) {
       enemy.auroraReflectionCooldown = 1.12;
@@ -8940,6 +9115,7 @@
     advanceAegisUltimate(dt);
     advanceTempestUltimate(dt);
     advanceFlashbladeUltimate(dt);
+    advanceTigrumUltimate(dt);
     updateEclipseParadox(dt);
     if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
@@ -11090,6 +11266,23 @@
       ctx.restore();
     }
     for (const enemy of state.enemies) {
+      if (enemy.dead || !(enemy.tigrumUltMarkedUntil > state.elapsed)) continue;
+      const pulse = .8 + Math.sin(timestamp / 62 + enemy.y * .012) * .2;
+      const radius = enemy.r + mobileSize(9);
+      ctx.save(); ctx.globalAlpha = .88 * pulse; ctx.strokeStyle = '#ff9b3e';
+      ctx.lineWidth = mobileSize(2); ctx.shadowColor = '#ff7925';
+      ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
+      ctx.setLineDash([mobileSize(6), mobileSize(4)]); ctx.lineDashOffset = -timestamp / 22;
+      ctx.beginPath(); ctx.arc(enemy.x, enemy.y, radius, timestamp / 520, timestamp / 520 + Math.PI * 1.7); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe2a2'; ctx.lineWidth = mobileSize(1.65);
+      const clawX = enemy.x + radius * .72; const clawY = enemy.y - radius * .55;
+      for (let slash = 0; slash < 3; slash++) {
+        const offset = (slash - 1) * mobileSize(4.2);
+        ctx.beginPath(); ctx.moveTo(clawX + offset, clawY - mobileSize(4)); ctx.lineTo(clawX + offset - mobileSize(5), clawY + mobileSize(5)); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const enemy of state.enemies) {
       if (enemy.dead || !(enemy.eclipseParadoxMarked > 0)) continue;
       const mark = clamp(enemy.eclipseParadoxMarked, .1, 1);
       ctx.save(); ctx.globalAlpha = .3 + mark * .58; ctx.strokeStyle = '#d8bbff'; ctx.lineWidth = mobileSize(1.4 + mark); ctx.shadowColor = '#b58aff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
@@ -11814,6 +12007,45 @@
         const core = clamp(1 - progress * 3.4, 0, 1);
         ctx.globalAlpha = core * .48; ctx.fillStyle = '#d5e2ff';
         ctx.beginPath(); ctx.arc(effect.x, effect.y, mobileSize(22 + progress * 30), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (effect.type === 'tigrum-ultimate-pounce') {
+        const progress = 1 - alpha;
+        const x = effect.x1 + (effect.x2 - effect.x1) * progress;
+        const y = effect.y1 + (effect.y2 - effect.y1) * progress;
+        const fade = Math.sin(Math.PI * clamp(progress, 0, 1));
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.globalAlpha = .28 * fade; ctx.strokeStyle = '#f47d20'; ctx.lineWidth = mobileSize(18);
+        ctx.shadowColor = '#ff962f'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(12);
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(x, y); ctx.stroke();
+        ctx.globalAlpha = .82 * fade; ctx.strokeStyle = '#ffe0a0'; ctx.lineWidth = mobileSize(2.3); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(x, y); ctx.stroke();
+        ctx.translate(x, y); ctx.rotate(effect.angle + Math.PI / 2);
+        if (tigrumRaptorSprite.complete && tigrumRaptorSprite.naturalWidth) {
+          const height = mobileSize(52); const width = height * tigrumRaptorSprite.naturalWidth / tigrumRaptorSprite.naturalHeight;
+          ctx.globalAlpha = .94 * fade; ctx.shadowColor = '#ff8b29'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
+          ctx.drawImage(tigrumRaptorSprite, -width / 2, -height / 2, width, height);
+        } else {
+          ctx.globalAlpha = fade; ctx.fillStyle = '#ffe2a2'; ctx.font = '900 ' + mobileSize(28) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐅', 0, 0);
+        }
+        ctx.restore();
+        ctx.save(); ctx.translate(effect.x2, effect.y2); ctx.rotate(effect.angle); ctx.globalAlpha = fade * .85;
+        ctx.strokeStyle = '#ffe7b0'; ctx.lineCap = 'round'; ctx.lineWidth = mobileSize(2.1);
+        ctx.shadowColor = '#ff8b29'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(9);
+        for (let slash = -1; slash <= 1; slash++) {
+          ctx.beginPath(); ctx.moveTo(slash * mobileSize(5), -mobileSize(13)); ctx.lineTo(slash * mobileSize(5) - mobileSize(11), mobileSize(13)); ctx.stroke();
+        }
+        ctx.restore();
+      } else if (effect.type === 'tigrum-ultimate-roar' || effect.type === 'tigrum-ultimate-finish') {
+        const progress = 1 - alpha;
+        const radius = (effect.maxRadius || mobileSize(160)) * progress;
+        const pulse = Math.sin(Math.PI * clamp(progress, 0, 1));
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = pulse * .72;
+        ctx.lineCap = 'round'; ctx.strokeStyle = '#ff932e'; ctx.lineWidth = mobileSize(effect.type === 'tigrum-ultimate-finish' ? 4 : 2.4);
+        ctx.shadowColor = '#ff8c25'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(14);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = pulse * .48; ctx.strokeStyle = '#ffe0a0'; ctx.lineWidth = mobileSize(1.5);
+        ctx.setLineDash([mobileSize(6), mobileSize(7)]); ctx.lineDashOffset = -timestamp / 29;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         ctx.restore();
       } else if (effect.type === 'flashblade-ultimate-trail') {
         const fade = clamp(effect.life / effect.total, 0, 1);
@@ -13211,11 +13443,12 @@
     const isTraining = currentSkin().id === 'training';
     const isMegumi = currentSkin().id === 'megumi';
     const isVulture = currentSkin().id === 'vulture';
-    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · G Chamado da Matilha · Z Rex · X Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso · G Dança Supersônica' : isTempest ? 'E Poço Negro · Q Maré Reversa · G Supercélula' : 'habilidade E';
+    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · G Chamado da Matilha · Z Rex · X Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre · G Caçada do Alfa' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso · G Dança Supersônica' : isTempest ? 'E Poço Negro · Q Maré Reversa · G Supercélula' : 'habilidade E';
     const moveInstruction = state.controlMode === 'keys' ? 'WASD/setas' : state.controlMode === 'touch' ? 'toque e arraste' : 'analógico virtual';
     const testHint = isTraining && isDeveloperProfile() ? ' · V carrega as quatro placas do Aríete de Aço'
       : isAurora && isDeveloperProfile() ? ' · V completa as seis cargas da ult'
       : isTempest && isDeveloperProfile() ? ' · V carrega a Supercélula para teste'
+      : isSaurion && isDeveloperProfile() ? ' · V carrega a Caçada do Alfa para teste'
       : isPrimalSaurion && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun ? ' · modo dev: V carrega a Ultimate'
       : isVulture && isDeveloperProfile() ? ' · V adiciona 8 sucatas para teste' : '';
     if (ui.controlHint) ui.controlHint.textContent = moveInstruction + ' ou WASD/setas movem · ' + abilityInstruction + ' · R liga/desliga os tiros automáticos' + testHint + '.';
@@ -13363,7 +13596,7 @@
     state.salvageHeal = 0;
     state.singularityRadius = 300;
     state.singularityDuration = 7;
-    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0;
+    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
     state.reflectTime = 0;
     state.reflectContacts = new Set();
     state.reflectDamageBonus = 0;
@@ -14430,6 +14663,7 @@
   ui.aegisUlt?.addEventListener('click', activateAegisUltimate);
   tempestUltUI.button?.addEventListener('click', activateTempestUltimate);
   flashbladeUltUI.button?.addEventListener('click', activateFlashbladeUltimate);
+  tigrumUltUI.button?.addEventListener('click', activateTigrumUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
@@ -14463,6 +14697,9 @@
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'saurion-primal') {
       event.preventDefault(); state.saurionUltCharge = SAURION_ULTIMATE_CHARGE_MAX; updateSaurionUltHud(); toast('TESTE SAURION · CHAMADO DA MATILHA CARREGADO'); tone(880, .18, 'triangle', .04); return;
+    }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'saurion') {
+      event.preventDefault(); state.tigrumUltCharge = TIGRUM_ULTIMATE_CHARGE_MAX; updateTigrumUltHud(); toast('TESTE TIGRUM · CAÇADA DO ALFA CARREGADA'); tone(880, .18, 'triangle', .04); return;
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'chronos') {
       event.preventDefault(); state.chronosUltCharge = CHRONOS_ULTIMATE_CHARGE_MAX; updateChronosUltHud(); toast('TESTE CHRONOS · PARADA TEMPORAL CARREGADA'); tone(880, .18, 'sine', .04); return;
@@ -14498,6 +14735,7 @@
       if (currentSkin().id === 'aegis') { event.preventDefault(); activateAegisUltimate(); return; }
       if (currentSkin().id === 'tempest') { event.preventDefault(); activateTempestUltimate(); return; }
       if (currentSkin().id === 'flashblade') { event.preventDefault(); activateFlashbladeUltimate(); return; }
+      if (currentSkin().id === 'saurion') { event.preventDefault(); activateTigrumUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
