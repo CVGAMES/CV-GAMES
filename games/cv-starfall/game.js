@@ -215,7 +215,7 @@
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
     { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas que interceptam tiros e os convertem em projéteis teleguiados. G ativa o Bastião Aegis: um domo amplo que reflete todos os projéteis por 5 segundos e libera uma onda de grande alcance.' },
     { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com oito Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, cada toque em E lança duas ou três adagas sem recarga, até 20; Q marca o alvo do Rolo Compressor.' },
-    { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. A Supercélula carrega com acertos do Poço Negro e tiros desviados pelo Q.' },
+    { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. A Supercélula também recebe uma carga pequena por disparos básicos; E, Q e acertos do Poço Negro contribuem mais.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
@@ -3091,7 +3091,7 @@
     button.setAttribute('aria-label', 'Ativar Supercélula · tecla G');
     button.title = ready
       ? 'G · Supercélula · ciclone móvel por 6s; até 8 tiros desviados fortalecem a onda final'
-      : 'Acerte inimigos com o Poço Negro e desvie tiros com a Maré Reversa para carregar';
+      : 'Dispare, use E/Q, acerte com o Poço Negro e desvie tiros com a Maré Reversa para carregar';
   }
   function addTempestUltCharge(amount) {
     if (currentSkin().id !== 'tempest' || state.mode !== 'playing' || state.tempestUlt?.life > 0 || !(amount > 0) || state.tempestUltCharge >= TEMPEST_ULTIMATE_CHARGE_MAX) return;
@@ -3126,7 +3126,7 @@
     if (!ultimate) return;
     state.tempestUlt = null;
     const stored = Math.min(TEMPEST_ULTIMATE_MAX_DEFLECTIONS, ultimate.deflections || 0);
-    const radius = Math.min(mobileSize(440), Math.hypot(state.width, state.height) * .48);
+    const radius = Math.min(mobileSize(560), Math.hypot(state.width, state.height) * .52);
     state.effects.push({ type:'tempest-ultimate-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.64, total:.64, phase:random(0, Math.PI * 2, 'ability') });
     for (const enemy of state.enemies) {
       if (enemy.dead || distance(enemy, state.player) > radius + enemy.r) continue;
@@ -3157,7 +3157,7 @@
     if (ultimate.life <= 0) finishTempestUltimate();
   }
   function tempestUltimateRadius() {
-    return Math.min(mobileSize(310), Math.min(state.width, state.height) * .44);
+    return Math.min(mobileSize(400), Math.min(state.width, state.height) * .48);
   }
   function aegisUltimateDomeRadius() {
     return Math.min(mobileSize(220), Math.min(state.width, state.height) * .46);
@@ -3843,7 +3843,7 @@
     ]);
     if (skin.id === 'tempest') abilityDetails.push([
       'ULTIMATE · G', 'Supercélula — Olho da Tempestade',
-      'Acerte inimigos com os pulsos do Poço Negro e desvie tiros com a Maré Reversa para completar seis segmentos. G cria um ciclone ao redor da nave por seis segundos; você continua se movendo e atirando. O campo puxa inimigos próximos e desacelera projéteis hostis. Tiros desviados pela Maré Reversa durante a Ultimate guardam energia para o golpe final. Ao terminar, uma onda circular causa dano e empurra os inimigos; a força cresce com até oito tiros desviados.'
+      'Disparos básicos dão carga pequena; usar E e Q também contribui, e os pulsos que acertam pelo Poço Negro carregam mais. Desvie tiros com a Maré Reversa para completar seis segmentos. G cria um ciclone ampliado ao redor da nave por seis segundos; você continua se movendo e atirando. O campo puxa inimigos próximos e desacelera projéteis hostis. Tiros desviados pela Maré Reversa durante a Ultimate guardam energia para o golpe final. Ao terminar, uma onda circular maior causa dano e empurra os inimigos; a força cresce com até oito tiros desviados.'
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -4800,6 +4800,7 @@
       state.bullets.push(shot);
       queueChronosEcho(shot);
     }
+    if (currentSkin().id === 'tempest') addTempestUltCharge(.025);
     tone(420, .035, 'square', .01);
   }
   function queueChronosEcho(shot) {
@@ -7699,6 +7700,7 @@
       if (state.tempestTideCharges === 0) state.tempestTideCooldown = tempestTideCooldownDuration();
     }
     state.invulnerable = Math.max(state.invulnerable, .28);
+    addTempestUltCharge(.14);
     state.effects.push({ type: 'tempest-tide', x: center.x, y: center.y, radius, life: .68, total: .68, phase: random(0, Math.PI * 2, 'ability') });
     let deflectedShots = 0; let counterShots = 0;
     for (const bullet of state.enemyBullets) {
@@ -8633,6 +8635,7 @@
       burst(state.player.x, state.player.y, skin.color, 34, 195); toast('CORTE FLASH · TRAJETÓRIA INSTÁVEL');
     } else if (skin.id === 'tempest') {
       const angle = state.player.moveAngle ?? state.player.angle ?? -Math.PI / 2;
+      addTempestUltCharge(.16);
       state.effects.push({ type: 'singularity-shot', x: state.player.x + Math.cos(angle) * 18, y: state.player.y + Math.sin(angle) * 18, vx: Math.cos(angle) * 470, vy: Math.sin(angle) * 470, angle, life: .72, total: .72 });
       toast('SINGULARIDADE DISPARADA');
     } else if (skin.id === 'chronos') {
@@ -9209,6 +9212,7 @@
           damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, bullet.chronosDagger ? 2 : 4, bullet.chronosDagger ? 30 : 56);
           if (bullet.chronosDagger) state.effects.push({ type:'chronos-dagger-slash', x:bullet.x, y:bullet.y, angle:Math.atan2(bullet.vy, bullet.vx), life:.16, total:.16 });
           if (bullet.playerPrimaryShot && currentSkin().id === 'aurora') gainAuroraUltCharge(.035);
+          if (bullet.playerPrimaryShot && currentSkin().id === 'tempest') gainTempestUltCharge(.035);
           if (bullet.playerPrimaryShot && currentSkin().id === 'aegis') gainAegisShotCharge(enemy);
           if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? SAURION_ULTIMATE_CHARGE_ON_KILL : SAURION_ULTIMATE_CHARGE_ON_HIT);
           if (state.blastRadius > 0) state.enemies.forEach((nearby) => { if (nearby !== enemy && !nearby.dead && distance(enemy, nearby) < state.blastRadius + nearby.r) damageEnemy(nearby, bullet.damage * .45, true); });
