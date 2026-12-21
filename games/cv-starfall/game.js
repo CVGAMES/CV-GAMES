@@ -208,7 +208,7 @@
   const skins = [
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
-    { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas que interceptam tiros e os convertem em projéteis teleguiados. G ativa o Bastião Aegis: um domo que bloqueia até seis projéteis e libera uma onda com fragmentos teleguiados.' },
+    { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas que interceptam tiros e os convertem em projéteis teleguiados. G ativa o Bastião Aegis: um domo amplo que reflete todos os projéteis por 5 segundos e libera uma onda de grande alcance.' },
     { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com oito Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, cada toque em E lança duas ou três adagas sem recarga, até 20; Q marca o alvo do Rolo Compressor.' },
     { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
@@ -231,7 +231,7 @@
   let megumiCutsceneTimer = 0;
   const shipAbilityDetails = Object.freeze({
     aurora: { e:'Explosão Nova · causa dano em uma área ao redor da nave. Um acerto efetivo carrega um segmento do G; durante a Coroa da Hipernova, E converge as estrelas restantes na área atingida para a finalização. Com carga parcial do G, toque E duas vezes rapidamente: a segunda ativação consome as cargas, empurra os inimigos e redireciona tiros próximos em direções aleatórias; essa variação não causa dano direto. Recarga: 22s.', q:'Elo Estelar · conecta até dez alvos por 7s e pulsa a cada 0,78s. Contra um chefe sozinho, concentra os pulsos nele. Cada vida perdida pela Aurora durante o Elo causa 2 de dano a cada alvo conectado. Melhorias prolongam a duração até 9s, elevam o dano dos pulsos até 3 e reduzem a recarga de 24s para 18s. Acertos efetivos carregam o G; durante a ult, o Elo guia os disparos das estrelas pelos alvos conectados.' },
-    aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.', g:'Bastião Aegis · bloqueia até seis projéteis em um domo por 5 segundos. Ao terminar, uma onda empurra inimigos e libera de dois a quatro fragmentos teleguiados conforme os tiros bloqueados. Acertos e bloqueios carregam a Ultimate.' },
+    aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.', g:'Bastião Aegis · um domo amplo reflete todos os projéteis durante 5 segundos. Ao terminar, uma onda de grande alcance empurra inimigos e libera até quatro fragmentos teleguiados conforme os tiros refletidos. Acertos e bloqueios carregam a Ultimate lentamente.' },
     chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar. Durante a Parada Temporal, cada toque em E suspende duas ou três Lâminas Cronométricas, sem recarga, até 20 por Ultimate. Elas voam mais rápido para o inimigo mais próximo quando o tempo retorna.', q:'Ecos repetem os disparos da nave após 0,30s. Durante a Parada Temporal, Q marca o inimigo mais forte para o Rolo Compressor: ele cai quando o tempo retorna, atravessa alvos, causa dano em área, empurra sobreviventes e explode depois de meio segundo. Melhorias aumentam a duração máxima da Ultimate de 5s até 9s.' },
     tempest: { e:'O Poço Negro é disparado na direção da nave e curva suavemente conforme ela se move. A singularidade puxa inimigos por 7 segundos e causa dano periódico reduzido; melhorias prolongam a duração até 10s.', q:'A Maré Reversa afasta inimigos, causa mais dano, desvia tiros comuns em 40% das vezes e redireciona alguns contra os adversários. Também protege a nave por um instante. Começa com quatro cargas, pode chegar a seis; ao gastar todas, recupera o conjunto após 24s, ou 18s com melhorias.' },
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.' },
@@ -260,12 +260,12 @@
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
   const SAURION_BOSS_DAMAGE_SCALE = .82;
   const AEGIS_ULTIMATE_CHARGE_MAX = 5;
-  const AEGIS_ULTIMATE_CHARGE_INTERVAL = .24;
-  const AEGIS_ULTIMATE_CHARGE_ON_HIT = .05;
-  const AEGIS_ULTIMATE_CHARGE_ON_KILL = .1;
-  const AEGIS_ULTIMATE_CHARGE_ON_BLOCK = .62;
+  const AEGIS_ULTIMATE_CHARGE_INTERVAL = .38;
+  const AEGIS_ULTIMATE_CHARGE_ON_HIT = .03;
+  const AEGIS_ULTIMATE_CHARGE_ON_KILL = .06;
+  const AEGIS_ULTIMATE_CHARGE_ON_BLOCK = .34;
   const AEGIS_ULTIMATE_DURATION = 5;
-  const AEGIS_ULTIMATE_MAX_BLOCKS = 6;
+  const AEGIS_ULTIMATE_SHIELD_MARKERS = 6;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -2960,7 +2960,7 @@
     if (ui.aegisUltCount) ui.aegisUltCount.textContent = active ? Math.ceil(state.aegisUlt.life) + 's' : chargeLabel + '/5';
     ui.aegisUltMeter.setAttribute('aria-valuenow', String(meterCharge));
     ui.aegisUltMeter.setAttribute('aria-label', active
-      ? 'Bastião Aegis ativo · ' + Math.ceil(state.aegisUlt.life) + ' segundos restantes · ' + (state.aegisUlt.absorbed || 0) + ' projéteis bloqueados'
+      ? 'Bastião Aegis ativo · ' + Math.ceil(state.aegisUlt.life) + ' segundos restantes · ' + (state.aegisUlt.absorbed || 0) + ' projéteis refletidos'
       : 'Carga do Bastião Aegis · ' + chargeLabel + ' de 5 segmentos');
     ui.aegisUltMeter.classList.toggle('is-charged', ready);
     ui.aegisUltMeter.classList.toggle('is-active', active);
@@ -2968,9 +2968,11 @@
     ui.aegisUlt.classList.toggle('is-ready', ready && state.mode === 'playing');
     ui.aegisUlt.classList.toggle('is-active', active);
     ui.aegisUlt.setAttribute('aria-label', ready ? 'Ativar Bastião Aegis · tecla G' : 'Bastião Aegis · carga ' + chargeLabel + ' de 5');
-    ui.aegisUlt.title = ready
-      ? 'G · Bastião Aegis · domo por 5s · bloqueia até seis projéteis e descarrega uma onda com fragmentos teleguiados'
-      : 'Acerte inimigos e bloqueie projéteis para carregar o Bastião Aegis';
+    ui.aegisUlt.title = active
+      ? 'Bastião Aegis · ' + Math.ceil(state.aegisUlt.life) + 's · refletindo todos os projéteis'
+      : ready
+        ? 'G · Bastião Aegis · domo amplo por 5s · reflete todos os projéteis e termina com uma onda de grande alcance'
+        : 'Acerte inimigos e bloqueie projéteis para carregar o Bastião Aegis lentamente';
   }
   function addAegisUltCharge(amount) {
     if (currentSkin().id !== 'aegis' || state.mode !== 'playing' || state.aegisUlt?.life > 0 || !(amount > 0) || state.aegisUltCharge >= AEGIS_ULTIMATE_CHARGE_MAX) return;
@@ -2990,8 +2992,8 @@
   function activateAegisUltimate() {
     if (currentSkin().id !== 'aegis' || state.mode !== 'playing' || state.aegisUltCharge < AEGIS_ULTIMATE_CHARGE_MAX || state.aegisUlt?.life > 0) return false;
     state.aegisUltCharge = 0;
-    state.aegisUlt = { life:AEGIS_ULTIMATE_DURATION, total:AEGIS_ULTIMATE_DURATION, absorbed:0, depleted:false, hudRefresh:0 };
-    state.effects.push({ type:'aegis-ultimate-start', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(134), life:.62, total:.62 });
+    state.aegisUlt = { life:AEGIS_ULTIMATE_DURATION, total:AEGIS_ULTIMATE_DURATION, absorbed:0, hudRefresh:0 };
+    state.effects.push({ type:'aegis-ultimate-start', x:state.player.x, y:state.player.y, radius:0, maxRadius:aegisUltimateDomeRadius(), life:.72, total:.72 });
     burst(state.player.x, state.player.y, '#67ceff', 26, 156);
     burst(state.player.x, state.player.y, '#e4faff', 12, 100);
     recordAchievementEvent('ship-ability', 'aegis');
@@ -3004,32 +3006,33 @@
     const ultimate = state.aegisUlt;
     if (!ultimate) return;
     state.aegisUlt = null;
-    const radius = mobileSize(235);
+    const radius = Math.min(mobileSize(360), Math.hypot(state.width, state.height) * .48);
+    const storedShots = Math.min(ultimate.absorbed || 0, AEGIS_ULTIMATE_SHIELD_MARKERS);
     state.effects.push({ type:'aegis-ultimate-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.58, total:.58 });
     const targets = state.enemies.filter((enemy) => !enemy.dead && distance(enemy, state.player) <= radius + enemy.r)
       .sort((a, b) => distance(a, state.player) - distance(b, state.player));
     for (const enemy of targets) {
-      const damage = (3.8 + (ultimate.absorbed || 0) * .42) * (enemy.kind === 'boss' ? .48 : 1) * state.abilityPower;
+      const damage = (3.8 + storedShots * .42) * (enemy.kind === 'boss' ? .48 : 1) * state.abilityPower;
       damageEnemy(enemy, damage, true);
       if (!enemy.dead) {
         const angle = Math.atan2(enemy.y - state.player.y, enemy.x - state.player.x);
-        const force = enemy.kind === 'boss' ? 56 : 188;
+        const force = enemy.kind === 'boss' ? 82 : 238;
         enemy.tempestRepulse = { time:.34, total:.34, vx:Math.cos(angle) * force, vy:Math.sin(angle) * force, spin:(enemy.x < state.player.x ? -1 : 1) * .9 };
       }
       burst(enemy.x, enemy.y, '#8edcff', 5, 72);
     }
-    const shardCount = Math.min(4, 2 + Math.floor((ultimate.absorbed || 0) / 2));
+    const shardCount = Math.min(4, 2 + Math.floor(Math.min(ultimate.absorbed || 0, AEGIS_ULTIMATE_SHIELD_MARKERS) / 2));
     const shardTargets = state.enemies.filter((enemy) => !enemy.dead)
       .sort((a, b) => distance(a, state.player) - distance(b, state.player));
     for (let index = 0; index < Math.min(shardCount, shardTargets.length); index++) {
       const target = shardTargets[index];
       const angle = Math.atan2(target.y - state.player.y, target.x - state.player.x) + (index - (Math.min(shardCount, shardTargets.length) - 1) / 2) * .075;
       const speed = 575;
-      state.bullets.push({ x:state.player.x + Math.cos(angle) * state.player.radius, y:state.player.y + Math.sin(angle) * state.player.radius, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(5), damage:(2.5 + (ultimate.absorbed || 0) * .22) * state.abilityPower, pierce:0, hit:[], assistTarget:target, color:'#d9f6ff', aegisUltimateShard:true });
+      state.bullets.push({ x:state.player.x + Math.cos(angle) * state.player.radius, y:state.player.y + Math.sin(angle) * state.player.radius, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(5), damage:(2.5 + storedShots * .22) * state.abilityPower, pierce:0, hit:[], assistTarget:target, color:'#d9f6ff', aegisUltimateShard:true });
     }
     burst(state.player.x, state.player.y, '#75d6ff', 20, 132);
     burst(state.player.x, state.player.y, '#effcff', 9, 82);
-    toast('BASTIÃO DESCARREGADO · ' + (ultimate.absorbed || 0) + ' BLOQUEIOS · ONDA + ' + Math.min(shardCount, shardTargets.length) + ' FRAGMENTOS');
+    toast('BASTIÃO DESCARREGADO · ' + (ultimate.absorbed || 0) + ' TIROS REFLETIDOS · ONDA + ' + Math.min(shardCount, shardTargets.length) + ' FRAGMENTOS');
     tone(520, .24, 'triangle', .045);
     updateAegisUltHud();
   }
@@ -3045,20 +3048,42 @@
     }
     if (ultimate.life <= 0) finishAegisUltimate();
   }
+  function aegisUltimateDomeRadius() {
+    return Math.min(mobileSize(220), Math.min(state.width, state.height) * .46);
+  }
   function interceptWithAegisUltimate(bullet) {
     const ultimate = state.aegisUlt;
-    if (currentSkin().id !== 'aegis' || !ultimate || ultimate.depleted || bullet.dead || bullet.reflected) return false;
-    const range = mobileSize(128) + bullet.r;
+    if (currentSkin().id !== 'aegis' || !ultimate || bullet.dead || bullet.reflected) return false;
+    const range = aegisUltimateDomeRadius() + bullet.r;
     if (Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) > range) return false;
-    bullet.dead = true;
-    ultimate.absorbed = Math.min(AEGIS_ULTIMATE_MAX_BLOCKS, (ultimate.absorbed || 0) + 1);
-    state.effects.push({ type:'aegis-ultimate-block', x:bullet.x, y:bullet.y, radius:0, maxRadius:mobileSize(28), life:.34, total:.34 });
+    const attacker = bullet.source && !bullet.source.dead && state.enemies.includes(bullet.source) ? bullet.source : null;
+    const target = attacker || state.enemies.filter((enemy) => !enemy.dead)
+      .sort((a, b) => distance(bullet, a) - distance(bullet, b))[0] || null;
+    const angle = target ? Math.atan2(target.y - bullet.y, target.x - bullet.x) : Math.atan2(-bullet.vy, -bullet.vx);
+    const speed = clamp(Math.hypot(bullet.vx, bullet.vy) * 1.08, 300, 580);
+    bullet.x = clamp(state.player.x + Math.cos(angle) * (range + bullet.r + 3), bullet.r + 2, state.width - bullet.r - 2);
+    bullet.y = clamp(state.player.y + Math.sin(angle) * (range + bullet.r + 3), bullet.r + 2, state.height - bullet.r - 2);
+    bullet.vx = Math.cos(angle) * speed;
+    bullet.vy = Math.sin(angle) * speed;
+    bullet.dead = false;
+    bullet.reflected = true;
+    bullet.reflectLife = 3;
+    bullet.damage = Math.min(14, Math.max(3, (bullet.damage || 1) * 1.18));
+    bullet.color = '#8ce2ff';
+    bullet.r = mobileSize(clamp(bullet.r || 5, 4, 8));
+    bullet.explosive = false;
+    bullet.exploded = false;
+    bullet.fuse = null;
+    bullet.blastRadius = 0;
+    bullet.bounces = 0;
+    bullet.turnRate = 0;
+    bullet.homingTime = 0;
+    bullet.tempestTideSweep = null;
+    bullet.tempestTideTargeted = false;
+    ultimate.absorbed = (ultimate.absorbed || 0) + 1;
+    state.effects.push({ type:'aegis-ultimate-block', x:state.player.x + Math.cos(angle) * range, y:state.player.y + Math.sin(angle) * range, radius:0, maxRadius:mobileSize(38), life:.34, total:.34 });
     burst(bullet.x, bullet.y, '#a9e7ff', 8, 72);
     tone(660, .045, 'sine', .014);
-    if (ultimate.absorbed >= AEGIS_ULTIMATE_MAX_BLOCKS) {
-      ultimate.depleted = true;
-      toast('BASTIÃO · SEIS PROJÉTEIS BLOQUEADOS · CARGA MÁXIMA');
-    }
     updateAegisUltHud();
     return true;
   }
@@ -3693,7 +3718,7 @@
     ]);
     if (skin.id === 'aegis') abilityDetails.push([
       'ULTIMATE · G', 'Bastião Aegis',
-      'Acerte inimigos com os tiros básicos e bloqueie ataques com E ou Q para carregar cinco segmentos. Com a barra cheia, G ergue um domo por cinco segundos. Ele absorve até seis projéteis; quando o tempo termina, uma onda afasta inimigos próximos e libera de dois a quatro fragmentos teleguiados conforme os bloqueios. O domo deixa de bloquear depois do sexto projétil.'
+      'Acerte inimigos com os tiros básicos e bloqueie ataques com E ou Q para carregar cinco segmentos. Com a barra cheia, G ergue um domo amplo por cinco segundos que reflete todos os projéteis, incluindo tiros explosivos e especiais. Quando o tempo termina, uma onda de grande alcance afasta inimigos e libera de dois a quatro fragmentos teleguiados conforme os tiros refletidos.'
     ]);
     if (skin.id === 'saurion-primal') abilityDetails.push([
       'ULTIMATE · G', 'Chamado da Matilha',
@@ -11855,9 +11880,9 @@
     const flameStormQActive = playerSkin.id === 'flamestorm' && state.flameStormQIntangible > 0;
     const keepMegumiVisible = playerSkin.id === 'megumi';
     if (!eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
-    const aegisUltimate = playerSkin.id === 'aegis' && state.aegisUlt?.life > 0 && !state.aegisUlt.depleted ? state.aegisUlt : null;
+    const aegisUltimate = playerSkin.id === 'aegis' && state.aegisUlt?.life > 0 ? state.aegisUlt : null;
     if (!eclipseActive && aegisUltimate) {
-      const radius = mobileSize(128);
+      const radius = aegisUltimateDomeRadius();
       const remaining = clamp(aegisUltimate.life / aegisUltimate.total, 0, 1);
       const pulse = .86 + Math.sin(timestamp / 125) * .08;
       ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .12 * pulse;
@@ -11869,8 +11894,8 @@
       ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius, -Math.PI * .82, Math.PI * .82); ctx.stroke();
       ctx.globalAlpha *= .72; ctx.strokeStyle = '#66c6ff'; ctx.lineWidth = mobileSize(1.1); ctx.setLineDash([mobileSize(8), mobileSize(7)]); ctx.lineDashOffset = -timestamp / 45;
       ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius * .88, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      for (let segment = 0; segment < AEGIS_ULTIMATE_MAX_BLOCKS; segment++) {
-        const angle = timestamp / 1500 + segment * Math.PI * 2 / AEGIS_ULTIMATE_MAX_BLOCKS;
+      for (let segment = 0; segment < AEGIS_ULTIMATE_SHIELD_MARKERS; segment++) {
+        const angle = timestamp / 1500 + segment * Math.PI * 2 / AEGIS_ULTIMATE_SHIELD_MARKERS;
         const x = state.player.x + Math.cos(angle) * radius;
         const y = state.player.y + Math.sin(angle) * radius;
         ctx.globalAlpha = .56 * pulse; ctx.fillStyle = '#ddf8ff'; ctx.beginPath(); ctx.arc(x, y, mobileSize(3.3), 0, Math.PI * 2); ctx.fill();
