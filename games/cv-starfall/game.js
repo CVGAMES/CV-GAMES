@@ -166,6 +166,11 @@
     rankList: $('[data-rank-list]'), rankStatus: $('[data-rank-status]'), rankAdminPanel: $('[data-rank-admin]'), rankAdminReset: $('[data-rank-reset]'), rankAdminStatus: $('[data-rank-admin-status]'), rankDialog: $('[data-rank-dialog]'), rankDialogTitle: $('[data-rank-dialog-title]'), rankDialogKicker: $('[data-rank-dialog-kicker]'), rankDialogSummary: $('[data-rank-dialog-summary]'), rankDetailOverview: $('[data-rank-detail-overview]'), rankDetailSections: $('[data-rank-detail-sections]'), authorizedPilots: $('[data-authorized-pilots]'), authorizedPilotList: $('[data-authorized-pilot-list]'), copyAuthorizedPilots: $('[data-copy-authorized-pilots]'), authorizedPilotsStatus: $('[data-authorized-pilots-status]'), vultureScrapHud: $('[data-vulture-scrap-hud]'), vultureScrapCount: $('[data-vulture-scrap-count]'), vultureScrapFill: $('[data-vulture-scrap-fill]'), vultureScrapLabel: $('[data-vulture-scrap-label]'), vultureChargeMeter: $('[data-vulture-charge-meter]'), vultureChargeLabel: $('[data-vulture-charge-label]')
   };
   ui.pauseMenu = $('[data-pause-menu]');
+  const tempestUltUI = {
+    button: $('[data-tempest-ult]'), meter: $('[data-tempest-ult-meter]'),
+    segments: Array.from(document.querySelectorAll('[data-tempest-ult-segment]')),
+    count: $('[data-tempest-ult-count]')
+  };
   let rankAdminSessionActive = false;
   let rankAdminBusy = false;
   let latestLeaderboardRows = [];
@@ -210,7 +215,7 @@
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
     { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas que interceptam tiros e os convertem em projéteis teleguiados. G ativa o Bastião Aegis: um domo amplo que reflete todos os projéteis por 5 segundos e libera uma onda de grande alcance.' },
     { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com oito Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, cada toque em E lança duas ou três adagas sem recarga, até 20; Q marca o alvo do Rolo Compressor.' },
-    { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
+    { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. A Supercélula carrega com acertos do Poço Negro e tiros desviados pelo Q.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
     { id: 'eclipse', name: 'Eclipse', color: '#a879ff', accent: '#e8dcff', ability: 'Expansão de Domínio', abilityShort: 'DOMÍNIO', cooldown: 30, shape: 'eclipse', secret: true, allowedProfiles: ['poder'], description: 'E: abre o Santuário Malevolente com cortes por 10 segundos. Q: Paradoxo Absoluto distorce o espaço, desacelera e interrompe inimigos próximos; ao colapsar, sentencia os alvos conforme o tempo que ficaram presos.' },
@@ -266,6 +271,10 @@
   const AEGIS_ULTIMATE_CHARGE_ON_BLOCK = .34;
   const AEGIS_ULTIMATE_DURATION = 5;
   const AEGIS_ULTIMATE_SHIELD_MARKERS = 6;
+  const TEMPEST_ULTIMATE_CHARGE_MAX = 6;
+  const TEMPEST_ULTIMATE_CHARGE_INTERVAL = .42;
+  const TEMPEST_ULTIMATE_DURATION = 6;
+  const TEMPEST_ULTIMATE_MAX_DEFLECTIONS = 8;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -383,6 +392,7 @@
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
     aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0, aegisUltCharge: 0, aegisUltChargeGate: 0, aegisUlt: null,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
+    tempestUltCharge: 0, tempestUltChargeGate: 0, tempestUlt: null,
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
@@ -2083,7 +2093,7 @@
     if (skin.id === 'aegis') return 'E 30s→27s · 1 carga de escudo temporária por 9s · Q 36s→33s · 3→4 sentinelas por 5→6s';
     if (skin.id === 'redshift') return 'E 30s→25s · Q 28s→22s · duração do Q até 8s';
     if (skin.id === 'flashblade') return 'E 22s · Q 24s→18s · impulso 2,6× · rastros até 9s';
-    if (skin.id === 'tempest') return 'E 30s · Q com 4→6 cargas · recarga total de 24s→18s após esgotar';
+    if (skin.id === 'tempest') return 'E 30s · Q com 4→6 cargas · G: Supercélula por 6s · carga por Poço Negro e tiros desviados';
     if (skin.id === 'saurion') return 'E 2 cargas · recuperação de até 16s por carga · Q 3 cargas · ' + skin.cooldownQ + 's→24s por carga';
     return 'recarga ' + skin.cooldown + 's';
   }
@@ -2347,6 +2357,7 @@
     ui.panel?.classList.toggle('is-ferrum-hud', skin.id === 'training');
     ui.panel?.classList.toggle('is-saurion-hud', skin.id === 'saurion-primal');
     ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
+    ui.panel?.classList.toggle('is-tempest-hud', skin.id === 'tempest');
     const silhouettes = { classic: 'M20 3 L34 35 L20 28 L6 35 Z', blade: 'M20 2 L24 16 L36 33 L20 27 L4 33 L16 16 Z', wing: 'M20 2 L25 16 L37 30 L25 27 L20 38 L15 27 L3 30 L15 16 Z', shield: 'M20 2 L32 17 L29 32 L20 37 L11 32 L8 17 Z', ring: 'M20 3 L34 35 L20 28 L6 35 Z', reflector: 'M20 2 L33 10 L37 23 L28 34 L20 38 L12 34 L3 23 L7 10 Z', prism: 'M20 2 L34 13 L30 31 L20 38 L10 31 L6 13 Z', training: 'M20 2 L25 12 L38 28 L29 27 L25 36 L20 32 L15 36 L11 27 L2 28 L15 12 Z', megumi:'M20 2 L27 15 L37 27 L27 25 L23 36 L20 31 L17 36 L13 25 L3 27 L13 15 Z', mahoraga: 'M20 10 L23 13 L30 14 L36 18 L33 22 L29 20 L28 26 L24 25 L22 33 L20 36 L18 33 L16 25 L12 26 L11 20 L7 22 L4 18 L10 14 L17 13 Z' };
     ui.equippedShip.style.setProperty('--skin-color', skin.color);
     const equippedIcon = skin.shape === 'eclipse'
@@ -2748,6 +2759,7 @@
     updateVultureScrapHud();
     updateAuroraUltHud();
     updateAegisUltHud();
+    updateTempestUltHud();
     updateSaurionUltHud();
     updateChronosUltHud();
   }
@@ -3047,6 +3059,105 @@
       updateAegisUltHud();
     }
     if (ultimate.life <= 0) finishAegisUltimate();
+  }
+  function updateTempestUltHud() {
+    const { button, meter, segments, count } = tempestUltUI;
+    if (!meter || !button) return;
+    const show = currentSkin().id === 'tempest' && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.tempestUltCharge) || 0, 0, TEMPEST_ULTIMATE_CHARGE_MAX);
+    const active = Boolean(state.tempestUlt?.life > 0);
+    const ready = charge >= TEMPEST_ULTIMATE_CHARGE_MAX && !active;
+    meter.hidden = !show;
+    button.hidden = !show || !ready;
+    if (!show) return;
+    const meterCharge = active ? clamp(state.tempestUlt.life / state.tempestUlt.total, 0, 1) * TEMPEST_ULTIMATE_CHARGE_MAX : charge;
+    segments.forEach((segment, index) => {
+      const fill = clamp(meterCharge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const chargeLabel = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    if (count) count.textContent = active ? Math.ceil(state.tempestUlt.life) + 's' : chargeLabel + '/6';
+    meter.setAttribute('aria-valuenow', String(meterCharge));
+    meter.setAttribute('aria-label', active
+      ? 'Supercélula ativa · ' + Math.ceil(state.tempestUlt.life) + ' segundos restantes · ' + (state.tempestUlt.deflections || 0) + ' tiros desviados'
+      : 'Carga da Supercélula · ' + chargeLabel + ' de 6 segmentos');
+    meter.classList.toggle('is-charged', ready);
+    meter.classList.toggle('is-active', active);
+    button.disabled = !ready || state.mode !== 'playing';
+    button.classList.toggle('is-ready', ready && state.mode === 'playing');
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-label', 'Ativar Supercélula · tecla G');
+    button.title = ready
+      ? 'G · Supercélula · ciclone móvel por 6s; até 8 tiros desviados fortalecem a onda final'
+      : 'Acerte inimigos com o Poço Negro e desvie tiros com a Maré Reversa para carregar';
+  }
+  function addTempestUltCharge(amount) {
+    if (currentSkin().id !== 'tempest' || state.mode !== 'playing' || state.tempestUlt?.life > 0 || !(amount > 0) || state.tempestUltCharge >= TEMPEST_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.tempestUltCharge;
+    state.tempestUltCharge = Math.min(TEMPEST_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateTempestUltHud();
+    if (previous < TEMPEST_ULTIMATE_CHARGE_MAX && state.tempestUltCharge >= TEMPEST_ULTIMATE_CHARGE_MAX) {
+      toast('SUPERCÉLULA · G DISPONÍVEL');
+      tone(660, .22, 'sine', .045);
+    }
+  }
+  function gainTempestUltCharge(amount) {
+    if (state.tempestUltChargeGate > 0) return;
+    state.tempestUltChargeGate = TEMPEST_ULTIMATE_CHARGE_INTERVAL;
+    addTempestUltCharge(amount);
+  }
+  function activateTempestUltimate() {
+    if (currentSkin().id !== 'tempest' || state.mode !== 'playing' || state.tempestUltCharge < TEMPEST_ULTIMATE_CHARGE_MAX || state.tempestUlt?.life > 0) return false;
+    state.tempestUltCharge = 0;
+    state.tempestUlt = { life:TEMPEST_ULTIMATE_DURATION, total:TEMPEST_ULTIMATE_DURATION, deflections:0, hudRefresh:0 };
+    state.effects.push({ type:'tempest-ultimate-start', x:state.player.x, y:state.player.y, radius:0, maxRadius:tempestUltimateRadius(), life:.64, total:.64, phase:random(0, Math.PI * 2, 'ability') });
+    burst(state.player.x, state.player.y, '#6da9ff', 24, 142);
+    burst(state.player.x, state.player.y, '#e3f8ff', 10, 82);
+    recordAchievementEvent('ship-ability', 'tempest');
+    toast('SUPERCÉLULA · OLHO DA TEMPESTADE · 6s');
+    tone(196, .34, 'sine', .05);
+    updateTempestUltHud();
+    return true;
+  }
+  function finishTempestUltimate() {
+    const ultimate = state.tempestUlt;
+    if (!ultimate) return;
+    state.tempestUlt = null;
+    const stored = Math.min(TEMPEST_ULTIMATE_MAX_DEFLECTIONS, ultimate.deflections || 0);
+    const radius = Math.min(mobileSize(440), Math.hypot(state.width, state.height) * .48);
+    state.effects.push({ type:'tempest-ultimate-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.64, total:.64, phase:random(0, Math.PI * 2, 'ability') });
+    for (const enemy of state.enemies) {
+      if (enemy.dead || distance(enemy, state.player) > radius + enemy.r) continue;
+      const boss = enemy.kind === 'boss' && !enemy.isMiniBoss;
+      const miniBoss = enemy.kind === 'boss' && enemy.isMiniBoss;
+      const damageScale = boss ? .46 : miniBoss ? .72 : 1;
+      damageEnemy(enemy, (6.5 + stored * .58) * damageScale * state.abilityPower, true);
+      if (!enemy.dead) {
+        const angle = Math.atan2(enemy.y - state.player.y, enemy.x - state.player.x);
+        const force = boss ? 72 : miniBoss ? 150 : 282;
+        enemy.tempestRepulse = { time:.42, total:.42, vx:Math.cos(angle) * force, vy:Math.sin(angle) * force, spin:(enemy.x < state.player.x ? -1 : 1) * 1.25 };
+      }
+      burst(enemy.x, enemy.y, '#8abaff', boss ? 6 : 8, boss ? 72 : 112);
+    }
+    burst(state.player.x, state.player.y, '#6e9fff', 30, 196);
+    burst(state.player.x, state.player.y, '#e8f8ff', 12, 110);
+    toast('SUPERCÉLULA · ONDA FINAL · ' + stored + ' TIROS DESVIADOS');
+    tone(150, .38, 'triangle', .055);
+    updateTempestUltHud();
+  }
+  function advanceTempestUltimate(dt) {
+    state.tempestUltChargeGate = Math.max(0, state.tempestUltChargeGate - dt);
+    const ultimate = state.tempestUlt;
+    if (!ultimate) return;
+    ultimate.life = Math.max(0, ultimate.life - dt);
+    ultimate.hudRefresh = (ultimate.hudRefresh || 0) - dt;
+    if (ultimate.hudRefresh <= 0) { ultimate.hudRefresh = .12; updateTempestUltHud(); }
+    if (ultimate.life <= 0) finishTempestUltimate();
+  }
+  function tempestUltimateRadius() {
+    return Math.min(mobileSize(310), Math.min(state.width, state.height) * .44);
   }
   function aegisUltimateDomeRadius() {
     return Math.min(mobileSize(220), Math.min(state.width, state.height) * .46);
@@ -3696,6 +3807,8 @@
     ui.shipDetailsTitle.textContent = skin.name;
     ui.shipDetailsSummary.textContent = skin.id === 'vulture'
       ? 'E: Dobra Espacial · Q: Míssil Gravitacional e absorção · G: Devoradora de Estrelas'
+      : skin.id === 'tempest'
+        ? 'E: Poço Negro · Q: Maré Reversa · G: Supercélula — Olho da Tempestade'
       : skin.id === 'aegis'
         ? 'E: Barreira Aegis · Q: Órbitas Sentinelas · G: Bastião Aegis'
       : skin.id === 'saurion-primal'
@@ -3727,6 +3840,10 @@
     if (skin.id === 'chronos') abilityDetails.push([
       'ULTIMATE · G', 'Parada Temporal',
       'Colete oito Fragmentos de Tempo deixados por inimigos, ataques e fases de chefes; cada dois fragmentos completam um dos quatro segmentos. G congela inimigos, tiros e disparos automáticos por 5 segundos; a melhoria Instante Eterno aumenta a duração em 1 segundo por nível, até 9s. Durante a parada, cada toque em E suspende duas ou três adagas, sem recarga, até 20 por Ultimate. Elas voam mais rápido ao inimigo mais próximo quando o tempo volta; cada uma causa 1,15 de dano base (0,83 contra chefes), antes de bônus. Q marca o inimigo mais forte uma vez; quando o tempo retorna, o Rolo Compressor cai sobre a marca, atinge os inimigos no caminho, causa impacto em área, empurra sobreviventes e explode após meio segundo.'
+    ]);
+    if (skin.id === 'tempest') abilityDetails.push([
+      'ULTIMATE · G', 'Supercélula — Olho da Tempestade',
+      'Acerte inimigos com os pulsos do Poço Negro e desvie tiros com a Maré Reversa para completar seis segmentos. G cria um ciclone ao redor da nave por seis segundos; você continua se movendo e atirando. O campo puxa inimigos próximos e desacelera projéteis hostis. Tiros desviados pela Maré Reversa durante a Ultimate guardam energia para o golpe final. Ao terminar, uma onda circular causa dano e empurra os inimigos; a força cresce com até oito tiros desviados.'
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -4083,6 +4200,7 @@
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
     state.aegisOrbit = null; state.aegisOrbitCooldown = 0; state.aegisOrbitDurationBonus = 0; state.aegisOrbitCountBonus = 0; state.aegisOrbitDamageBonus = 0; state.aegisBarrierCharges = 0; state.aegisBarrierTime = 0; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.aegisUlt = null;
     state.tempestTideCharges = 4; state.tempestTideChargeBonus = 0; state.tempestTideDamageBonus = 0; state.tempestTideSweepBonus = 0;
+    state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.tempestUlt = null;
     state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
     state.keys.clear(); state.pointer.active = false; releaseAnalog();
@@ -4123,7 +4241,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
+    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -7559,9 +7677,13 @@
       bullet.color = '#b6f7ff';
       bullet.r = mobileSize(clamp(bullet.r || 5, 4, 7));
       bullet.explosive = false; bullet.exploded = false; bullet.fuse = null; bullet.blastRadius = 0; bullet.bounces = 0;
+      if (state.tempestUlt?.life > 0) state.tempestUlt.deflections = Math.min(TEMPEST_ULTIMATE_MAX_DEFLECTIONS, (state.tempestUlt.deflections || 0) + 1);
+      else gainTempestUltCharge(.58);
       return true;
     }
     bullet.tempestTideSweep = { targetAngle: awayAngle + side * .42, time: duration, total: duration };
+    if (state.tempestUlt?.life > 0) state.tempestUlt.deflections = Math.min(TEMPEST_ULTIMATE_MAX_DEFLECTIONS, (state.tempestUlt.deflections || 0) + 1);
+    else gainTempestUltCharge(.28);
     return true;
   }
   function activateTempestTide() {
@@ -8627,6 +8749,7 @@
     advanceAegisOrbit(dt);
     advanceAegisBarrier(dt);
     advanceAegisUltimate(dt);
+    advanceTempestUltimate(dt);
     updateEclipseParadox(dt);
     if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
@@ -8834,23 +8957,34 @@
         continue;
       }
       const tideSweep = bullet.tempestTideSweep;
+      const insideTempestStorm = Boolean(state.tempestUlt?.life > 0 && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) <= tempestUltimateRadius() + bullet.r);
+      const bulletTimeScale = Math.max(.24, slowFactor * (insideTempestStorm ? .38 : 1));
+      if (insideTempestStorm) {
+        const speed = Math.hypot(bullet.vx, bullet.vy) || 240;
+        const angle = Math.atan2(bullet.vy, bullet.vx);
+        const fromEye = Math.atan2(bullet.y - state.player.y, bullet.x - state.player.x);
+        const swirlAngle = fromEye + Math.PI / 2;
+        const difference = Math.atan2(Math.sin(swirlAngle - angle), Math.cos(swirlAngle - angle));
+        const nextAngle = angle + clamp(difference, -.72 * dt, .72 * dt);
+        bullet.vx = Math.cos(nextAngle) * speed; bullet.vy = Math.sin(nextAngle) * speed;
+      }
       if (tideSweep && tideSweep.time > 0) {
-        tideSweep.time = Math.max(0, tideSweep.time - dt);
+        tideSweep.time = Math.max(0, tideSweep.time - dt * bulletTimeScale);
         const speed = Math.hypot(bullet.vx, bullet.vy) || 300;
         const currentAngle = Math.atan2(bullet.vy, bullet.vx);
         const difference = Math.atan2(Math.sin(tideSweep.targetAngle - currentAngle), Math.cos(tideSweep.targetAngle - currentAngle));
-        const nextAngle = currentAngle + clamp(difference, -5.2 * dt, 5.2 * dt);
+        const nextAngle = currentAngle + clamp(difference, -5.2 * dt * bulletTimeScale, 5.2 * dt * bulletTimeScale);
         bullet.vx = Math.cos(nextAngle) * speed; bullet.vy = Math.sin(nextAngle) * speed;
         if (tideSweep.time <= 0) bullet.tempestTideSweep = null;
       }
       if (bullet.homingTime > 0) {
-        bullet.homingTime = Math.max(0, bullet.homingTime - dt * slowFactor);
+        bullet.homingTime = Math.max(0, bullet.homingTime - dt * bulletTimeScale);
         const target = bullet.source && !bullet.source.dead ? enemyAimTarget(bullet.source) : state.player;
         const speed = Math.hypot(bullet.vx, bullet.vy) || 240;
         const currentAngle = Math.atan2(bullet.vy, bullet.vx);
         const targetAngle = Math.atan2(target.y - bullet.y, target.x - bullet.x);
         const difference = Math.atan2(Math.sin(targetAngle - currentAngle), Math.cos(targetAngle - currentAngle));
-        const nextAngle = currentAngle + clamp(difference, -(bullet.turnRate || 1.8) * dt, (bullet.turnRate || 1.8) * dt);
+        const nextAngle = currentAngle + clamp(difference, -(bullet.turnRate || 1.8) * dt * bulletTimeScale, (bullet.turnRate || 1.8) * dt * bulletTimeScale);
         bullet.vx = Math.cos(nextAngle) * speed; bullet.vy = Math.sin(nextAngle) * speed;
       }
       if (flameStormVortex && distance(bullet, flameStormVortex) <= flameStormVortex.radius + bullet.r) {
@@ -8861,8 +8995,8 @@
           continue;
         }
       } else if (bullet.flameStormVortexPull) bullet.flameStormVortexPull = 0;
-      if (bullet.fuse != null) { bullet.fuse -= dt * slowFactor; if (bullet.fuse <= 0) { if (interceptWithAegisUltimate(bullet)) continue; explodeBullet(bullet); continue; } }
-      bullet.x += bullet.vx * dt * slowFactor; bullet.y += bullet.vy * dt * slowFactor;
+      if (bullet.fuse != null) { bullet.fuse -= dt * bulletTimeScale; if (bullet.fuse <= 0) { if (interceptWithAegisUltimate(bullet)) continue; explodeBullet(bullet); continue; } }
+      bullet.x += bullet.vx * dt * bulletTimeScale; bullet.y += bullet.vy * dt * bulletTimeScale;
       if (interceptWithAegisUltimate(bullet)) continue;
       if (interceptWithAegisOrbit(bullet)) continue;
       const hitX = bullet.x < bullet.r || bullet.x > state.width - bullet.r;
@@ -8883,10 +9017,12 @@
     }
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
     const vultureUltField = activeVultureUltField();
+    const tempestUltimateField = currentSkin().id === 'tempest' && state.tempestUlt?.life > 0 ? state.tempestUlt : null;
     for (const enemy of state.enemies) {
       if (chronosTimeStopped) continue;
       if (enemy.dead) continue;
       const insideVultureUlt = Boolean(vultureUltField && distance(enemy, vultureUltField) <= vultureUltField.radius + enemy.r);
+      const insideTempestUlt = Boolean(tempestUltimateField && distance(enemy, state.player) <= tempestUltimateRadius() + enemy.r);
       const aimTarget = enemyAimTarget(enemy);
       let angle = Math.atan2(aimTarget.y - enemy.y, aimTarget.x - enemy.x);
       enemy.saurionFearTime = Math.max(0, (enemy.saurionFearTime || 0) - dt);
@@ -8925,7 +9061,7 @@
       const insideParadox = Boolean(paradoxField && Math.hypot(enemy.x - paradoxField.x, enemy.y - paradoxField.y) <= paradoxField.radius + enemy.r);
       const paradoxExposure = insideParadox ? paradoxField.exposure.get(enemy) || 0 : 0;
       const paradoxSlowLimit = enemy.kind === 'boss' ? .42 : .68;
-      const enemySlowFactor = slowFactor * (insideParadox ? 1 - paradoxSlowLimit * clamp(paradoxExposure / Math.min(2.2, paradoxField.total), 0, 1) : 1) * (insideVultureUlt ? enemy.kind === 'boss' ? .12 : .08 : 1) * (saurionFear ? .76 : 1) * (currentSkin().id === 'saurion-primal' && enemy.saurionSlowTime > 0 ? .82 : 1) * (enemy.auroraUltSlowTime > 0 ? .72 : 1) * (isUtahraptorPinned ? 0 : 1);
+      const enemySlowFactor = slowFactor * (insideParadox ? 1 - paradoxSlowLimit * clamp(paradoxExposure / Math.min(2.2, paradoxField.total), 0, 1) : 1) * (insideVultureUlt ? enemy.kind === 'boss' ? .12 : .08 : 1) * (insideTempestUlt ? enemy.kind === 'boss' ? .9 : .72 : 1) * (saurionFear ? .76 : 1) * (currentSkin().id === 'saurion-primal' && enemy.saurionSlowTime > 0 ? .82 : 1) * (enemy.auroraUltSlowTime > 0 ? .72 : 1) * (isUtahraptorPinned ? 0 : 1);
       enemy.dinoCutMark = Math.max(0, (enemy.dinoCutMark || 0) - dt);
       if (enemy.dinoCutMark > 0 && (enemy.dinoClawBursts || 0) > 0) {
         enemy.dinoClawTimer = Math.max(0, (enemy.dinoClawTimer || 0) - dt);
@@ -9029,6 +9165,13 @@
         } else if (hunterDistance > triggerRadius + mobileSize(38) || enemy.hunterExplosionCooldown > 0) {
           enemy.hunterFuse = null; enemy.hunterFuseTotal = null;
         }
+      }
+      if (insideTempestUlt && !enemy.dead) {
+        const dxToEye = state.player.x - enemy.x; const dyToEye = state.player.y - enemy.y;
+        const eyeDistance = Math.hypot(dxToEye, dyToEye) || 1;
+        const pullSpeed = enemy.kind === 'boss' ? 22 : 78;
+        enemy.x = clamp(enemy.x + dxToEye / eyeDistance * pullSpeed * dt, enemy.r, state.width - enemy.r);
+        enemy.y = clamp(enemy.y + dyToEye / eyeDistance * pullSpeed * dt, enemy.r, state.height - enemy.r);
       }
       if (distance(state.player, enemy) < state.player.radius + enemy.r * .75) {
         if ((state.invulnerable > 0 && !(currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0)) || stunnedByDino || stunnedByParadox || megumiShadowCloakActive() || vultureCloakActive() || flameStormDashActive || state.flameStormQIntangible > 0 || state.ferrumRam?.phase === 'dash') continue;
@@ -9444,10 +9587,13 @@
         }
         if (effect.damageClock <= 0) {
           effect.damageClock = .32;
+          let blackHoleHit = false;
           state.enemies.forEach((enemy) => {
             if (enemy.dead || distance(effect, enemy) >= effect.radius) return;
             damageEnemy(enemy, 4 * state.abilityPower * (enemy.kind === 'boss' ? .65 : 1), true);
+            blackHoleHit = true;
           });
+          if (blackHoleHit) gainTempestUltCharge(.14);
         }
         for (const bullet of state.enemyBullets) {
           if (bullet.dead) continue;
@@ -9458,7 +9604,7 @@
           const dxHole = effect.x - pickup.x; const dyHole = effect.y - pickup.y; const d = Math.hypot(dxHole, dyHole);
           if (d < effect.radius) { const force = (120 + (1 - d / effect.radius) * 210) * dt; pickup.x += dxHole / (d || 1) * force; pickup.y += dyHole / (d || 1) * force; }
         }
-      } else if (effect.type === 'nova' || effect.type === 'prism-core-wave' || effect.type === 'prism-return-wave' || effect.type === 'saurion-summon-wave' || effect.type === 'aurora-repulse-wave') effect.radius = effect.maxRadius * (1 - effect.life / effect.total);
+      } else if (effect.type === 'nova' || effect.type === 'prism-core-wave' || effect.type === 'prism-return-wave' || effect.type === 'saurion-summon-wave' || effect.type === 'aurora-repulse-wave' || effect.type === 'tempest-ultimate-pulse') effect.radius = effect.maxRadius * (1 - effect.life / effect.total);
       if (effect.life > 0) activeEffects.push(effect);
     }
     state.flashTrailContacts = currentFlashTrailContacts;
@@ -11381,6 +11527,38 @@
           ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
         }
         ctx.restore();
+      } else if (effect.type === 'tempest-ultimate-start' || effect.type === 'tempest-ultimate-pulse') {
+        const progress = 1 - alpha;
+        const pulse = effect.type === 'tempest-ultimate-pulse';
+        const radius = pulse ? effect.radius : (effect.maxRadius || mobileSize(220)) * (.22 + progress * .78);
+        const waveAlpha = Math.sin(Math.PI * clamp(progress, 0, 1));
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = waveAlpha * (pulse ? .72 : .58); ctx.lineCap = 'round';
+        if (state.performanceMode !== 'light') { ctx.shadowColor = '#438dff'; ctx.shadowBlur = mobileSize(pulse ? 19 : 14); }
+        for (let ring = 0; ring < (state.performanceMode === 'light' ? 2 : 3); ring++) {
+          ctx.globalAlpha = waveAlpha * (pulse ? .7 - ring * .15 : .56 - ring * .12);
+          ctx.strokeStyle = ring === 1 ? '#e8f5ff' : '#75aaff';
+          ctx.lineWidth = mobileSize(ring === 0 ? pulse ? 5 : 2.5 : 1.5);
+          ctx.setLineDash(ring === 0 ? [] : [mobileSize(8), mobileSize(12)]);
+          ctx.lineDashOffset = -timestamp / (ring === 2 ? 58 : -88) + (effect.phase || 0) * 8;
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * (1 - ring * .085), 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]); ctx.shadowBlur = 0;
+        if (pulse) {
+          const flash = clamp(1 - progress * 3.2, 0, 1);
+          ctx.globalAlpha = flash * .38; ctx.fillStyle = '#b9dcff';
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, mobileSize(24 + progress * 38), 0, Math.PI * 2); ctx.fill();
+        } else {
+          for (let ray = 0; ray < 5; ray++) {
+            const angle = timestamp / 370 + ray * Math.PI * 2 / 5 + (effect.phase || 0);
+            const inner = radius * .7, outer = radius * .92;
+            const x1 = effect.x + Math.cos(angle) * inner, y1 = effect.y + Math.sin(angle) * inner;
+            const x2 = effect.x + Math.cos(angle + .1) * (inner + outer) / 2, y2 = effect.y + Math.sin(angle + .1) * (inner + outer) / 2;
+            const x3 = effect.x + Math.cos(angle + .02) * outer, y3 = effect.y + Math.sin(angle + .02) * outer;
+            ctx.globalAlpha = .68 * waveAlpha; ctx.strokeStyle = '#e9f6ff'; ctx.lineWidth = mobileSize(1.6);
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+          }
+        }
+        ctx.restore();
       } else if (effect.type === 'chronos-echo-start' || effect.type === 'chronos-echo-flash') {
         const progress = 1 - alpha;
         const baseRadius = effect.type === 'chronos-echo-start' ? mobileSize(20 + progress * 68) : mobileSize(4 + progress * 18);
@@ -11899,6 +12077,39 @@
         const x = state.player.x + Math.cos(angle) * radius;
         const y = state.player.y + Math.sin(angle) * radius;
         ctx.globalAlpha = .56 * pulse; ctx.fillStyle = '#ddf8ff'; ctx.beginPath(); ctx.arc(x, y, mobileSize(3.3), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    const tempestUltimate = playerSkin.id === 'tempest' && state.tempestUlt?.life > 0 ? state.tempestUlt : null;
+    if (!eclipseActive && tempestUltimate) {
+      const radius = tempestUltimateRadius();
+      const remaining = clamp(tempestUltimate.life / tempestUltimate.total, 0, 1);
+      const pulse = .84 + Math.sin(timestamp / 118) * .1;
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .075 * pulse;
+      const cyclone = ctx.createRadialGradient(state.player.x, state.player.y, radius * .1, state.player.x, state.player.y, radius);
+      cyclone.addColorStop(0, 'rgba(179,218,255,.05)'); cyclone.addColorStop(.55, 'rgba(83,143,255,.13)'); cyclone.addColorStop(1, 'rgba(52,119,255,.015)');
+      ctx.fillStyle = cyclone; ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius, 0, Math.PI * 2); ctx.fill();
+      for (let ring = 0; ring < 3; ring++) {
+        const ringRadius = radius * (.72 + ring * .09);
+        ctx.globalAlpha = (ring === 0 ? .32 : .2) * pulse;
+        ctx.strokeStyle = ring === 1 ? '#e7f5ff' : '#75aaff'; ctx.lineWidth = mobileSize(ring === 0 ? 2.2 : 1.25);
+        ctx.setLineDash([mobileSize(24 + ring * 5), mobileSize(27 - ring * 3)]);
+        ctx.lineDashOffset = timestamp * (ring % 2 ? .045 : -.052) + ring * 17;
+        ctx.beginPath(); ctx.arc(state.player.x, state.player.y, ringRadius, timestamp / 1800 + ring, Math.PI * 1.72 + timestamp / 1800 + ring); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (state.performanceMode !== 'light') {
+        ctx.shadowColor = '#7db7ff'; ctx.shadowBlur = mobileSize(10);
+        for (let bolt = 0; bolt < 4; bolt++) {
+          const angle = -timestamp / 820 + bolt * Math.PI / 2;
+          const distanceOut = radius * (.52 + ((bolt * 37) % 22) / 100);
+          const x1 = state.player.x + Math.cos(angle) * distanceOut, y1 = state.player.y + Math.sin(angle) * distanceOut;
+          const x2 = state.player.x + Math.cos(angle + .13) * (distanceOut - mobileSize(12)), y2 = state.player.y + Math.sin(angle + .13) * (distanceOut - mobileSize(12));
+          const x3 = state.player.x + Math.cos(angle + .04) * (distanceOut - mobileSize(25)), y3 = state.player.y + Math.sin(angle + .04) * (distanceOut - mobileSize(25));
+          ctx.globalAlpha = (.4 + remaining * .18) * pulse; ctx.strokeStyle = '#eaf7ff'; ctx.lineWidth = mobileSize(1.4);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -12736,10 +12947,11 @@
     const isTraining = currentSkin().id === 'training';
     const isMegumi = currentSkin().id === 'megumi';
     const isVulture = currentSkin().id === 'vulture';
-    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · G Chamado da Matilha · Z Rex · X Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso' : isTempest ? 'E Poço Negro · Q Maré Reversa' : 'habilidade E';
+    const abilityInstruction = isTraining ? 'G ativa a forma · Q 5 investidas · E 3 contrachoques · sem recarga' : isPrisma ? 'E/Q habilidades · G abre Arquivo de Ecos' : isMahoraga ? 'E adaptação · Q Corte Mundial · G volta à Umbra' : isMegumi ? 'E técnica sombria · Q invoca Mahoraga · G volta à forma normal' : isVulture ? 'Q míssil soma energia · toque duas vezes para consumir sucata · segure Q absorve · E dobra · G Ult com 8 sucatas' : isAurora ? 'E Explosão Nova · Q Elo Estelar · G Coroa da Hipernova' : isAegis ? 'E barreira · Q Órbitas Sentinelas' : isEclipse ? 'E Santuário · Q Paradoxo Absoluto' : isChronos ? 'E dobra temporal · Q Ecos' : isPrimalSaurion ? 'E Chamado Primal · Q Arsenal Jurássico · G Chamado da Matilha · Z Rex · X Carnotauro' : isSaurion ? 'E Rugido · Q Investida do Tigre' : isRedshift ? 'E reflete projéteis · Q Perímetro' : isFlashblade ? 'E Corte Flash · Q Impulso' : isTempest ? 'E Poço Negro · Q Maré Reversa · G Supercélula' : 'habilidade E';
     const moveInstruction = state.controlMode === 'keys' ? 'WASD/setas' : state.controlMode === 'touch' ? 'toque e arraste' : 'analógico virtual';
     const testHint = isTraining && isDeveloperProfile() ? ' · V carrega as quatro placas do Aríete de Aço'
       : isAurora && isDeveloperProfile() ? ' · V completa as seis cargas da ult'
+      : isTempest && isDeveloperProfile() ? ' · V carrega a Supercélula para teste'
       : isPrimalSaurion && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun ? ' · modo dev: V carrega a Ultimate'
       : isVulture && isDeveloperProfile() ? ' · V adiciona 8 sucatas para teste' : '';
     if (ui.controlHint) ui.controlHint.textContent = moveInstruction + ' ou WASD/setas movem · ' + abilityInstruction + ' · R liga/desliga os tiros automáticos' + testHint + '.';
@@ -12887,6 +13099,7 @@
     state.salvageHeal = 0;
     state.singularityRadius = 300;
     state.singularityDuration = 7;
+    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0;
     state.reflectTime = 0;
     state.reflectContacts = new Set();
     state.reflectDamageBonus = 0;
@@ -13951,6 +14164,7 @@
   ui.vultureUlt?.addEventListener('click', activateVultureUltimate);
   ui.auroraUlt?.addEventListener('click', activateAuroraUltimate);
   ui.aegisUlt?.addEventListener('click', activateAegisUltimate);
+  tempestUltUI.button?.addEventListener('click', activateTempestUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
@@ -13988,6 +14202,9 @@
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'chronos') {
       event.preventDefault(); state.chronosUltCharge = CHRONOS_ULTIMATE_CHARGE_MAX; updateChronosUltHud(); toast('TESTE CHRONOS · PARADA TEMPORAL CARREGADA'); tone(880, .18, 'sine', .04); return;
     }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'tempest') {
+      event.preventDefault(); state.tempestUltCharge = TEMPEST_ULTIMATE_CHARGE_MAX; updateTempestUltHud(); toast('TESTE TEMPESTADE · SUPERCÉLULA CARREGADA'); tone(880, .18, 'sine', .04); return;
+    }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
     }
@@ -14011,6 +14228,7 @@
       if (currentSkin().id === 'vulture') { event.preventDefault(); activateVultureUltimate(); return; }
       if (currentSkin().id === 'aurora') { event.preventDefault(); activateAuroraUltimate(); return; }
       if (currentSkin().id === 'aegis') { event.preventDefault(); activateAegisUltimate(); return; }
+      if (currentSkin().id === 'tempest') { event.preventDefault(); activateTempestUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
