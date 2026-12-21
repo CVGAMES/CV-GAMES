@@ -281,9 +281,9 @@
   const TEMPEST_ULTIMATE_DURATION = 6;
   const TEMPEST_ULTIMATE_MAX_DEFLECTIONS = 8;
   const FLASHBLADE_ULTIMATE_CHARGE_MAX = 6;
-  const FLASHBLADE_ULTIMATE_CHARGE_INTERVAL = .3;
-  const FLASHBLADE_ULTIMATE_CHARGE_ON_HIT = .07;
-  const FLASHBLADE_ULTIMATE_CHARGE_ON_ABILITY = .16;
+  const FLASHBLADE_ULTIMATE_CHARGE_INTERVAL = .42;
+  const FLASHBLADE_ULTIMATE_CHARGE_ON_HIT = .045;
+  const FLASHBLADE_ULTIMATE_CHARGE_ON_ABILITY = .1;
   const FLASHBLADE_ULTIMATE_DURATION = 5;
   const FLASHBLADE_ULTIMATE_MAX_POWER = 14;
   const SAURION_UTAH_PACK_SIZE = 4;
@@ -3233,19 +3233,30 @@
   }
   function activateFlashbladeUltimate() {
     if (currentSkin().id !== 'flashblade' || state.mode !== 'playing' || state.flashbladeUltCharge < FLASHBLADE_ULTIMATE_CHARGE_MAX || state.flashbladeUlt?.life > 0) return false;
+    const startX = state.player.x;
+    const startY = state.player.y;
+    state.flashTrail = null;
+    state.flashTrailContacts = new Set();
+    state.effects = state.effects.filter((effect) => effect.type !== 'flash-trail' && effect.type !== 'blade');
     state.flashbladeUltCharge = 0;
     state.flashbladeUlt = {
       life:FLASHBLADE_ULTIMATE_DURATION, total:FLASHBLADE_ULTIMATE_DURATION, power:0,
-      path:[], lastX:state.player.x, lastY:state.player.y, recordTimer:0, hudRefresh:0,
-      lastTrailHitAt:new Map(), powerHitAt:new Map(), finishing:false
+      path:[], lastX:startX, lastY:startY, recordTimer:0, hudRefresh:0,
+      markedEnemies:new Set(), lastTrailHitAt:new Map(), powerHitAt:new Map(), finishing:false
     };
-    state.effects.push({ type:'flashblade-ultimate-start', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(150), life:.48, total:.48, phase:random(0, Math.PI * 2, 'ability') });
-    burst(state.player.x, state.player.y, '#ffc86e', 19, 128);
-    burst(state.player.x, state.player.y, '#fff0b4', 8, 78);
+    for (const enemy of state.enemies) {
+      if (enemy.dead || distance(enemy, { x:startX, y:startY }) > enemy.r + mobileSize(34)) continue;
+      state.flashbladeUlt.markedEnemies.add(enemy);
+      enemy.flashbladeUltMarkedUntil = state.elapsed + FLASHBLADE_ULTIMATE_DURATION + .6;
+    }
+    state.effects.push({ type:'flashblade-ultimate-start', x:startX, y:startY, radius:0, maxRadius:mobileSize(150), life:.48, total:.48, phase:random(0, Math.PI * 2, 'ability') });
+    burst(startX, startY, '#ffc86e', 19, 128);
+    burst(startX, startY, '#fff0b4', 8, 78);
     recordAchievementEvent('ship-ability', 'flashblade');
-    toast('DANÇA SUPERSÔNICA · 5s · MOVA-SE PARA ABRIR RASTROS');
+    toast('DANÇA SUPERSÔNICA · 5s · RASTROS MARCAM OS ALVOS');
     tone(720, .14, 'triangle', .04);
     updateFlashbladeUltHud();
+    updateAbilityButton();
     return true;
   }
   function finishFlashbladeUltimate() {
@@ -3254,11 +3265,11 @@
     ultimate.finishing = true;
     const power = clamp(Number(ultimate.power) || 0, 0, FLASHBLADE_ULTIMATE_MAX_POWER);
     const path = ultimate.path.slice();
-    state.effects.push({ type:'flashblade-ultimate-finish', x:state.player.x, y:state.player.y, path, radius:0, maxRadius:mobileSize(270), life:.52, total:.52, phase:random(0, Math.PI * 2, 'ability') });
+    state.effects.push({ type:'flashblade-ultimate-finish', x:state.player.x, y:state.player.y, path, radius:0, maxRadius:mobileSize(292), life:.52, total:.52, phase:random(0, Math.PI * 2, 'ability') });
     let cutTargets = 0;
     for (const enemy of state.enemies) {
       if (enemy.dead) continue;
-      const nearCut = path.some((segment) => distanceToSegment(enemy, { x:segment.x1, y:segment.y1 }, { x:segment.x2, y:segment.y2 }) <= enemy.r + mobileSize(13));
+      const nearCut = ultimate.markedEnemies.has(enemy) || path.some((segment) => distanceToSegment(enemy, { x:segment.x1, y:segment.y1 }, { x:segment.x2, y:segment.y2 }) <= enemy.r + mobileSize(20));
       if (!nearCut) continue;
       const bossScale = enemy.kind === 'boss' && !enemy.isMiniBoss ? .48 : enemy.kind === 'boss' ? .7 : 1;
       damageEnemy(enemy, (5.2 + power * .36) * bossScale * state.abilityPower, true, 'flashblade-ultimate-finisher');
@@ -3290,12 +3301,18 @@
       if (moved >= mobileSize(5)) {
         const segment = {
           x1:ultimate.lastX, y1:ultimate.lastY, x2:state.player.x, y2:state.player.y,
-          width:mobileSize(7), damage:(1.15 + (ultimate.power || 0) * .027) * state.abilityPower,
+          width:mobileSize(10), damage:(1.15 + (ultimate.power || 0) * .027) * state.abilityPower,
           life:.72, total:.72, phase:random(0, Math.PI * 2, 'ability')
         };
         state.effects.push({ type:'flashblade-ultimate-trail', ...segment });
         ultimate.path.push(segment);
         if (ultimate.path.length > 110) ultimate.path.splice(0, ultimate.path.length - 110);
+        for (const enemy of state.enemies) {
+          if (enemy.dead || ultimate.markedEnemies.has(enemy) || distanceToSegment(enemy, { x:segment.x1, y:segment.y1 }, { x:segment.x2, y:segment.y2 }) > enemy.r + mobileSize(34)) continue;
+          ultimate.markedEnemies.add(enemy);
+          enemy.flashbladeUltMarkedUntil = state.elapsed + ultimate.life + .6;
+          burst(enemy.x, enemy.y, '#ffd274', enemy.kind === 'boss' ? 4 : 3, 48);
+        }
       }
       ultimate.lastX = state.player.x; ultimate.lastY = state.player.y;
       ultimate.recordTimer = .1;
@@ -3555,6 +3572,7 @@
     const isMegumi = skin.id === 'megumi';
     const isFlameStorm = skin.id === 'flamestorm';
     const isVulture = skin.id === 'vulture';
+    const flashbladeUltimateActive = skin.id === 'flashblade' && state.flashbladeUlt?.life > 0;
     const isAurora = skin.id === 'aurora';
     const megumiE = megumiTechnique();
     const isSaurion = skin.id === 'saurion';
@@ -3578,7 +3596,7 @@
       ui.ability.style.setProperty('--ship-accent', skin.accent);
       ui.ability.style.setProperty('--ship-color-rgb', colorRgbTriplet(skin.color));
       ui.ability.style.setProperty('--ship-accent-rgb', colorRgbTriplet(skin.accent));
-      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
+      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
       ui.ability.setAttribute('aria-pressed', String(active));
       if (isMahoraga) {
         if (ui.ability.firstChild !== mahoragaAdaptationIcon) ui.ability.replaceChildren(mahoragaAdaptationIcon);
@@ -3620,6 +3638,10 @@
       } else if (isAurora) {
         ui.ability.title += ' · Com 1 a 5 cargas parciais da ult, pressione E duas vezes rapidamente para empurrar inimigos e desviar tiros.';
       }
+      if (flashbladeUltimateActive) {
+        ui.ability.title = 'Dança Supersônica ativa · E e Q bloqueados por ' + Math.ceil(state.flashbladeUlt.life) + 's';
+        ui.ability.setAttribute('aria-label', ui.ability.title);
+      }
     }
     if (ui.eclipseQWrap && ui.eclipseQ) {
       const isAurora = skin.id === 'aurora';
@@ -3630,6 +3652,7 @@
       const isPrimalSaurion = skin.id === 'saurion-primal';
       const isRedshift = skin.id === 'redshift';
       const isFlashblade = skin.id === 'flashblade';
+      const flashbladeUltimateActive = isFlashblade && state.flashbladeUlt?.life > 0;
       const isTempest = skin.id === 'tempest';
       const isMahoraga = skin.id === 'mahoraga';
       const isMegumi = skin.id === 'megumi';
@@ -3673,7 +3696,7 @@
       const vultureScrapBonus = Math.round(2.5 * clamp(state.vultureScrap, 0, 8));
        const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
       ui.eclipseQWrap.hidden = !showQ;
-      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
+      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || flashbladeUltimateActive || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
       if (isFlameStorm) ui.eclipseQ.textContent = flameStormVortexIcon;
       else ui.eclipseQ.textContent = isSaurion ? '' : isPrimalSaurion ? '🦖' : isAurora ? '✴' : isAegis ? '⬡' : isEclipse ? '⊗' : isChronos ? '◷' : isRedshift ? '△' : isFlashblade ? '✧' : isTempest ? '↗' : isMahoraga ? '斬' : isMegumi ? '召' : isVulture ? '✹' : '✦';
       ui.eclipseQ.classList.toggle('is-aurora', isAurora);
@@ -3760,6 +3783,10 @@
         ui.eclipseQCooldown.hidden = !qCountdown;
       }
       ui.eclipseQ.classList.toggle('is-counting', Boolean(qCountdown));
+      if (flashbladeUltimateActive) {
+        ui.eclipseQ.title = 'Dança Supersônica ativa · E e Q bloqueados por ' + Math.ceil(state.flashbladeUlt.life) + 's';
+        ui.eclipseQ.setAttribute('aria-label', ui.eclipseQ.title);
+      }
     }
     if (ui.saurionCommand) {
       const summon = skin.id === 'saurion-primal' ? saurionSummons().find((active) => active.kind === 'rex' && !active.rageUsed) || saurionSummons().find((active) => active.kind === 'carno') : null;
@@ -4912,6 +4939,7 @@
     }
   }
   function fire() {
+    if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     const n = state.player.spread + state.bonusShots;
     for (let i = 0; i < n; i++) {
       const offset = i - (n - 1) / 2;
@@ -4933,7 +4961,7 @@
     return state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => distance(source, a) - distance(source, b))[0] || null;
   }
   function fireAt(target) {
-    if (!target || vultureUltCollapseActive()) return;
+    if (!target || vultureUltCollapseActive() || (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0)) return;
     const angle = Math.atan2(target.y - state.player.y, target.x - state.player.x);
     const totalShots = state.player.spread + state.bonusShots;
     const mahoragaDamageBuff = mahoragaAdaptationActive() ? 1 + state.mahoragaDuplicateBuffBonus : 1;
@@ -5875,7 +5903,7 @@
     if ((!mahoragaShieldActive && !vultureVulnerable && state.invulnerable > 0) || (isMahoraga && state.mahoragaShieldHitCooldown > 0) || state.mode !== 'playing') return;
     if (vultureVulnerable && state.vultureVulnerableHitCooldown > 0) return;
     if (vultureVulnerable) state.vultureVulnerableHitCooldown = .42;
-    if (abilitySourceIs('flashblade') && state.flashTrail?.life > 0) {
+    if (abilitySourceIs('flashblade') && state.flashTrail?.life > 0 && !(state.flashbladeUlt?.life > 0)) {
       // Cancel only the active dash. Trail segments are separate world effects and expire normally.
       state.flashTrail = null;
       updateAbilityButton();
@@ -6622,6 +6650,7 @@
     updateAbilityButton();
   }
   function activateSecondaryAbility() {
+    if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     if (currentSkin().id === 'chronos' && state.chronosUlt) { activateChronosCompressorMark(); return; }
     if (currentSkin().id === 'training') { activateFerrumInvestida(); return; }
     if (currentSkin().noAbilities) return;
@@ -8721,6 +8750,7 @@
     updateAbilityButton();
   }
   function activateAbility() {
+    if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     if (currentSkin().id === 'training') { activateFerrumCountershock(); return; }
     if (currentSkin().noAbilities) return;
     if (currentSkin().id === 'prisma' && !state.prismDispatchSkinId) { activatePrismAbilityChoice('e'); return; }
@@ -8967,7 +8997,7 @@
     const insideVultureBossStasis = vultureBossStasisFields.some((field) => Math.hypot(state.player.x - field.vultureBossFieldX, state.player.y - field.vultureBossFieldY) <= field.vultureBossFieldRadius + state.player.radius);
     const vultureBossStasisMoveScale = insideVultureBossStasis ? .54 : 1;
     const flashbladeUltimateActive = currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0;
-    const moveSpeed = normalMoveSpeed * (flameStormDashActive ? 2.65 : flashbladeDash ? 2.6 : flashbladeUltimateActive ? 1.42 : 1) * vultureBossStasisMoveScale;
+    const moveSpeed = normalMoveSpeed * (flameStormDashActive ? 2.65 : flashbladeUltimateActive ? 4 : flashbladeDash ? 2.6 : 1) * vultureBossStasisMoveScale;
     if (state.ferrumRam?.phase === 'dash') {
       advanceFerrumDash(dt);
     } else if (flameStormDashActive) {
@@ -9046,7 +9076,7 @@
         }
       }
       updateVultureChargeMeter();
-    } else if (!chronosTimeStopped && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
+    } else if (!chronosTimeStopped && !(currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
       fireAt(nearestEnemy());
       state.shotCooldown = Math.max(.13, state.player.fireRate * (currentSkin().id === 'saurion-primal' && state.saurionPlayerBuffTime > 0 ? 1 - state.saurionPlayerFireRateBuff : 1));
     }
@@ -11042,6 +11072,24 @@
     ctx.shadowBlur = 0;
     for (const enemy of state.enemies) drawEnemy(enemy);
     for (const enemy of state.enemies) {
+      if (enemy.dead || !(enemy.flashbladeUltMarkedUntil > state.elapsed)) continue;
+      const pulse = .82 + Math.sin(timestamp / 70 + enemy.x * .01) * .18;
+      const radius = enemy.r + mobileSize(8);
+      ctx.save();
+      ctx.globalAlpha = .74 * pulse;
+      ctx.strokeStyle = '#ffe0a0';
+      ctx.lineWidth = mobileSize(1.7);
+      ctx.shadowColor = '#ffbd53';
+      ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(8);
+      ctx.setLineDash([mobileSize(5), mobileSize(4)]);
+      ctx.lineDashOffset = -timestamp / 24;
+      ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, radius, timestamp / 480, timestamp / 480 + Math.PI * 1.45);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    for (const enemy of state.enemies) {
       if (enemy.dead || !(enemy.eclipseParadoxMarked > 0)) continue;
       const mark = clamp(enemy.eclipseParadoxMarked, .1, 1);
       ctx.save(); ctx.globalAlpha = .3 + mark * .58; ctx.strokeStyle = '#d8bbff'; ctx.lineWidth = mobileSize(1.4 + mark); ctx.shadowColor = '#b58aff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
@@ -11771,7 +11819,7 @@
         const fade = clamp(effect.life / effect.total, 0, 1);
         const pulse = .82 + Math.sin(timestamp / 72 + effect.phase) * .18;
         ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.globalAlpha = fade * .24 * pulse; ctx.strokeStyle = '#ff8d24'; ctx.lineWidth = effect.width * 2.9;
+        ctx.globalAlpha = fade * .24 * pulse; ctx.strokeStyle = '#ff8d24'; ctx.lineWidth = effect.width * 3.4;
         if (state.performanceMode !== 'light') { ctx.shadowColor = '#ffb13d'; ctx.shadowBlur = mobileSize(12); }
         ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
         ctx.globalAlpha = fade * .82 * pulse; ctx.strokeStyle = '#ffc65a'; ctx.lineWidth = effect.width * 1.25;
@@ -11795,7 +11843,7 @@
         }
         ctx.setLineDash([]); ctx.shadowBlur = 0;
         if (finishing && effect.path?.length) {
-          ctx.globalAlpha = waveAlpha * .72; ctx.strokeStyle = '#fff5d3'; ctx.lineWidth = mobileSize(2.1);
+          ctx.globalAlpha = waveAlpha * .82; ctx.strokeStyle = '#fff5d3'; ctx.lineWidth = mobileSize(3.1);
           ctx.beginPath(); effect.path.forEach((segment, index) => { if (!index) ctx.moveTo(segment.x1, segment.y1); ctx.lineTo(segment.x2, segment.y2); }); ctx.stroke();
         }
         ctx.restore();
