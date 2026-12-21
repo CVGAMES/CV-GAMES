@@ -242,6 +242,7 @@
   const SAURION_ULTIMATE_CHARGE_ON_DINO_HIT = .012;
   const SAURION_ULTIMATE_CHARGE_ON_DINO_KILL = .018;
   const SAURION_ULTIMATE_DINO_CHARGE_INTERVAL = .65;
+  const SAURION_ULTIMATE_CHARGE_UPGRADE_MULTIPLIER = 1.18;
   const SAURION_ULTIMATE_DURATION = 8;
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
   const SAURION_BOSS_DAMAGE_SCALE = .82;
@@ -515,6 +516,7 @@
     ,{ id:'dinoFangs', icon:'〰', name:'Garras do Predador', description:'Aumenta o dano das garras e o alcance do Rugido de Garras.', max:4, available:()=>currentSkin().id==='saurion'&&upgradeLevel('dinoFangs')<4, apply:()=>{state.dinoRoarBonus+=5;state.dinoRoarRangeBonus+=24;} }
     ,{ id:'dinoStampede', icon:'🐅', name:'Investida da Matilha', description:'Adiciona uma investida de tigre ao Q e fortalece o dano.', max:2, available:()=>currentSkin().id==='saurion'&&upgradeLevel('dinoStampede')<2, apply:()=>{state.dinoStampedeExtra+=1;state.dinoStampedeDamageBonus+=1.25;} }
     ,{ id:'dinoResonance', icon:'◷', name:'Instinto Predador', description:'Reduz em 2s a recarga de cada carga do Q, de 32s até 24s. Nunca aumenta uma recarga que já está contando.', max:4, available:()=>currentSkin().id==='saurion'&&upgradeLevel('dinoResonance')<4, apply:()=>{const nextDuration=Math.max(24,32-(upgradeLevel('dinoResonance')+1)*2);if(state.dinoStampedeRecharge>0)state.dinoStampedeRecharge=Math.min(state.dinoStampedeRecharge,nextDuration);} }
+    ,{ id:'saurionUltCharge', icon:'⚡', name:'Ressonância da Matilha', description:'Aumenta em 18% a carga recebida pela Ultimate da Saurion. Pode ser coletada uma vez por partida.', max:1, available:()=>currentSkin().id==='saurion-primal'&&upgradeLevel('saurionUltCharge')<1, apply:()=>{} }
     ,{ id:'prismCoreRange', icon:'◎', name:'Prisma de longo alcance', description:'Amplia o raio do Núcleo Prisma em 35 unidades por nível.', max:3, available:()=>currentSkin().id==='prisma'&&state.prismCoreRangeBonus<105, apply:()=>{state.prismCoreRangeBonus=Math.min(105,state.prismCoreRangeBonus+35);} }
     ,{ id:'prismCoreDamage', icon:'✧', name:'Refração concentrada', description:'Aumenta em 2 o dano do Núcleo Prisma por nível.', max:4, available:()=>currentSkin().id==='prisma'&&state.prismCoreDamageBonus<8, apply:()=>{state.prismCoreDamageBonus=Math.min(8,state.prismCoreDamageBonus+2);} }
     ,{ id:'prismHorizonWindow', icon:'⌖', name:'Âncora ampliada', description:'Estende a janela para retornar pela Dobra de Horizonte em 1 segundo, até 6 segundos.', max:2, available:()=>currentSkin().id==='prisma'&&state.prismHorizonWindowBonus<2, apply:()=>{state.prismHorizonWindowBonus=Math.min(2,state.prismHorizonWindowBonus+1);} }
@@ -2874,7 +2876,7 @@
   function addSaurionUltCharge(amount) {
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
     const previous = state.saurionUltCharge;
-    state.saurionUltCharge = Math.min(SAURION_ULTIMATE_CHARGE_MAX, previous + amount);
+    state.saurionUltCharge = Math.min(SAURION_ULTIMATE_CHARGE_MAX, previous + amount * (upgradeLevel('saurionUltCharge') > 0 ? SAURION_ULTIMATE_CHARGE_UPGRADE_MULTIPLIER : 1));
     updateSaurionUltHud();
     if (previous < SAURION_ULTIMATE_CHARGE_MAX && state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) {
       toast('CHAMADO DA MATILHA · G DISPONÍVEL');
