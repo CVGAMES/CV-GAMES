@@ -92,6 +92,18 @@
     image.src = new URL('vulture-scrap-' + (index + 1) + '.png', document.baseURI).href;
     return image;
   });
+  const chronosDaggerSprite = new Image();
+  chronosDaggerSprite.src = new URL('chronos-dagger.png', document.baseURI).href;
+  const chronosCompressorSprite = new Image();
+  chronosCompressorSprite.src = new URL('chronos-compressor.png', document.baseURI).href;
+  const chronosFragmentSprites = Array.from({ length:5 }, (_, index) => {
+    const image = new Image();
+    image.src = new URL('chronos-fragment-' + (index + 1) + '.png', document.baseURI).href;
+    return image;
+  });
+  const chronosTimeStopAudio = new Audio(new URL('chronos-time-stop.mp3', document.baseURI).href);
+  chronosTimeStopAudio.preload = 'auto';
+  chronosTimeStopAudio.volume = .72;
   const umbraShipSprite = new Image();
   umbraShipSprite.src = new URL('umbra-ship.png', document.baseURI).href;
   const mahoragaShipSprite = new Image();
@@ -145,7 +157,7 @@
     ferrumReadout: $('[data-ferrum-readout]'), ferrumUlt: $('[data-ferrum-ult]'),
     stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
     wave: $('[data-wave]'), score: $('[data-score]'), lives: $('[data-lives]'), shields: $('[data-shields]'), healthFill: $('[data-health-fill]'), best: $('[data-best]'), overlayBest: $('[data-overlay-best]'),
-    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
+    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), chronosUlt: $('[data-chronos-ult]'), chronosUltMeter: $('[data-chronos-ult-meter]'), chronosUltSegments: Array.from(document.querySelectorAll('[data-chronos-ult-segment]')), chronosUltCount: $('[data-chronos-ult-count]'), chronosTimeStopOverlay: $('[data-chronos-time-stop-overlay]'), chronosTimeStopCopy: $('[data-chronos-time-stop-copy]'), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
     skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
     shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
     damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
@@ -197,7 +209,7 @@
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
     { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas: cada fragmento intercepta um tiro e o converte em projétil teleguiado; os fragmentos intactos são lançados contra inimigos ao final.' },
-    { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera fortemente inimigos e projéteis por mais tempo. Q cria Ecos do Futuro que repetem os disparos após curto atraso, com dano aumentado.' },
+    { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com quatro Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, E lança adagas suspensas e Q marca o alvo do Rolo Compressor.' },
     { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
     { id: 'redshift', name: 'Bastião Rubro', color: '#d83a2e', accent: '#ffd06a', ability: 'Escudo de Retorno', abilityShort: 'RETORNO', cooldown: 30, cooldownQ: 28, shape: 'reflector', secret: true, allowedProfiles: ['poder'], description: 'E reflete projéteis. Q cria um Perímetro de Cerco móvel por 6 segundos; inimigos que cruzam os feixes recebem dano.' },
@@ -220,7 +232,7 @@
   const shipAbilityDetails = Object.freeze({
     aurora: { e:'Explosão Nova · causa dano em uma área ao redor da nave. Um acerto efetivo carrega um segmento do G; durante a Coroa da Hipernova, E converge as estrelas restantes na área atingida para a finalização. Com carga parcial do G, toque E duas vezes rapidamente: a segunda ativação consome as cargas, empurra os inimigos e redireciona tiros próximos em direções aleatórias; essa variação não causa dano direto. Recarga: 22s.', q:'Elo Estelar · conecta até dez alvos por 7s e pulsa a cada 0,78s. Contra um chefe sozinho, concentra os pulsos nele. Cada vida perdida pela Aurora durante o Elo causa 2 de dano a cada alvo conectado. Melhorias prolongam a duração até 9s, elevam o dano dos pulsos até 3 e reduzem a recarga de 24s para 18s. Acertos efetivos carregam o G; durante a ult, o Elo guia os disparos das estrelas pelos alvos conectados.' },
     aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.' },
-    chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar.', q:'Ecos repetem os disparos da nave após 0,30s. Melhorias aumentam a duração de 6s para 8s e o dano dos ecos de 70% para 85%; a recarga cai de 24s para 18s.' },
+    chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar. Durante a Parada Temporal, cada toque em E suspende quatro Lâminas Cronométricas; até 20 por Ultimate, em cinco salvas. Elas voam para o inimigo mais próximo quando o tempo retorna.', q:'Ecos repetem os disparos da nave após 0,30s. Durante a Parada Temporal, Q marca o inimigo mais forte para o Rolo Compressor: ele cai quando o tempo retorna, atravessa alvos, causa dano em área, empurra sobreviventes e explode depois de meio segundo. Melhorias aumentam a duração máxima da Ultimate de 5s até 9s.' },
     tempest: { e:'O Poço Negro é disparado na direção da nave e curva suavemente conforme ela se move. A singularidade puxa inimigos por 7 segundos e causa dano periódico reduzido; melhorias prolongam a duração até 10s.', q:'A Maré Reversa afasta inimigos, causa mais dano, desvia tiros comuns em 40% das vezes e redireciona alguns contra os adversários. Também protege a nave por um instante. Começa com quatro cargas, pode chegar a seis; ao gastar todas, recupera o conjunto após 24s, ou 18s com melhorias.' },
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.' },
     redshift: { e:'O Escudo de Retorno reflete projéteis que atingem a nave durante a proteção. Melhorias aumentam duração e dano e reduzem a recarga.', q:'O Perímetro de Cerco acompanha a nave com feixes cortantes. Inimigos que cruzam as linhas recebem dano. Melhorias ampliam a duração de 6s para 8s e podem reduzir a recarga de 28s para 22s.' },
@@ -236,6 +248,7 @@
   const SAURION_SUMMON_SLOT_COOLDOWN = 18;
   const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
+  const CHRONOS_ULTIMATE_CHARGE_MAX = 4;
   const SAURION_ULTIMATE_CHARGE_INTERVAL = .34;
   const SAURION_ULTIMATE_CHARGE_ON_HIT = .037;
   const SAURION_ULTIMATE_CHARGE_ON_KILL = .055;
@@ -366,7 +379,7 @@
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
-    chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0,
+    chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0, chronosUltCharge:0, chronosUlt:null,
     mode: 'intro', lastTime: 0, raf: 0, width: 800, height: 560, dpr: 1,
     score: 0, best: readBest(), bestCompletedWave: readBestWave(), wave: 1, lives: 3, maxLives: 6, shields: 0, tempShields: 0, invulnerable: 0, elapsed: 0, missionStartedAt: 0, missionEndedAt: 0, waveStartedAt: 0, waveEndedAt: 0,
     shotCooldown: 0, waveGrace: 0, enemySpawn: 0, powerSpawn: 0, waveKills: 0,
@@ -486,6 +499,7 @@
     ,{ id:'chronosEchoDuration', icon:'◷', name:'Janela Estendida', description:'Prolonga os Ecos do Futuro em 1 segundo, até 8 segundos.', max:2, available:()=>currentSkin().id==='chronos'&&state.chronosEchoDurationBonus<2, apply:()=>{state.chronosEchoDurationBonus=Math.min(2,state.chronosEchoDurationBonus+1);} }
     ,{ id:'chronosEchoDamage', icon:'✦', name:'Ressonância Duplicada', description:'Aumenta o dano dos ecos em 5 pontos percentuais, de 70% até 85%.', max:3, available:()=>currentSkin().id==='chronos'&&state.chronosEchoDamageBonus<.15, apply:()=>{state.chronosEchoDamageBonus=Math.min(.15,state.chronosEchoDamageBonus+.05);} }
     ,{ id:'chronosEchoCooldown', icon:'⟳', name:'Compasso Acelerado', description:'Reduz em 2 segundos a recarga do Q, de 24 até 18 segundos.', max:3, available:()=>currentSkin().id==='chronos'&&upgradeLevel('chronosEchoCooldown')<3, apply:()=>{state.chronosEchoCooldown=Math.max(0,state.chronosEchoCooldown-2);} }
+    ,{ id:'chronosTimeStopDuration', icon:'⌛', name:'Instante Eterno', description:'Prolonga a Parada Temporal em 1 segundo, de 5s até o limite de 9s.', max:4, available:()=>currentSkin().id==='chronos'&&upgradeLevel('chronosTimeStopDuration')<4, apply:()=>{} }
     ,{ id:'aegisOrbitDuration', icon:'◷', name:'Vigília Prolongada', description:'Prolonga as Órbitas Sentinelas em 1 segundo, até 6 segundos.', max:1, available:()=>currentSkin().id==='aegis'&&state.aegisOrbitDurationBonus<1, apply:()=>{state.aegisOrbitDurationBonus=Math.min(1,state.aegisOrbitDurationBonus+1);} }
     ,{ id:'aegisOrbitCount', icon:'✦', name:'Fragmentos Extras', description:'Invoca mais um fragmento sentinela, até quatro.', max:1, available:()=>currentSkin().id==='aegis'&&state.aegisOrbitCountBonus<1, apply:()=>{state.aegisOrbitCountBonus=Math.min(1,state.aegisOrbitCountBonus+1);} }
     ,{ id:'aegisOrbitDamage', icon:'☄', name:'Núcleo de Retorno', description:'Aumenta em 1 o dano dos projéteis convertidos, de 2 até 5.', max:3, available:()=>currentSkin().id==='aegis'&&state.aegisOrbitDamageBonus<3, apply:()=>{state.aegisOrbitDamageBonus=Math.min(3,state.aegisOrbitDamageBonus+1);} }
@@ -2057,7 +2071,7 @@
     if (hasDeveloperPerks()) return 'sem recarga';
     if (skin.id === 'prisma') return 'E e Q configuráveis no Arquivo de Ecos (G) · recarga própria até 20s · missão fora do placar';
     if (skin.id === 'eclipse') return 'E 30s→25s com melhorias · Q Paradoxo Absoluto 26s→18s';
-    if (skin.id === 'chronos') return 'E 22s · Q 24s→18s · ecos 70%→85% por 6→8s';
+    if (skin.id === 'chronos') return 'E 22s · Q 24s→18s · Ecos 70%→85% por 6→8s · G: 4 fragmentos · Parada 5→9s';
     if (skin.id === 'aurora') return 'E 22s · Q 24s→18s · 8→10 alvos por 7→9s · pulso até 3';
     if (skin.id === 'aegis') return 'E 30s→27s · 1 carga de escudo temporária por 9s · Q 36s→33s · 3→4 sentinelas por 5→6s';
     if (skin.id === 'redshift') return 'E 30s→25s · Q 28s→22s · duração do Q até 8s';
@@ -2324,6 +2338,7 @@
     ui.panel?.classList.toggle('is-aurora-hud', skin.id === 'aurora');
     ui.panel?.classList.toggle('is-ferrum-hud', skin.id === 'training');
     ui.panel?.classList.toggle('is-saurion-hud', skin.id === 'saurion-primal');
+    ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
     const silhouettes = { classic: 'M20 3 L34 35 L20 28 L6 35 Z', blade: 'M20 2 L24 16 L36 33 L20 27 L4 33 L16 16 Z', wing: 'M20 2 L25 16 L37 30 L25 27 L20 38 L15 27 L3 30 L15 16 Z', shield: 'M20 2 L32 17 L29 32 L20 37 L11 32 L8 17 Z', ring: 'M20 3 L34 35 L20 28 L6 35 Z', reflector: 'M20 2 L33 10 L37 23 L28 34 L20 38 L12 34 L3 23 L7 10 Z', prism: 'M20 2 L34 13 L30 31 L20 38 L10 31 L6 13 Z', training: 'M20 2 L25 12 L38 28 L29 27 L25 36 L20 32 L15 36 L11 27 L2 28 L15 12 Z', megumi:'M20 2 L27 15 L37 27 L27 25 L23 36 L20 31 L17 36 L13 25 L3 27 L13 15 Z', mahoraga: 'M20 10 L23 13 L30 14 L36 18 L33 22 L29 20 L28 26 L24 25 L22 33 L20 36 L18 33 L16 25 L12 26 L11 20 L7 22 L4 18 L10 14 L17 13 Z' };
     ui.equippedShip.style.setProperty('--skin-color', skin.color);
     const equippedIcon = skin.shape === 'eclipse'
@@ -2725,6 +2740,7 @@
     updateVultureScrapHud();
     updateAuroraUltHud();
     updateSaurionUltHud();
+    updateChronosUltHud();
   }
   function updateVultureChargeMeter() {
     if (!ui.vultureChargeMeter) return;
@@ -2872,6 +2888,44 @@
     ui.saurionUlt.title = active
       ? 'Chamado da Matilha · ' + Math.ceil(state.saurionUlt.life) + 's restantes · Q e E bloqueados durante a Ultimate'
       : 'G · Chamado da Matilha · invoca as espécies disponíveis por 8s · tiros básicos e ataques dos dinos carregam a barra';
+  }
+  function updateChronosUltHud() {
+    if (!ui.chronosUltMeter || !ui.chronosUlt) return;
+    const isChronos = currentSkin().id === 'chronos';
+    const show = isChronos && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.chronosUltCharge) || 0, 0, CHRONOS_ULTIMATE_CHARGE_MAX);
+    const active = Boolean(state.chronosUlt?.life > 0);
+    const ready = charge >= CHRONOS_ULTIMATE_CHARGE_MAX && !active;
+    ui.chronosUltMeter.hidden = !show;
+    ui.chronosUlt.hidden = !show || !ready;
+    if (ui.chronosTimeStopOverlay) ui.chronosTimeStopOverlay.hidden = !show || !active;
+    if (!show) return;
+    ui.chronosUltSegments.forEach((segment, index) => {
+      const fill = clamp(charge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const text = String(Math.floor(charge)) + '/' + CHRONOS_ULTIMATE_CHARGE_MAX;
+    if (ui.chronosUltCount) ui.chronosUltCount.textContent = text;
+    ui.chronosUltMeter.setAttribute('aria-valuenow', String(charge));
+    ui.chronosUltMeter.setAttribute('aria-label', active
+      ? 'Parada Temporal ativa · ' + Math.ceil(state.chronosUlt.life) + ' segundos restantes'
+      : 'Fragmentos de Tempo coletados · ' + text);
+    ui.chronosUltMeter.classList.toggle('is-charged', ready);
+    ui.chronosUltMeter.classList.toggle('is-active', active);
+    ui.chronosUlt.disabled = !ready || state.mode !== 'playing';
+    ui.chronosUlt.classList.toggle('is-ready', ready && state.mode === 'playing');
+    ui.chronosUlt.classList.toggle('is-active', active);
+    ui.chronosUlt.setAttribute('aria-label', active
+      ? 'Parada Temporal ativa · ' + state.chronosUlt.life.toFixed(1).replace('.', ',') + ' segundos restantes'
+      : ready ? 'Ativar Parada Temporal · tecla G' : 'Parada Temporal · colete quatro Fragmentos de Tempo');
+    ui.chronosUlt.title = active
+      ? 'Parada Temporal · ' + state.chronosUlt.life.toFixed(1).replace('.', ',') + 's restantes · E lança adagas · Q marca o Rolo Compressor'
+      : ready ? 'G · Parada Temporal · E lança até 20 adagas em cinco salvas; Q marca o Rolo Compressor · ' + chronosTimeStopDuration() + 's'
+      : 'Colete quatro Fragmentos de Tempo para carregar a Ultimate';
+    const timer = ui.chronosTimeStopOverlay?.querySelector('[data-chronos-time-stop-timer]');
+    if (timer) timer.textContent = active ? state.chronosUlt.life.toFixed(1).replace('.', ',') + 's' : '';
   }
   function addSaurionUltCharge(amount) {
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
@@ -3298,6 +3352,33 @@
       ui.saurionCommand.textContent = command === 'z' ? state.saurionRexRageCooldown > 0 ? 'Z · ' + Math.ceil(state.saurionRexRageCooldown) + 's' : 'Z · FÚRIA' : command === 'x' ? summon.commandCooldown > 0 ? 'X · ' + Math.ceil(summon.commandCooldown) + 's' : 'X · INVESTIDA' : '';
       ui.saurionCommand.setAttribute('aria-label', command === 'z' ? state.saurionRexRageCooldown > 0 ? 'Rugido de fúria recarregando: ' + Math.ceil(state.saurionRexRageCooldown) + ' segundos' : 'Ativar rugido de fúria do Tiranossauro · tecla Z' : 'Ativar investida do Carnotauro · tecla X');
     }
+    if (skin.id === 'chronos' && state.chronosUlt) {
+      const timeStop = state.chronosUlt;
+      const daggersRemaining = Math.max(0, 20 - (timeStop.daggersThrown || 0));
+      const eReady = timeStop.eCooldown <= 0 && daggersRemaining > 0;
+      if (ui.ability) {
+        ui.ability.disabled = state.mode !== 'playing' || !eReady;
+        ui.ability.textContent = daggersRemaining > 0 ? '⌖' : '✓';
+        ui.ability.title = daggersRemaining > 0
+          ? 'Lâminas Cronométricas · E lança quatro adagas · ' + daggersRemaining + ' de 20 restantes' + (timeStop.eCooldown > 0 ? ' · pronta em ' + timeStop.eCooldown.toFixed(1).replace('.', ',') + 's' : '')
+          : 'As 20 Lâminas Cronométricas desta Parada Temporal já foram lançadas';
+        ui.ability.setAttribute('aria-label', ui.ability.title);
+      }
+      if (ui.abilityCooldown) {
+        ui.abilityCooldown.hidden = false;
+        ui.abilityCooldown.textContent = daggersRemaining <= 0 ? '0/20' : eReady ? daggersRemaining + '/20' : daggersRemaining + ' · ' + timeStop.eCooldown.toFixed(1).replace('.', ',') + 's';
+      }
+      if (ui.eclipseQ) {
+        ui.eclipseQ.disabled = state.mode !== 'playing' || timeStop.qUsed;
+        ui.eclipseQ.textContent = '◉';
+        ui.eclipseQ.title = timeStop.qUsed ? 'Rolo Compressor marcado · será lançado quando o tempo voltar' : 'Rolo Compressor · Q marca o inimigo mais resistente';
+        ui.eclipseQ.setAttribute('aria-label', ui.eclipseQ.title);
+      }
+      if (ui.eclipseQCooldown) {
+        ui.eclipseQCooldown.hidden = false;
+        ui.eclipseQCooldown.textContent = timeStop.qUsed ? 'MARCADO' : 'MARCAR';
+      }
+    }
   }
   function prismAbilityGlyph(choice = state.prismAbilityChoices.e) {
     const { shipId, key } = prismChoiceParts(choice);
@@ -3457,6 +3538,8 @@
       ? 'E: Dobra Espacial · Q: Míssil Gravitacional e absorção · G: Devoradora de Estrelas'
       : skin.id === 'saurion-primal'
         ? 'E: Chamado Primal · Q: Arsenal Jurássico · G: Ultimate Chamado da Matilha'
+      : skin.id === 'chronos'
+        ? 'E: Dobra Temporal · Q: Ecos do Futuro · G: Parada Temporal'
       : 'Habilidade E: ' + skin.ability + ' · Habilidade Q: ' + secondaryAbilityNames[skin.id];
     ui.shipDetailsList.replaceChildren();
     const abilityDetails = [
@@ -3474,6 +3557,10 @@
     if (skin.id === 'saurion-primal') abilityDetails.push([
       'ULTIMATE · G', 'Chamado da Matilha',
       'Acerte inimigos com os tiros básicos para preencher nove segmentos. Com a barra cheia, G invoca de uma vez todas as espécies que ainda não estão em campo por 8 segundos. Durante a Ultimate, Q e E ficam bloqueados; as invocações extras causam 56% do dano normal e têm menos resistência. Dinossauros que já estavam ativos continuam depois. Se a Ultimate começou sem nenhum dinossauro ativo, uma espécie sobrevivente permanece por uma duração normal.'
+    ]);
+    if (skin.id === 'chronos') abilityDetails.push([
+      'ULTIMATE · G', 'Parada Temporal',
+      'Colete quatro Fragmentos de Tempo deixados por inimigos, ataques e fases de chefes. G congela inimigos, tiros e disparos automáticos por 5 segundos; a melhoria Instante Eterno aumenta a duração em 1 segundo por nível, até 9s. Durante a parada, cada toque em E suspende quatro adagas, até 20 por Ultimate. Elas voam ao inimigo mais próximo quando o tempo volta; cada uma causa 1,15 de dano base (0,83 contra chefes), antes de bônus. Q marca o inimigo mais forte uma vez; quando o tempo retorna, o Rolo Compressor cai sobre a marca, atinge os inimigos no caminho, causa impacto em área, empurra sobreviventes e explode após meio segundo.'
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -3803,6 +3890,7 @@
     ui.stage?.classList.remove('starfall-megumi-shadow-veil');
     ui.stage?.classList.remove('starfall-vulture-cloaked');
     ui.stage?.classList.remove('starfall-vulture-overloaded');
+    ui.stage?.classList.remove('starfall-chronos-time-stopped');
     if (ui.megumiFormTimer) ui.megumiFormTimer.hidden = true;
     if (ui.pause) ui.pause.disabled = false;
     if (ui.stop) ui.stop.disabled = false;
@@ -3829,7 +3917,7 @@
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
     state.aegisOrbit = null; state.aegisOrbitCooldown = 0; state.aegisOrbitDurationBonus = 0; state.aegisOrbitCountBonus = 0; state.aegisOrbitDamageBonus = 0; state.aegisBarrierCharges = 0; state.aegisBarrierTime = 0;
     state.tempestTideCharges = 4; state.tempestTideChargeBonus = 0; state.tempestTideDamageBonus = 0; state.tempestTideSweepBonus = 0;
-    state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0;
+    state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
     state.keys.clear(); state.pointer.active = false; releaseAnalog();
     if (ui.runSummary) { ui.runSummary.hidden = true; ui.runSummary.replaceChildren(); }
@@ -3869,7 +3957,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.chronosEcho = null; state.chronosEchoQueue = [];
+    state.auroraLink = null; state.aegisOrbit = null; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -4011,6 +4099,7 @@
     state.waveEndedAt = Date.now(); state.missionEndedAt = state.waveEndedAt;
     state.megumiTransformed = false; state.megumiFormWavesRemaining = 0; state.megumiTransformSource = ''; state.megumiSummonPhase = 'idle'; state.megumiCloakTime = 0; state.megumiRabbits = []; state.mahoragaAdaptationVisualTime = 0;
     ui.stage?.classList.remove('starfall-megumi-shadow-veil');
+    ui.stage?.classList.remove('starfall-chronos-time-stopped');
     if (ui.megumiFormTimer) ui.megumiFormTimer.hidden = true;
     if (ui.megumiCutscene) { ui.megumiCutscene.hidden = true; ui.megumiCutscene.setAttribute('aria-hidden', 'true'); }
     if (!state.dailyChallenge) clearMissionCheckpoint();
@@ -4313,6 +4402,21 @@
   function collectPickup(pickup) {
     if (!pickup || pickup.dead) return false;
     pickup.dead = true;
+    if (pickup.kind === 'chronos-fragment' && currentSkin().id === 'chronos') {
+      state.chronosUltCharge = Math.min(CHRONOS_ULTIMATE_CHARGE_MAX, state.chronosUltCharge + 1);
+      const image = chronosFragmentSprites[pickup.fragmentType];
+      if (image?.complete && image.naturalWidth) state.effects.push({ type:'chronos-fragment-collect', x:pickup.x, y:pickup.y, image, life:.42, total:.42 });
+      burst(pickup.x, pickup.y, '#d88bff', 12, 92);
+      if (state.chronosUltCharge >= CHRONOS_ULTIMATE_CHARGE_MAX) {
+        toast('PARADA TEMPORAL · G DISPONÍVEL');
+        tone(880, .24, 'sine', .045);
+      } else {
+        toast('FRAGMENTO DE TEMPO · ' + state.chronosUltCharge + '/' + CHRONOS_ULTIMATE_CHARGE_MAX);
+        tone(640 + state.chronosUltCharge * 35, .12, 'triangle', .04);
+      }
+      updateHud();
+      return true;
+    }
     if (pickup.kind === 'vulture-scrap' && currentSkin().id === 'vulture') {
       state.vultureScrap = Math.min(8, state.vultureScrap + 1);
       const image = vultureScrapSprites[pickup.scrapType];
@@ -5516,6 +5620,7 @@
       const nextPhase = ratio <= .16 ? 4 : ratio <= .32 ? 3 : ratio <= .66 ? 2 : 1;
       if (nextPhase > (enemy.phase || 1)) {
         enemy.phase = nextPhase; enemy.cooldown = nextPhase === 4 ? .55 : .18;
+        if (currentSkin().id === 'chronos' && source === 'player') maybeDropChronosFragment(enemy, enemy.isMiniBoss ? .42 : .62);
         burst(enemy.x, enemy.y, enemy.color, nextPhase === 4 ? 72 : 30 + nextPhase * 8, nextPhase === 4 ? 310 : 190);
         if (nextPhase === 4) tone(92, .65, 'sawtooth', .045);
         toast(enemy.bossName.toUpperCase() + (nextPhase === 4 ? ' · TRIUNFO · FORMA FINAL' : ' · FASE ' + nextPhase));
@@ -5528,7 +5633,18 @@
         if (randomUnit('loot') < .28) spawnVultureScrapPickup(enemy.x + random(-mobileSize(24), mobileSize(24), 'loot'), enemy.y + random(-mobileSize(18), mobileSize(18), 'loot'));
       }
     }
-    if (enemy.hp <= 0) defeatEnemy(enemy, fromAbility);
+    if (currentSkin().id === 'chronos' && source === 'player' && appliedDamage > 0 && enemy.hp > 0) {
+      enemy.chronosFragmentDamage = (enemy.chronosFragmentDamage || 0) + appliedDamage;
+      const fragmentDamageThreshold = enemy.kind === 'boss' ? 56 : 42;
+      if (enemy.chronosFragmentDamage >= fragmentDamageThreshold) {
+        enemy.chronosFragmentDamage %= fragmentDamageThreshold;
+        maybeDropChronosFragment(enemy, enemy.kind === 'boss' ? .14 : .045);
+      }
+    }
+    if (enemy.hp <= 0) {
+      if (currentSkin().id === 'chronos' && source === 'player') maybeDropChronosFragment(enemy, enemy.kind !== 'boss' ? .18 : enemy.isMiniBoss ? .48 : .78);
+      defeatEnemy(enemy, fromAbility);
+    }
   }
   function recordDamageCounter(amount, enemy) {
     if (!state.damageCounterEnabled || amount <= 0) return;
@@ -6064,6 +6180,7 @@
     updateAbilityButton();
   }
   function activateSecondaryAbility() {
+    if (currentSkin().id === 'chronos' && state.chronosUlt) { activateChronosCompressorMark(); return; }
     if (currentSkin().id === 'training') { activateFerrumInvestida(); return; }
     if (currentSkin().noAbilities) return;
     if (currentSkin().id === 'prisma' && !state.prismDispatchSkinId) { activatePrismAbilityChoice('q'); return; }
@@ -7082,6 +7199,112 @@
   }
   function chronosEchoDuration() { return Math.min(8, 6 + state.chronosEchoDurationBonus); }
   function chronosEchoCooldownDuration() { return Math.max(18, 24 - upgradeLevel('chronosEchoCooldown') * 2); }
+  function chronosTimeStopDuration() { return Math.min(9, 5 + upgradeLevel('chronosTimeStopDuration')); }
+  function spawnChronosFragmentPickup(x, y) {
+    if (currentSkin().id !== 'chronos' || state.chronosUltCharge >= CHRONOS_ULTIMATE_CHARGE_MAX) return false;
+    if (state.pickups.filter((pickup) => !pickup.dead && pickup.kind === 'chronos-fragment').length >= 8) return false;
+    const fragmentType = Math.floor(randomUnit('loot') * chronosFragmentSprites.length);
+    state.pickups.push({ x, y, kind:'chronos-fragment', fragmentType, r:mobileSize(15), life:26, spin:random(-.45,.45,'loot') });
+    return true;
+  }
+  function maybeDropChronosFragment(enemy, chance) {
+    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || state.chronosUltCharge >= CHRONOS_ULTIMATE_CHARGE_MAX || randomUnit('loot') >= chance) return false;
+    return spawnChronosFragmentPickup(enemy.x + random(-mobileSize(18), mobileSize(18), 'loot'), enemy.y + random(-mobileSize(16), mobileSize(16), 'loot'));
+  }
+  function beginChronosTimeStop() {
+    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || state.chronosUlt || state.chronosUltCharge < CHRONOS_ULTIMATE_CHARGE_MAX) return false;
+    const duration = chronosTimeStopDuration();
+    state.chronosUltCharge = 0;
+    state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, rollerMark:null, eCooldown:0, qUsed:false };
+    state.effects.push({ type:'chronos-time-stop-pulse', x:state.player.x, y:state.player.y, life:.9, total:.9 });
+    ui.stage?.classList.add('starfall-chronos-time-stopped');
+    try { chronosTimeStopAudio.currentTime = 0; void chronosTimeStopAudio.play().catch(() => {}); } catch {}
+    burst(state.player.x, state.player.y, '#c77aff', 28, 175);
+    recordAchievementEvent('ship-ability', 'chronos');
+    toast('PARADA TEMPORAL · ' + duration + 's · E ADAGAS · Q ROLO COMPRESSOR');
+    tone(410, .28, 'sine', .045);
+    updateChronosUltHud();
+    updateAbilityButton();
+    return true;
+  }
+  function activateChronosDaggers() {
+    const ultimate = state.chronosUlt;
+    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || !ultimate || ultimate.eCooldown > 0 || ultimate.daggersThrown >= 20) return false;
+    const target = nearestEnemy();
+    const count = Math.min(4, 20 - ultimate.daggersThrown);
+    const baseAngle = target ? Math.atan2(target.y - state.player.y, target.x - state.player.x) : -Math.PI / 2;
+    for (let index = 0; index < count; index++) {
+      const spread = ((ultimate.daggersThrown + index) - 9.5) * .025 + random(-.012, .012, 'ability');
+      ultimate.daggers.push({ x:state.player.x, y:state.player.y, angle:baseAngle + spread, target });
+    }
+    ultimate.daggersThrown += count;
+    ultimate.eCooldown = .42;
+    state.effects.push({ type:'chronos-dagger-flash', x:state.player.x, y:state.player.y, life:.18, total:.18 });
+    burst(state.player.x, state.player.y, '#d998ff', 6 + count, 86);
+    toast('LÂMINAS CRONOMÉTRICAS · +' + count + ' · ' + ultimate.daggersThrown + '/20 SUSPENSAS');
+    tone(780, .1, 'triangle', .03);
+    updateAbilityButton();
+    return true;
+  }
+  function activateChronosCompressorMark() {
+    const ultimate = state.chronosUlt;
+    if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || !ultimate || ultimate.qUsed) return false;
+    const target = state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => (b.maxHp || b.hp || 0) - (a.maxHp || a.hp || 0))[0] || null;
+    const point = target ? { x:target.x, y:target.y, target } : { x:state.width / 2, y:state.height * .48, target:null };
+    ultimate.rollerMark = point;
+    ultimate.qUsed = true;
+    state.effects.push({ type:'chronos-mark-flash', x:point.x, y:point.y, life:.38, total:.38 });
+    toast(target ? 'ROLO COMPRESSOR MARCADO · ' + (target.bossName || target.kind || 'ALVO').toUpperCase() : 'ROLO COMPRESSOR MARCADO');
+    tone(460, .18, 'sine', .035);
+    updateAbilityButton();
+    return true;
+  }
+  function applyChronosCompressorImpact(effect) {
+    const radius = mobileSize(142);
+    for (const enemy of state.enemies) {
+      if (enemy.dead || distance(effect, enemy) > radius + enemy.r) continue;
+      damageEnemy(enemy, enemy.kind === 'boss' ? 17 : 31, true);
+      if (enemy.dead) continue;
+      const angle = Math.atan2(enemy.y - effect.y, enemy.x - effect.x);
+      const force = enemy.kind === 'boss' ? 95 : 265;
+      enemy.tempestRepulse = { time:.42, total:.42, vx:Math.cos(angle) * force, vy:Math.sin(angle) * force, spin:(enemy.x < effect.x ? -1 : 1) * 1.1 };
+    }
+    burst(effect.x, effect.y, '#dfb2ff', 36, 240);
+    burst(effect.x, effect.y, '#a445ff', 26, 185);
+    if (typeof canvas.animate === 'function' && state.performanceMode !== 'light') {
+      try { canvas.animate([{ transform:'translate(0,0)' }, { transform:'translate(-5px,2px)' }, { transform:'translate(4px,-3px)' }, { transform:'translate(-2px,1px)' }, { transform:'translate(0,0)' }], { duration:420, easing:'ease-out' }); } catch {}
+    }
+  }
+  function endChronosTimeStop() {
+    const ultimate = state.chronosUlt;
+    if (!ultimate) return;
+    state.chronosUlt = null;
+    ui.stage?.classList.remove('starfall-chronos-time-stopped');
+    const target = nearestEnemy();
+    for (const dagger of ultimate.daggers) {
+      const aim = dagger.target && !dagger.target.dead ? dagger.target : target;
+      const angle = aim ? Math.atan2(aim.y - dagger.y, aim.x - dagger.x) : dagger.angle;
+      const speed = mobileSize(625);
+      state.bullets.push({ x:dagger.x, y:dagger.y, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(7), damage:1.15 * state.abilityPower * (aim?.kind === 'boss' ? .72 : 1), color:'#d98aff', life:2.8, pierce:0, hit:[], assistTarget:aim, chronosDagger:true });
+    }
+    if (ultimate.rollerMark) {
+      const mark = ultimate.rollerMark;
+      const targetPoint = mark.target && !mark.target.dead ? { x:mark.target.x, y:mark.target.y } : mark;
+      const size = mobileSize(142);
+      state.effects.push({ type:'chronos-compressor-drop', x:targetPoint.x, y:-size, targetY:targetPoint.y, size, fallTime:.82, fallElapsed:0, groundTimer:.5, landed:false, hit:new Set(), life:1.32, total:1.32 });
+    }
+    burst(state.player.x, state.player.y, '#f0d8ff', 20, 150);
+    toast('O TEMPO VOLTOU' + (ultimate.rollerMark ? ' · ROLO COMPRESSOR EM QUEDA' : ' · ADAGAS LIBERADAS'));
+    updateChronosUltHud();
+    updateAbilityButton();
+  }
+  function advanceChronosUltimate(dt) {
+    if (!state.chronosUlt) return;
+    state.chronosUlt.eCooldown = Math.max(0, state.chronosUlt.eCooldown - dt);
+    state.chronosUlt.life = Math.max(0, state.chronosUlt.life - dt);
+    if (state.chronosUlt.life <= 0) endChronosTimeStop();
+    else updateChronosUltHud();
+  }
   function activateChronosEcho() {
     if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || state.chronosEcho?.life > 0) return;
     const developerProfile = hasDeveloperPerks();
@@ -8035,6 +8258,7 @@
     const developerProfile = hasDeveloperPerks();
     if (state.mode !== 'playing') return;
     const skin = currentSkin();
+    if (skin.id === 'chronos' && state.chronosUlt) { activateChronosDaggers(); return; }
     if (skin.id === 'aurora' && !state.auroraUlt && state.auroraUltCharge > 0 && state.auroraUltCharge < 6 && state.auroraEFirstTapAt > 0) {
       const elapsedSinceTap = performance.now() - state.auroraEFirstTapAt;
       if (elapsedSinceTap <= AURORA_E_DOUBLE_TAP_MS && state.auroraEFirstTapCharge > 0 && state.auroraEFirstTapCharge < 6) {
@@ -8126,11 +8350,15 @@
   }
   function update(dt) {
     if (state.megumiSummonPhase === 'cinematic' || state.damageCounterEditing) return;
+    advanceChronosUltimate(dt);
+    const chronosTimeStopped = currentSkin().id === 'chronos' && Boolean(state.chronosUlt);
     state.elapsed += dt;
     const vultureBossStasisFields = state.enemies.filter((candidate) => !candidate.dead && candidate.kind === 'boss' && candidate.bossType === 'vulture' && candidate.vultureBossFieldTime > 0);
-    state.damageCounterIdle = Math.min(3.2, state.damageCounterIdle + dt);
-    for (const popup of state.damageCounterPopups) { popup.life -= dt; popup.y -= mobileSize(22) * dt; }
-    state.damageCounterPopups = state.damageCounterPopups.filter((popup) => popup.life > 0);
+    if (!chronosTimeStopped) {
+      state.damageCounterIdle = Math.min(3.2, state.damageCounterIdle + dt);
+      for (const popup of state.damageCounterPopups) { popup.life -= dt; popup.y -= mobileSize(22) * dt; }
+      state.damageCounterPopups = state.damageCounterPopups.filter((popup) => popup.life > 0);
+    }
     state.invulnerable = Math.max(0, state.invulnerable - dt);
     state.flameStormQIntangible = Math.max(0, state.flameStormQIntangible - dt);
     state.vultureCloakTime = Math.max(0, state.vultureCloakTime - dt);
@@ -8160,6 +8388,7 @@
     state.mahoragaDuplicateBuffTime = Math.max(0, state.mahoragaDuplicateBuffTime - dt);
     if (state.mahoragaDuplicateBuffTime <= 0) state.mahoragaDuplicateBuffBonus = 0;
     for (const enemy of state.enemies) {
+      if (chronosTimeStopped) continue;
       if (enemy.mahoragaMarkTime > 0) {
         enemy.mahoragaMarkTime = Math.max(0, enemy.mahoragaMarkTime - dt);
         if (enemy.mahoragaMarkTime === 0) enemy.mahoragaMarkBonus = 0;
@@ -8169,9 +8398,11 @@
         enemy.eclipseParadoxMarked = enemy.eclipseParadoxComboTime / 3;
       }
     }
-    state.waveGrace = Math.max(0, state.waveGrace - dt);
-    state.shotCooldown -= dt;
-    state.powerSpawn -= dt;
+    if (!chronosTimeStopped) {
+      state.waveGrace = Math.max(0, state.waveGrace - dt);
+      state.shotCooldown -= dt;
+      state.powerSpawn -= dt;
+    }
     state.abilityCooldown = Math.max(0, state.abilityCooldown - dt);
     state.flameStormQCooldown = hasDeveloperPerks() ? 0 : Math.max(0, state.flameStormQCooldown - dt);
     state.megumiSummonCooldown = Math.max(0, state.megumiSummonCooldown - dt);
@@ -8207,7 +8438,7 @@
     advanceAegisOrbit(dt);
     advanceAegisBarrier(dt);
     updateEclipseParadox(dt);
-    advanceChronosEcho(dt);
+    if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
     state.reflectTime = Math.max(0, state.reflectTime - dt);
     state.eclipseTime = Math.max(0, state.eclipseTime - dt);
@@ -8340,24 +8571,25 @@
         }
       }
       updateVultureChargeMeter();
-    } else if (state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
+    } else if (!chronosTimeStopped && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
       fireAt(nearestEnemy());
       state.shotCooldown = Math.max(.13, state.player.fireRate * (currentSkin().id === 'saurion-primal' && state.saurionPlayerBuffTime > 0 ? 1 - state.saurionPlayerFireRateBuff : 1));
     }
-    if (!state.bossWave && state.waveKills < state.enemiesRequired && state.waveGrace <= 0) {
+    if (!chronosTimeStopped && !state.bossWave && state.waveKills < state.enemiesRequired && state.waveGrace <= 0) {
       state.enemySpawn -= dt;
       if (state.enemySpawn <= 0 && state.enemies.length < Math.min(24, 12 + Math.floor(state.wave * .3))) { spawnEnemy(); state.enemySpawn = Math.max(.34, .72 - Math.min(state.wave, 40) * .006 - Math.floor((Math.min(state.wave, 40) - 1) / 10) * .025) * random(.78, .98, 'spawnTimer'); }
     }
-    if (state.bossWave && !state.bossSpawned) { state.enemySpawn -= dt; if (state.enemySpawn <= 0) spawnBoss(); }
-    if (state.miniBossTimer > 0 && !state.miniBossSpawned) {
+    if (!chronosTimeStopped && state.bossWave && !state.bossSpawned) { state.enemySpawn -= dt; if (state.enemySpawn <= 0) spawnBoss(); }
+    if (!chronosTimeStopped && state.miniBossTimer > 0 && !state.miniBossSpawned) {
       state.miniBossTimer -= dt;
       if (state.miniBossTimer <= 0) { state.miniBossSpawned = true; spawnBoss(true); }
     }
-    if (state.powerSpawn <= 0 && state.wave > 1) {
+    if (!chronosTimeStopped && state.powerSpawn <= 0 && state.wave > 1) {
       if (randomUnit('loot') < wavePickupChance()) spawnPickup(random(30, state.width - 30, 'loot'), random(40, state.height - 40, 'loot'));
       state.powerSpawn = random(13, 20, 'spawnTimer') * (1 + Math.min(2, lateWavePressure() * .018));
     }
     for (const bullet of state.bullets) {
+      if (chronosTimeStopped) continue;
       const target = bullet.assistTarget;
       if (target?.dead) bullet.assistTarget = null;
       else if (target) {
@@ -8386,6 +8618,7 @@
       ? state.effects.find((effect) => effect.type === 'flamestorm-vortex' && effect.life > 0)
       : null;
     for (const bullet of state.enemyBullets) {
+      if (chronosTimeStopped) continue;
       if (bullet.dead || destroyEnemyShotAtFlashTrail(bullet)) continue;
       if (blockFerrumCountershockShot(bullet, dt * slowFactor)) continue;
       reflectIncomingBullet(bullet);
@@ -8454,11 +8687,13 @@
       }
     }
     for (const bullet of state.enemyBullets) {
+      if (chronosTimeStopped) continue;
       destroyEnemyShotAtFlashTrail(bullet);
     }
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
     const vultureUltField = activeVultureUltField();
     for (const enemy of state.enemies) {
+      if (chronosTimeStopped) continue;
       if (enemy.dead) continue;
       const insideVultureUlt = Boolean(vultureUltField && distance(enemy, vultureUltField) <= vultureUltField.radius + enemy.r);
       const aimTarget = enemyAimTarget(enemy);
@@ -8633,6 +8868,7 @@
     }
     updateRedshiftPerimeter(dt);
     for (const bullet of state.bullets) {
+      if (chronosTimeStopped) continue;
       for (const enemy of state.enemies) {
         if (bullet.dead || enemy.dead || (bullet.hit && bullet.hit.includes(enemy))) continue;
         if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.r + enemy.r * .72) {
@@ -8664,15 +8900,15 @@
         : incomingDinoDamage;
       burst(bullet.x, bullet.y, '#9eff58', 4, 62);
     }
-    for (const bullet of state.enemyBullets) if (!bullet.dead && !bullet.reflected && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
+    for (const bullet of state.enemyBullets) if (!chronosTimeStopped && !bullet.dead && !bullet.reflected && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
       if (reflectIncomingBullet(bullet)) continue;
       if (bullet.explosive && (state.invulnerable <= 0 || (currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0))) explodeBullet(bullet);
       else if (bullet.explosive) { bullet.dead = true; burst(bullet.x, bullet.y, '#ffb54a', 10, 115); }
       else { bullet.dead = true; if (!megumiShadowCloakActive()) damagePlayer(bullet.damage || 1, mahoragaAttackType(bullet)); }
     }
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
-    state.droneCooldown -= dt;
-    if (state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
+    if (!chronosTimeStopped) state.droneCooldown -= dt;
+    if (!chronosTimeStopped && state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
       state.droneCooldown = .42;
       for (let i = 0; i < state.drones; i++) {
         const angle = performance.now() / 800 + i * Math.PI * 2 / state.drones;
@@ -8700,7 +8936,38 @@
     const previousFlashTrailContacts = state.flashTrailContacts;
     const currentFlashTrailContacts = new Set();
     for (const effect of state.effects) {
+      if (chronosTimeStopped && effect.type !== 'chronos-time-stop-pulse') { activeEffects.push(effect); continue; }
       effect.life -= dt;
+      if (effect.type === 'chronos-time-stop-pulse') {
+        effect.radius = mobileSize(32 + (1 - effect.life / effect.total) * 190);
+        if (effect.life > 0) activeEffects.push(effect);
+        continue;
+      }
+      if (effect.type === 'chronos-compressor-drop') {
+        if (!effect.landed) {
+          const previousY = effect.y;
+          effect.fallElapsed = Math.min(effect.fallTime, effect.fallElapsed + dt);
+          const progress = clamp(effect.fallElapsed / effect.fallTime, 0, 1);
+          effect.y = -effect.size + (effect.targetY + effect.size) * (1 - (1 - progress) * (1 - progress));
+          for (const enemy of state.enemies) {
+            if (enemy.dead || effect.hit.has(enemy) || Math.abs(enemy.x - effect.x) > effect.size * .34 + enemy.r) continue;
+            if (enemy.y + enemy.r < Math.min(previousY, effect.y) - effect.size * .48 || enemy.y - enemy.r > Math.max(previousY, effect.y) + effect.size * .48) continue;
+            effect.hit.add(enemy);
+            damageEnemy(enemy, enemy.kind === 'boss' ? 4.5 : 8, true);
+            burst(enemy.x, enemy.y, '#d9a0ff', enemy.kind === 'boss' ? 7 : 5, 88);
+          }
+          if (progress >= 1) {
+            effect.landed = true;
+            effect.life = .5;
+            effect.total = .5;
+            applyChronosCompressorImpact(effect);
+          }
+        } else if (effect.life <= 0) {
+          state.effects.push({ type:'chronos-compressor-explosion', x:effect.x, y:effect.y, radius:mobileSize(185), life:.48, total:.48 });
+        }
+        if (effect.life > 0) activeEffects.push(effect);
+        continue;
+      }
       if (effect.type === 'saurion-ankyl-shockwave' && effect.life > 0) {
         const previousRadius = effect.radius || 0;
         effect.radius = effect.maxRadius * clamp(1 - effect.life / effect.total, 0, 1);
@@ -9006,11 +9273,11 @@
     state.enemies = state.enemies.filter(e => !e.dead);
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
     state.pickups = state.pickups.filter(p => !p.dead);
-    for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy *= .985; p.life -= dt; }
+    if (!chronosTimeStopped) for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy *= .985; p.life -= dt; }
     state.particles = state.particles.filter(p => p.life > 0);
     const maxParticles = particleLimit();
     if (state.particles.length > maxParticles) state.particles.splice(0, state.particles.length - maxParticles);
-    if (state.mode === 'playing' && state.waveKills >= state.enemiesRequired && state.enemies.length === 0 && (state.miniBossSpawned || state.miniBossTimer <= 0)) openUpgrade();
+    if (state.mode === 'playing' && !chronosTimeStopped && state.waveKills >= state.enemiesRequired && state.enemies.length === 0 && (state.miniBossSpawned || state.miniBossTimer <= 0)) openUpgrade();
     if (Math.floor(state.elapsed) !== Math.floor(state.elapsed - dt)) updateHud();
     checkShipRechargeReadiness();
     updateAbilityButton();
@@ -10139,12 +10406,31 @@
     ctx.clearRect(0, 0, state.width, state.height);
     const zone = currentZone();
     const bg = ctx.createLinearGradient(0, 0, state.width, state.height); bg.addColorStop(0, zone.colors[0]); bg.addColorStop(1, zone.colors[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, state.width, state.height);
-    for (const star of state.stars) { star.y += star.z * .13; if (star.y > state.height) { star.y = 0; star.x = visualRandom(0, state.width); } const twinkle = state.performanceMode === 'light' ? .72 : .45 + .45 * Math.sin(timestamp / 600 + star.phase); ctx.fillStyle = `rgba(${zone.stars},${twinkle * star.z})`; ctx.fillRect(star.x, star.y, star.z * 1.5, star.z * 1.5); }
+    for (const star of state.stars) { if (!state.chronosUlt) { star.y += star.z * .13; if (star.y > state.height) { star.y = 0; star.x = visualRandom(0, state.width); } } const twinkle = state.performanceMode === 'light' ? .72 : .45 + .45 * Math.sin(timestamp / 600 + star.phase); ctx.fillStyle = `rgba(${zone.stars},${twinkle * star.z})`; ctx.fillRect(star.x, star.y, star.z * 1.5, star.z * 1.5); }
     ctx.strokeStyle = 'rgba(129,160,255,.045)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(state.width / 2, 0); ctx.lineTo(state.width / 2, state.height); ctx.moveTo(0, state.height / 2); ctx.lineTo(state.width, state.height / 2); ctx.stroke();
     drawEclipseParadoxField(timestamp);
+    const chronosMark = state.chronosUlt?.rollerMark;
+    if (chronosMark) {
+      const targetX = chronosMark.target && !chronosMark.target.dead ? chronosMark.target.x : chronosMark.x;
+      const targetY = chronosMark.target && !chronosMark.target.dead ? chronosMark.target.y : chronosMark.y;
+      const pulse = .88 + Math.sin(timestamp / 115) * .12;
+      ctx.save(); ctx.translate(targetX, targetY); ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .82 * pulse; ctx.strokeStyle = '#d88cff'; ctx.lineWidth = mobileSize(2.2); ctx.shadowColor = '#bd5aff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(17);
+      ctx.setLineDash([mobileSize(8), mobileSize(5)]); ctx.lineDashOffset = -timestamp / 32;
+      ctx.beginPath(); ctx.ellipse(0, 0, mobileSize(46), mobileSize(17), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(-mobileSize(57), 0); ctx.lineTo(-mobileSize(34), 0); ctx.moveTo(mobileSize(34), 0); ctx.lineTo(mobileSize(57), 0); ctx.moveTo(0, -mobileSize(28)); ctx.lineTo(0, -mobileSize(15)); ctx.stroke();
+      ctx.restore();
+    }
     for (const pickup of state.pickups) {
       const pickupDrawRadius = pickup.r * combatVisualScale();
-      if (pickup.kind === 'vulture-scrap') {
+      if (pickup.kind === 'chronos-fragment') {
+        const sprite = chronosFragmentSprites[pickup.fragmentType];
+        ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * .32);
+        ctx.shadowColor = '#cc73ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(14);
+        if (sprite?.complete && sprite.naturalWidth) { const size = mobileSize(37) * combatVisualScale(); ctx.drawImage(sprite, -size / 2, -size / 2, size, size); }
+        else { ctx.fillStyle = '#d78aff'; ctx.beginPath(); ctx.arc(0, 0, pickupDrawRadius * .78, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      } else if (pickup.kind === 'vulture-scrap') {
         const sprite = vultureScrapSprites[pickup.scrapType];
         ctx.save(); ctx.translate(pickup.x, pickup.y); ctx.rotate(pickup.spin * .35);
         ctx.shadowColor = '#ff813e'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(10);
@@ -10184,6 +10470,14 @@
       }
       if (b.chronosEchoShot || b.aegisSentinelShot || b.megumiShadowShot || b.megumiRabbitShot) { ctx.strokeStyle = b.megumiShadowShot || b.megumiRabbitShot ? 'rgba(192,168,231,.7)' : b.aegisSentinelShot ? 'rgba(168,229,255,.82)' : 'rgba(214,196,255,.76)'; ctx.lineWidth = Math.max(1, displayRadius * .7); ctx.beginPath(); ctx.moveTo(b.x - b.vx * .035, b.y - b.vy * .035); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       ctx.fillStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : 12; ctx.beginPath(); ctx.arc(b.x, b.y, displayRadius, 0, Math.PI * 2); ctx.fill();
+    }
+    if (state.chronosUlt?.daggers?.length) for (const dagger of state.chronosUlt.daggers) {
+      const width = mobileSize(54) * combatVisualScale(); const height = width * .34;
+      ctx.save(); ctx.translate(dagger.x, dagger.y); ctx.rotate(dagger.angle); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .94;
+      ctx.shadowColor = '#cf79ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13);
+      if (chronosDaggerSprite.complete && chronosDaggerSprite.naturalWidth) ctx.drawImage(chronosDaggerSprite, -width / 2, -height / 2, width, height);
+      else { ctx.fillStyle = '#e8c2ff'; ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(-width / 2, -height / 3); ctx.lineTo(-width / 2, height / 3); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
     }
     ctx.shadowBlur = 0;
     const flameStormVortexVisual = currentSkin().id === 'flamestorm'
@@ -10261,7 +10555,37 @@
     }
     for (const effect of state.effects) {
       const alpha = clamp(effect.life / (effect.total || effect.life), 0, 1);
-      if (effect.type === 'ferrum-transformation') {
+      if (effect.type === 'chronos-time-stop-pulse') {
+        const radius = effect.radius || mobileSize(32);
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .68; ctx.strokeStyle = '#dfb4ff'; ctx.lineWidth = mobileSize(3); ctx.shadowColor = '#a53cff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(24);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * .16; ctx.fillStyle = '#bd70ff'; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else if (effect.type === 'chronos-dagger-flash' || effect.type === 'chronos-mark-flash') {
+        const progress = 1 - alpha; const radius = mobileSize(13 + progress * (effect.type === 'chronos-mark-flash' ? 54 : 36));
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .75; ctx.strokeStyle = '#dc9cff'; ctx.lineWidth = mobileSize(2.2); ctx.shadowColor = '#bd5aff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(14);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        if (effect.type === 'chronos-mark-flash') { ctx.beginPath(); ctx.ellipse(effect.x, effect.y, radius * 1.3, radius * .42, 0, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.restore();
+      } else if (effect.type === 'chronos-fragment-collect') {
+        const size = mobileSize(38 + (1 - alpha) * 24) * combatVisualScale();
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha; ctx.translate(effect.x, effect.y - (1 - alpha) * mobileSize(22)); ctx.rotate((1 - alpha) * .55); ctx.shadowColor = '#cf74ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(15);
+        if (effect.image?.complete && effect.image.naturalWidth) ctx.drawImage(effect.image, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else if (effect.type === 'chronos-compressor-drop') {
+        const size = effect.size * combatVisualScale();
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = effect.landed ? .92 : .74; ctx.strokeStyle = '#dca6ff'; ctx.lineWidth = mobileSize(3); ctx.shadowColor = '#b746ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(23);
+        if (!effect.landed) { ctx.beginPath(); ctx.moveTo(effect.x, effect.y - size * 1.15); ctx.lineTo(effect.x, effect.y - size * .52); ctx.stroke(); }
+        ctx.globalAlpha = .24; ctx.fillStyle = '#bd68ff'; ctx.beginPath(); ctx.ellipse(effect.x, effect.y + size * .46, size * .68, size * .16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = effect.landed ? .94 : .84;
+        if (chronosCompressorSprite.complete && chronosCompressorSprite.naturalWidth) ctx.drawImage(chronosCompressorSprite, effect.x - size * .68, effect.y - size * .58, size * 1.36, size * 1.12);
+        ctx.restore();
+      } else if (effect.type === 'chronos-compressor-explosion') {
+        const progress = 1 - alpha; const radius = effect.radius * (.28 + progress * .72);
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = alpha * .72; ctx.strokeStyle = '#efceff'; ctx.lineWidth = mobileSize(4 * alpha + 1); ctx.shadowColor = '#c158ff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(23);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * .18; ctx.fillStyle = '#bd6fff'; ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .86, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else if (effect.type === 'ferrum-transformation') {
         const progress = 1 - alpha;
         const x = effect.followPlayer ? state.player.x : effect.x;
         const y = effect.followPlayer ? state.player.y : effect.y;
@@ -13381,6 +13705,7 @@
   ui.vultureUlt?.addEventListener('click', activateVultureUltimate);
   ui.auroraUlt?.addEventListener('click', activateAuroraUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
+  ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
   ui.mahoragaReturn?.addEventListener('click', () => deactivateMahoragaForm());
   ui.fireToggle?.addEventListener('click', toggleAutomaticFire);
@@ -13410,6 +13735,9 @@
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'saurion-primal') {
       event.preventDefault(); state.saurionUltCharge = SAURION_ULTIMATE_CHARGE_MAX; updateSaurionUltHud(); toast('TESTE SAURION · CHAMADO DA MATILHA CARREGADO'); tone(880, .18, 'triangle', .04); return;
     }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'chronos') {
+      event.preventDefault(); state.chronosUltCharge = CHRONOS_ULTIMATE_CHARGE_MAX; updateChronosUltHud(); toast('TESTE CHRONOS · PARADA TEMPORAL CARREGADA'); tone(880, .18, 'sine', .04); return;
+    }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
     }
@@ -13433,6 +13761,7 @@
       if (currentSkin().id === 'vulture') { event.preventDefault(); activateVultureUltimate(); return; }
       if (currentSkin().id === 'aurora') { event.preventDefault(); activateAuroraUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
+      if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
       if (deactivateMahoragaForm()) { event.preventDefault(); return; }
       openPrismWheel();

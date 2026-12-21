@@ -1579,3 +1579,43 @@ body.cv-starfall-page .starfall-controls .starfall-stop-button { display: none !
 @media (max-width:700px) and (pointer:coarse) {
   .starfall-controls > .cv-game-audio { display:none !important; }
 }
+
+/* Chronos: four fragment slots, an unlock-only G button, and the time-stop cue. */
+.starfall-stage.starfall-chronos-time-stopped::after { position:absolute; z-index:2; inset:0; content:""; pointer-events:none; background:radial-gradient(ellipse at center,rgba(193,112,255,.11),rgba(42,20,77,.16)); box-shadow:inset 0 0 8rem rgba(139,75,205,.2); animation:starfall-chronos-stillness 1.8s ease-in-out infinite alternate; }
+@keyframes starfall-chronos-stillness { from { opacity:.48; } to { opacity:.92; } }
+.starfall-chronos-ult-meter[hidden],.starfall-chronos-ult[hidden],.starfall-chronos-time-stop[hidden] { display:none !important; }
+.starfall-chronos-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; width:min(43vw,15rem); aspect-ratio:2172/724; pointer-events:none; filter:drop-shadow(0 0 8px rgba(196,127,255,.3)); }
+.starfall-chronos-ult-meter > img,.starfall-chronos-ult img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.starfall-chronos-ult-segments { position:absolute; left:28.2%; right:15.7%; top:43.2%; bottom:37.5%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.35%; }
+.starfall-chronos-ult-segments i { position:relative; display:block; overflow:hidden; clip-path:polygon(15% 0,100% 0,84% 100%,0 100%); }
+.starfall-chronos-ult-segments i::before { position:absolute; inset:2px 0; width:var(--charge-fill,0%); content:""; border-radius:.1rem; background:linear-gradient(180deg,#fff4ff 0%,#e1a5ff 44%,#a838ff 100%); box-shadow:0 0 10px rgba(210,119,255,.9); transition:width .18s ease; }
+.starfall-chronos-ult-count { position:absolute; right:8.4%; top:14%; color:#fff4ff; font-size:clamp(.48rem,1.4vw,.68rem); font-weight:1000; line-height:1; text-shadow:0 1px 4px #120927,0 0 8px #d884ff; }
+.starfall-chronos-ult-meter.is-charged { filter:drop-shadow(0 0 13px rgba(211,131,255,.88)); }
+.starfall-chronos-ult-meter.is-active { filter:drop-shadow(0 0 13px rgba(173,103,255,.72)); }
+.starfall-chronos-ult { position:absolute; z-index:3; right:.85rem; bottom:4.25rem; display:block; width:11rem; min-width:11rem; height:4.4rem; padding:0; border:0; border-radius:.6rem; background:transparent; opacity:.38; filter:drop-shadow(0 0 7px rgba(183,100,255,.22)); cursor:pointer; touch-action:manipulation; transition:opacity .18s ease,filter .18s ease,transform .18s ease; }
+.starfall-chronos-ult small { position:absolute; z-index:1; top:.12rem; right:.1rem; display:grid; width:1rem; height:1rem; place-items:center; border:1px solid rgba(238,203,255,.9); border-radius:50%; background:#2a1747; color:#fff1ff; font-size:.56rem; font-weight:950; }
+.starfall-chronos-ult.is-ready { opacity:.98; animation:starfall-chronos-ready 1.3s ease-in-out infinite alternate; }
+.starfall-chronos-ult.is-active { opacity:.86; filter:drop-shadow(0 0 13px rgba(200,123,255,.72)); }
+.starfall-chronos-ult.is-ready:hover,.starfall-chronos-ult.is-ready:focus-visible { opacity:1; filter:drop-shadow(0 0 16px rgba(217,151,255,.88)); transform:translateY(-1px); }
+.starfall-chronos-ult:disabled { cursor:not-allowed; }
+@keyframes starfall-chronos-ready { from { filter:drop-shadow(0 0 5px rgba(182,103,255,.24)); } to { filter:drop-shadow(0 0 15px rgba(221,147,255,.84)); } }
+.starfall-chronos-time-stop { position:fixed; z-index:10003; top:max(5.2rem,calc(env(safe-area-inset-top,0px) + 4rem)); left:50%; display:flex; align-items:center; gap:.8rem; width:min(24rem,calc(100vw - 2rem)); padding:.7rem 1rem; border:1px solid rgba(230,184,255,.65); border-radius:1rem; background:linear-gradient(135deg,rgba(24,12,47,.95),rgba(49,23,84,.92)); color:#fff7ff; box-shadow:0 12px 42px rgba(15,5,34,.58),0 0 28px rgba(192,116,255,.3); pointer-events:none; transform:translateX(-50%); animation:starfall-chronos-banner-in .48s cubic-bezier(.2,.8,.25,1.2) both; }
+.starfall-chronos-time-stop > img { position:relative; z-index:1; flex:0 0 3.25rem; width:3.25rem; height:3.25rem; object-fit:contain; filter:drop-shadow(0 0 9px rgba(207,132,255,.75)); animation:starfall-chronos-clock-turn 8s linear infinite; }
+.starfall-chronos-time-stop-ring { position:absolute; left:1.95rem; top:50%; width:3.6rem; height:3.6rem; border:1px solid rgba(221,167,255,.5); border-radius:50%; box-shadow:0 0 17px rgba(192,108,255,.35),inset 0 0 15px rgba(192,108,255,.16); transform:translate(-50%,-50%); animation:starfall-chronos-ring-pulse 1.8s ease-in-out infinite alternate; }
+.starfall-chronos-time-stop > div { position:relative; z-index:1; display:grid; gap:.12rem; min-width:0; }
+.starfall-chronos-time-stop small { color:#dfb1ff; font-size:.62rem; font-weight:900; letter-spacing:.14em; }
+.starfall-chronos-time-stop strong { font-size:1.05rem; letter-spacing:.04em; }
+.starfall-chronos-time-stop span:last-child { color:#f1d5ff; font-variant-numeric:tabular-nums; font-size:.8rem; font-weight:800; }
+@keyframes starfall-chronos-banner-in { from { opacity:0; filter:blur(7px); transform:translate(-50%,-12px) scale(.94); } to { opacity:1; filter:blur(0); transform:translate(-50%,0) scale(1); } }
+@keyframes starfall-chronos-clock-turn { to { transform:rotate(360deg); } }
+@keyframes starfall-chronos-ring-pulse { from { opacity:.45; transform:translate(-50%,-50%) scale(.9); } to { opacity:.95; transform:translate(-50%,-50%) scale(1.12); } }
+@media(max-width:700px) {
+  .starfall-game-panel.is-chronos-hud .starfall-chronos-ult-meter:not([hidden]) { position:fixed; right:max(.65rem,env(safe-area-inset-right,0px)); bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + 4.5rem); width:min(43vw,11rem); z-index:10000; }
+  body[data-cv-starfall-state="playing"] .starfall-chronos-ult:not([hidden]) { position:fixed; left:max(.65rem,env(safe-area-inset-left,0px)); right:auto; bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .75rem); width:min(8.2rem,38vw); min-width:0; height:3.3rem; z-index:10002; }
+  body[data-cv-starfall-state="playing"] .starfall-chronos-ult small { top:-.2rem; right:-.12rem; }
+  .starfall-chronos-time-stop { top:max(4.2rem,calc(env(safe-area-inset-top,0px) + 3.3rem)); width:min(20rem,calc(100vw - 1.2rem)); gap:.55rem; padding:.58rem .75rem; }
+  .starfall-chronos-time-stop > img { flex-basis:2.55rem; width:2.55rem; height:2.55rem; }
+  .starfall-chronos-time-stop-ring { left:1.5rem; width:2.85rem; height:2.85rem; }
+  .starfall-chronos-time-stop strong { font-size:.91rem; }
+}
+@media(prefers-reduced-motion:reduce) { .starfall-chronos-ult.is-ready,.starfall-chronos-time-stop > img,.starfall-chronos-time-stop-ring,.starfall-stage.starfall-chronos-time-stopped::after { animation:none; } }
