@@ -1304,6 +1304,29 @@ body[data-cv-starfall-state="playing"] .starfall-primary-ability[aria-pressed="t
 }
 @media(prefers-reduced-motion:reduce) { .starfall-aurora-ult.is-ready { animation:none; filter:drop-shadow(0 0 10px rgba(101,224,255,.55)); } }
 
+/* Aegis: five shield cells feed a defensive dome and its stored-energy burst. */
+.starfall-aegis-ult-meter[hidden],.starfall-aegis-ult[hidden] { display:none !important; }
+.starfall-aegis-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; width:min(43vw,15rem); aspect-ratio:2172/724; pointer-events:none; filter:drop-shadow(0 0 8px rgba(76,176,255,.26)); }
+.starfall-aegis-ult-meter > img,.starfall-aegis-ult img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.starfall-aegis-ult-segments { position:absolute; left:28.4%; right:17.8%; top:46%; bottom:31.4%; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.5%; }
+.starfall-aegis-ult-segments i { position:relative; display:block; overflow:hidden; clip-path:polygon(15% 0,100% 0,84% 100%,0 100%); }
+.starfall-aegis-ult-segments i::before { position:absolute; inset:2px 0; width:var(--charge-fill,0%); content:""; background:linear-gradient(180deg,#eaffff 0%,#72dfff 45%,#2388ff 100%); box-shadow:0 0 10px rgba(79,194,255,.9); transition:width .18s ease; }
+.starfall-aegis-ult-count { position:absolute; right:8.6%; top:51%; min-width:1.45rem; color:#f1fbff; font-size:clamp(.46rem,1.25vw,.64rem); font-weight:1000; line-height:1; text-align:center; text-shadow:0 1px 4px #061021,0 0 8px #61caff; }
+.starfall-aegis-ult-meter.is-charged { filter:drop-shadow(0 0 13px rgba(91,199,255,.86)); }
+.starfall-aegis-ult-meter.is-active { filter:drop-shadow(0 0 12px rgba(108,196,255,.72)); }
+.starfall-aegis-ult { position:absolute; z-index:3; right:.85rem; bottom:4.25rem; display:block; width:11rem; min-width:11rem; height:4.4rem; padding:0; border:0; border-radius:.6rem; background:transparent; opacity:.35; filter:drop-shadow(0 0 6px rgba(75,179,255,.2)); cursor:pointer; touch-action:manipulation; transition:opacity .18s ease,filter .18s ease,transform .18s ease; }
+.starfall-aegis-ult small { position:absolute; z-index:1; top:.12rem; right:.1rem; display:grid; width:1rem; height:1rem; place-items:center; border:1px solid rgba(198,238,255,.9); border-radius:50%; background:#12294b; color:#edfbff; font-size:.56rem; font-weight:950; }
+.starfall-aegis-ult.is-ready { opacity:.98; animation:starfall-aegis-ready 1.25s ease-in-out infinite alternate; }
+.starfall-aegis-ult.is-ready:hover,.starfall-aegis-ult.is-ready:focus-visible { opacity:1; filter:drop-shadow(0 0 16px rgba(91,199,255,.9)); transform:translateY(-1px); }
+.starfall-aegis-ult:disabled { cursor:not-allowed; }
+@keyframes starfall-aegis-ready { from { filter:drop-shadow(0 0 5px rgba(75,179,255,.26)); } to { filter:drop-shadow(0 0 15px rgba(91,199,255,.86)); } }
+@media(max-width:700px) {
+  .starfall-game-panel.is-aegis-hud .starfall-aegis-ult-meter:not([hidden]) { position:fixed; right:max(.65rem,env(safe-area-inset-right,0px)); bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .7rem); width:min(43vw,11rem); z-index:10000; }
+  body[data-cv-starfall-state="playing"] .starfall-aegis-ult:not([hidden]) { position:fixed; left:max(.65rem,env(safe-area-inset-left,0px)); right:auto; bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .75rem); width:min(8.2rem,38vw); min-width:0; height:3.3rem; z-index:10002; }
+  body[data-cv-starfall-state="playing"] .starfall-aegis-ult small { top:-.2rem; right:-.12rem; }
+}
+@media(prefers-reduced-motion:reduce) { .starfall-aegis-ult.is-ready { animation:none; filter:drop-shadow(0 0 10px rgba(91,199,255,.65)); } }
+
 /* Saurion: nine-segment pack charge and its G ultimate. */
 .starfall-saurion-ult-meter[hidden],.starfall-saurion-ult[hidden] { display:none !important; }
 .starfall-saurion-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; width:min(43vw,15rem); aspect-ratio:2172/724; pointer-events:none; filter:drop-shadow(0 0 8px rgba(116,255,43,.24)); }

@@ -157,7 +157,7 @@
     ferrumReadout: $('[data-ferrum-readout]'), ferrumUlt: $('[data-ferrum-ult]'),
     stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
     wave: $('[data-wave]'), score: $('[data-score]'), lives: $('[data-lives]'), shields: $('[data-shields]'), healthFill: $('[data-health-fill]'), best: $('[data-best]'), overlayBest: $('[data-overlay-best]'),
-    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), chronosUlt: $('[data-chronos-ult]'), chronosUltMeter: $('[data-chronos-ult-meter]'), chronosUltSegments: Array.from(document.querySelectorAll('[data-chronos-ult-segment]')), chronosUltCount: $('[data-chronos-ult-count]'), chronosTimeStopOverlay: $('[data-chronos-time-stop-overlay]'), chronosTimeStopCopy: $('[data-chronos-time-stop-copy]'), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
+    zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), aegisUlt: $('[data-aegis-ult]'), aegisUltMeter: $('[data-aegis-ult-meter]'), aegisUltSegments: Array.from(document.querySelectorAll('[data-aegis-ult-segment]')), aegisUltCount: $('[data-aegis-ult-count]'), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), chronosUlt: $('[data-chronos-ult]'), chronosUltMeter: $('[data-chronos-ult-meter]'), chronosUltSegments: Array.from(document.querySelectorAll('[data-chronos-ult-segment]')), chronosUltCount: $('[data-chronos-ult-count]'), chronosTimeStopOverlay: $('[data-chronos-time-stop-overlay]'), chronosTimeStopCopy: $('[data-chronos-time-stop-copy]'), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
     skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
     shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
     damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
@@ -208,7 +208,7 @@
   const skins = [
     { id: 'aurora', name: 'Aurora', color: '#7df7e8', accent: '#bffff5', ability: 'Explosão Nova', abilityShort: 'NOVA', cooldown: 22, cooldownQ: 24, shape: 'classic', description: 'E libera uma Explosão Nova mais ampla e poderosa. Q conecta até dez alvos por até nove segundos. Acertos efetivos de Q e E carregam seis segmentos; com a barra cheia, G ativa a Coroa da Hipernova por 8 segundos, ligando todos os inimigos à constelação.' },
     { id: 'training', name: 'Ferrum', color: '#aeb5c0', accent: '#282d36', ability: '', abilityShort: '', cooldown: 0, cooldownQ: 0, shape: 'training', noAbilities: true, description: 'Quatro placas ativam a forma do Aríete: cinco investidas Q e três Contrachoques E, sem recarga por tempo. Move-se 10% mais devagar e recebe metade do dano.' },
-    { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas: cada fragmento intercepta um tiro e o converte em projétil teleguiado; os fragmentos intactos são lançados contra inimigos ao final.' },
+    { id: 'aegis', name: 'Aegis', color: '#72bdff', accent: '#c9eaff', ability: 'Barreira Aegis', abilityShort: 'BARREIRA', cooldown: 30, cooldownQ: 36, shape: 'shield', unlockWave: 10, description: 'E concede uma carga temporária de escudo por 9 segundos. Q invoca até quatro Órbitas Sentinelas que interceptam tiros e os convertem em projéteis teleguiados. G ativa o Bastião Aegis: um domo que bloqueia até seis projéteis e libera uma onda com fragmentos teleguiados.' },
     { id: 'chronos', name: 'Chronos', color: '#c897ff', accent: '#efd5ff', ability: 'Dobra Temporal', abilityShort: 'TEMPO', cooldown: 22, cooldownQ: 24, shape: 'ring', unlockWave: 20, description: 'E desacelera inimigos e projéteis; Q cria Ecos do Futuro. Com oito Fragmentos de Tempo, G para a ação por 5 a 9 segundos. Durante a parada, cada toque em E lança duas ou três adagas sem recarga, até 20; Q marca o alvo do Rolo Compressor.' },
     { id: 'tempest', name: 'Tempestade', color: '#87aaff', accent: '#d5dcff', ability: 'Poço Negro', abilityShort: 'POÇO NEGRO', cooldown: 30, cooldownQ: 24, shape: 'wing', unlockWave: 30, description: 'E dispara um Poço Negro maior e duradouro que puxa inimigos e causa dano repetido. Q libera a Maré Reversa, que causa dano, empurra inimigos e desvia tiros próximos; começa com quatro cargas, ampliáveis até seis. As cargas só recarregam juntas depois que todas forem usadas.' },
     { id: 'flashblade', name: 'Flashblade', color: '#ffc86e', accent: '#fff0b4', ability: 'Corte Flash', abilityShort: 'CORTE', cooldown: 22, cooldownQ: 24, shape: 'blade', unlockWave: 40, description: 'E lança uma lâmina veloz que persegue alvos, ricocheteia e causa dano aumentado. Q acelera a nave em 2,6× e deixa rastros cortantes por até nove segundos.' },
@@ -231,7 +231,7 @@
   let megumiCutsceneTimer = 0;
   const shipAbilityDetails = Object.freeze({
     aurora: { e:'Explosão Nova · causa dano em uma área ao redor da nave. Um acerto efetivo carrega um segmento do G; durante a Coroa da Hipernova, E converge as estrelas restantes na área atingida para a finalização. Com carga parcial do G, toque E duas vezes rapidamente: a segunda ativação consome as cargas, empurra os inimigos e redireciona tiros próximos em direções aleatórias; essa variação não causa dano direto. Recarga: 22s.', q:'Elo Estelar · conecta até dez alvos por 7s e pulsa a cada 0,78s. Contra um chefe sozinho, concentra os pulsos nele. Cada vida perdida pela Aurora durante o Elo causa 2 de dano a cada alvo conectado. Melhorias prolongam a duração até 9s, elevam o dano dos pulsos até 3 e reduzem a recarga de 24s para 18s. Acertos efetivos carregam o G; durante a ult, o Elo guia os disparos das estrelas pelos alvos conectados.' },
-    aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.' },
+    aegis: { e:'A Barreira Aegis concede uma carga temporária de escudo por 9 segundos. A recarga vai de 30s a 27s com melhorias.', q:'Três sentinelas orbitam por 5 segundos. Cada uma intercepta um tiro comum e o converte em um disparo teleguiado; as restantes atacam ao final. O Q não concede invulnerabilidade contínua. Melhorias chegam a 6s, quatro sentinelas e dano 5; a recarga cai de 36s para 33s.', g:'Bastião Aegis · bloqueia até seis projéteis em um domo por 5 segundos. Ao terminar, uma onda empurra inimigos e libera de dois a quatro fragmentos teleguiados conforme os tiros bloqueados. Acertos e bloqueios carregam a Ultimate.' },
     chronos: { e:'A Dobra Temporal desacelera fortemente inimigos e projéteis em toda a arena por 7,2 segundos, criando espaço para atacar e esquivar. Durante a Parada Temporal, cada toque em E suspende duas ou três Lâminas Cronométricas, sem recarga, até 20 por Ultimate. Elas voam mais rápido para o inimigo mais próximo quando o tempo retorna.', q:'Ecos repetem os disparos da nave após 0,30s. Durante a Parada Temporal, Q marca o inimigo mais forte para o Rolo Compressor: ele cai quando o tempo retorna, atravessa alvos, causa dano em área, empurra sobreviventes e explode depois de meio segundo. Melhorias aumentam a duração máxima da Ultimate de 5s até 9s.' },
     tempest: { e:'O Poço Negro é disparado na direção da nave e curva suavemente conforme ela se move. A singularidade puxa inimigos por 7 segundos e causa dano periódico reduzido; melhorias prolongam a duração até 10s.', q:'A Maré Reversa afasta inimigos, causa mais dano, desvia tiros comuns em 40% das vezes e redireciona alguns contra os adversários. Também protege a nave por um instante. Começa com quatro cargas, pode chegar a seis; ao gastar todas, recupera o conjunto após 24s, ou 18s com melhorias.' },
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.' },
@@ -259,6 +259,13 @@
   const SAURION_ULTIMATE_DURATION = 8;
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
   const SAURION_BOSS_DAMAGE_SCALE = .82;
+  const AEGIS_ULTIMATE_CHARGE_MAX = 5;
+  const AEGIS_ULTIMATE_CHARGE_INTERVAL = .24;
+  const AEGIS_ULTIMATE_CHARGE_ON_HIT = .05;
+  const AEGIS_ULTIMATE_CHARGE_ON_KILL = .1;
+  const AEGIS_ULTIMATE_CHARGE_ON_BLOCK = .62;
+  const AEGIS_ULTIMATE_DURATION = 5;
+  const AEGIS_ULTIMATE_MAX_BLOCKS = 6;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -374,7 +381,7 @@
     mahoragaParryWindow: 0, mahoragaParryCooldown: 0, mahoragaShieldHitCooldown: 0, mahoragaResistanceType: '', mahoragaResistanceUntilWave: 0, mahoragaResistancePower: 0, mahoragaCycleStartWave: 1, mahoragaWheelSegments: 0, mahoragaWheelReady: false, mahoragaAdaptationVisualTime: 0, mahoragaSlashCooldown: 0, mahoragaSlashCooldownBonus: 0, mahoragaProgress: {}, mahoragaAdaptationLevels: {}, mahoragaAdaptationWaves: {}, mahoragaSpecialAdaptations: {}, mahoragaMaxRevealShown: {}, mahoragaDamageRemainders: {}, mahoragaLastType: '', mahoragaDuplicateBuffTime: 0, mahoragaDuplicateBuffBonus: 0, mahoragaReviveUsed: false,
     megumiTechnique:'rabbits', megumiSummonCooldown:0, megumiTransformed:false, megumiFormWavesRemaining:0, megumiSummonPhase:'idle', megumiTransformSource:'', megumiCloakTime:0, megumiCloakLastX:0, megumiCloakLastY:0, megumiRabbits:[],
     prismAbilityChoices: { e:'aurora:e', q:'aurora:q' }, prismAbilitySlot:'e', prismDispatchSkinId:'', prismDispatchSlot:'', prismQCooldown:0, prismHorizonAnchor:null, prismHorizonWindowBonus:0, prismHorizonDamageBonus:0, prismCoreRangeBonus:0, prismCoreDamageBonus:0, prismCooldownBonus:0, prismWheelWasPlaying:false,
-    aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0,
+    aegisOrbit: null, aegisOrbitCooldown: 0, aegisOrbitDurationBonus: 0, aegisOrbitCountBonus: 0, aegisOrbitDamageBonus: 0, aegisBarrierCharges: 0, aegisBarrierTime: 0, aegisUltCharge: 0, aegisUltChargeGate: 0, aegisUlt: null,
     tempestTideCharges: 4, tempestTideChargeBonus: 0, tempestTideDamageBonus: 0, tempestTideSweepBonus: 0,
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
     flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
@@ -2336,6 +2343,7 @@
     const skin = currentSkin();
     ui.panel?.classList.toggle('is-vulture-hud', skin.id === 'vulture');
     ui.panel?.classList.toggle('is-aurora-hud', skin.id === 'aurora');
+    ui.panel?.classList.toggle('is-aegis-hud', skin.id === 'aegis');
     ui.panel?.classList.toggle('is-ferrum-hud', skin.id === 'training');
     ui.panel?.classList.toggle('is-saurion-hud', skin.id === 'saurion-primal');
     ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
@@ -2739,6 +2747,7 @@
     updateVultureChargeMeter();
     updateVultureScrapHud();
     updateAuroraUltHud();
+    updateAegisUltHud();
     updateSaurionUltHud();
     updateChronosUltHud();
   }
@@ -2930,6 +2939,128 @@
       timer.textContent = active ? state.chronosUlt.life.toFixed(1).replace('.', ',') + 's' : '';
       if (active) ui.chronosTimeStopOverlay?.setAttribute('aria-label', 'Tempo restante da Parada Temporal: ' + timer.textContent);
     }
+  }
+  function updateAegisUltHud() {
+    if (!ui.aegisUltMeter || !ui.aegisUlt) return;
+    const show = currentSkin().id === 'aegis' && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.aegisUltCharge) || 0, 0, AEGIS_ULTIMATE_CHARGE_MAX);
+    const active = Boolean(state.aegisUlt?.life > 0);
+    const ready = charge >= AEGIS_ULTIMATE_CHARGE_MAX && !active;
+    ui.aegisUltMeter.hidden = !show;
+    ui.aegisUlt.hidden = !show || !ready;
+    if (!show) return;
+    const meterCharge = active ? clamp(state.aegisUlt.life / state.aegisUlt.total, 0, 1) * AEGIS_ULTIMATE_CHARGE_MAX : charge;
+    ui.aegisUltSegments.forEach((segment, index) => {
+      const fill = clamp(meterCharge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const chargeLabel = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    if (ui.aegisUltCount) ui.aegisUltCount.textContent = active ? Math.ceil(state.aegisUlt.life) + 's' : chargeLabel + '/5';
+    ui.aegisUltMeter.setAttribute('aria-valuenow', String(meterCharge));
+    ui.aegisUltMeter.setAttribute('aria-label', active
+      ? 'Bastião Aegis ativo · ' + Math.ceil(state.aegisUlt.life) + ' segundos restantes · ' + (state.aegisUlt.absorbed || 0) + ' projéteis bloqueados'
+      : 'Carga do Bastião Aegis · ' + chargeLabel + ' de 5 segmentos');
+    ui.aegisUltMeter.classList.toggle('is-charged', ready);
+    ui.aegisUltMeter.classList.toggle('is-active', active);
+    ui.aegisUlt.disabled = !ready || state.mode !== 'playing';
+    ui.aegisUlt.classList.toggle('is-ready', ready && state.mode === 'playing');
+    ui.aegisUlt.classList.toggle('is-active', active);
+    ui.aegisUlt.setAttribute('aria-label', ready ? 'Ativar Bastião Aegis · tecla G' : 'Bastião Aegis · carga ' + chargeLabel + ' de 5');
+    ui.aegisUlt.title = ready
+      ? 'G · Bastião Aegis · domo por 5s · bloqueia até seis projéteis e descarrega uma onda com fragmentos teleguiados'
+      : 'Acerte inimigos e bloqueie projéteis para carregar o Bastião Aegis';
+  }
+  function addAegisUltCharge(amount) {
+    if (currentSkin().id !== 'aegis' || state.mode !== 'playing' || state.aegisUlt?.life > 0 || !(amount > 0) || state.aegisUltCharge >= AEGIS_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.aegisUltCharge;
+    state.aegisUltCharge = Math.min(AEGIS_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateAegisUltHud();
+    if (previous < AEGIS_ULTIMATE_CHARGE_MAX && state.aegisUltCharge >= AEGIS_ULTIMATE_CHARGE_MAX) {
+      toast('BASTIÃO AEGIS · G DISPONÍVEL');
+      tone(720, .2, 'triangle', .04);
+    }
+  }
+  function gainAegisUltCharge(amount) {
+    if (state.aegisUltChargeGate > 0) return;
+    state.aegisUltChargeGate = AEGIS_ULTIMATE_CHARGE_INTERVAL;
+    addAegisUltCharge(amount);
+  }
+  function activateAegisUltimate() {
+    if (currentSkin().id !== 'aegis' || state.mode !== 'playing' || state.aegisUltCharge < AEGIS_ULTIMATE_CHARGE_MAX || state.aegisUlt?.life > 0) return false;
+    state.aegisUltCharge = 0;
+    state.aegisUlt = { life:AEGIS_ULTIMATE_DURATION, total:AEGIS_ULTIMATE_DURATION, absorbed:0, depleted:false, hudRefresh:0 };
+    state.effects.push({ type:'aegis-ultimate-start', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(134), life:.62, total:.62 });
+    burst(state.player.x, state.player.y, '#67ceff', 26, 156);
+    burst(state.player.x, state.player.y, '#e4faff', 12, 100);
+    recordAchievementEvent('ship-ability', 'aegis');
+    toast('BASTIÃO AEGIS · DOMO ATIVO · 5s');
+    tone(410, .3, 'triangle', .05);
+    updateAegisUltHud();
+    return true;
+  }
+  function finishAegisUltimate() {
+    const ultimate = state.aegisUlt;
+    if (!ultimate) return;
+    state.aegisUlt = null;
+    const radius = mobileSize(235);
+    state.effects.push({ type:'aegis-ultimate-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.58, total:.58 });
+    const targets = state.enemies.filter((enemy) => !enemy.dead && distance(enemy, state.player) <= radius + enemy.r)
+      .sort((a, b) => distance(a, state.player) - distance(b, state.player));
+    for (const enemy of targets) {
+      const damage = (3.8 + (ultimate.absorbed || 0) * .42) * (enemy.kind === 'boss' ? .48 : 1) * state.abilityPower;
+      damageEnemy(enemy, damage, true);
+      if (!enemy.dead) {
+        const angle = Math.atan2(enemy.y - state.player.y, enemy.x - state.player.x);
+        const force = enemy.kind === 'boss' ? 56 : 188;
+        enemy.tempestRepulse = { time:.34, total:.34, vx:Math.cos(angle) * force, vy:Math.sin(angle) * force, spin:(enemy.x < state.player.x ? -1 : 1) * .9 };
+      }
+      burst(enemy.x, enemy.y, '#8edcff', 5, 72);
+    }
+    const shardCount = Math.min(4, 2 + Math.floor((ultimate.absorbed || 0) / 2));
+    const shardTargets = state.enemies.filter((enemy) => !enemy.dead)
+      .sort((a, b) => distance(a, state.player) - distance(b, state.player));
+    for (let index = 0; index < Math.min(shardCount, shardTargets.length); index++) {
+      const target = shardTargets[index];
+      const angle = Math.atan2(target.y - state.player.y, target.x - state.player.x) + (index - (Math.min(shardCount, shardTargets.length) - 1) / 2) * .075;
+      const speed = 575;
+      state.bullets.push({ x:state.player.x + Math.cos(angle) * state.player.radius, y:state.player.y + Math.sin(angle) * state.player.radius, vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed, r:mobileSize(5), damage:(2.5 + (ultimate.absorbed || 0) * .22) * state.abilityPower, pierce:0, hit:[], assistTarget:target, color:'#d9f6ff', aegisUltimateShard:true });
+    }
+    burst(state.player.x, state.player.y, '#75d6ff', 20, 132);
+    burst(state.player.x, state.player.y, '#effcff', 9, 82);
+    toast('BASTIÃO DESCARREGADO · ' + (ultimate.absorbed || 0) + ' BLOQUEIOS · ONDA + ' + Math.min(shardCount, shardTargets.length) + ' FRAGMENTOS');
+    tone(520, .24, 'triangle', .045);
+    updateAegisUltHud();
+  }
+  function advanceAegisUltimate(dt) {
+    state.aegisUltChargeGate = Math.max(0, state.aegisUltChargeGate - dt);
+    const ultimate = state.aegisUlt;
+    if (!ultimate) return;
+    ultimate.life = Math.max(0, ultimate.life - dt);
+    ultimate.hudRefresh = (ultimate.hudRefresh || 0) - dt;
+    if (ultimate.hudRefresh <= 0) {
+      ultimate.hudRefresh = .12;
+      updateAegisUltHud();
+    }
+    if (ultimate.life <= 0) finishAegisUltimate();
+  }
+  function interceptWithAegisUltimate(bullet) {
+    const ultimate = state.aegisUlt;
+    if (currentSkin().id !== 'aegis' || !ultimate || ultimate.depleted || bullet.dead || bullet.reflected) return false;
+    const range = mobileSize(128) + bullet.r;
+    if (Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) > range) return false;
+    bullet.dead = true;
+    ultimate.absorbed = Math.min(AEGIS_ULTIMATE_MAX_BLOCKS, (ultimate.absorbed || 0) + 1);
+    state.effects.push({ type:'aegis-ultimate-block', x:bullet.x, y:bullet.y, radius:0, maxRadius:mobileSize(28), life:.34, total:.34 });
+    burst(bullet.x, bullet.y, '#a9e7ff', 8, 72);
+    tone(660, .045, 'sine', .014);
+    if (ultimate.absorbed >= AEGIS_ULTIMATE_MAX_BLOCKS) {
+      ultimate.depleted = true;
+      toast('BASTIÃO · SEIS PROJÉTEIS BLOQUEADOS · CARGA MÁXIMA');
+    }
+    updateAegisUltHud();
+    return true;
   }
   function addSaurionUltCharge(amount) {
     if (currentSkin().id !== 'saurion-primal' || state.mode !== 'playing' || !(amount > 0) || state.saurionUltCharge >= SAURION_ULTIMATE_CHARGE_MAX) return;
@@ -3540,6 +3671,8 @@
     ui.shipDetailsTitle.textContent = skin.name;
     ui.shipDetailsSummary.textContent = skin.id === 'vulture'
       ? 'E: Dobra Espacial · Q: Míssil Gravitacional e absorção · G: Devoradora de Estrelas'
+      : skin.id === 'aegis'
+        ? 'E: Barreira Aegis · Q: Órbitas Sentinelas · G: Bastião Aegis'
       : skin.id === 'saurion-primal'
         ? 'E: Chamado Primal · Q: Arsenal Jurássico · G: Ultimate Chamado da Matilha'
       : skin.id === 'chronos'
@@ -3557,6 +3690,10 @@
     if (skin.id === 'vulture') abilityDetails.push([
       'ULTIMATE · G', 'Devoradora de Estrelas',
       'Consome 8 sucatas e transforma a nave. Nos primeiros 10s você pode se mover, disparar normalmente, usar Q com carga equivalente a 8 sucatas sem gastar outras e usar E com 1,8× de alcance e dano ao cruzar inimigos. Depois, começa o Colapso: por 6s o campo acompanha a nave, puxa e desacelera os inimigos e impede seus ataques. Você ainda pode se mover durante o campo; no fim, ele explode e causa 28 de dano em inimigos comuns e 18 em chefes. A forma reduz em 35% o dano recebido.'
+    ]);
+    if (skin.id === 'aegis') abilityDetails.push([
+      'ULTIMATE · G', 'Bastião Aegis',
+      'Acerte inimigos com os tiros básicos e bloqueie ataques com E ou Q para carregar cinco segmentos. Com a barra cheia, G ergue um domo por cinco segundos. Ele absorve até seis projéteis; quando o tempo termina, uma onda afasta inimigos próximos e libera de dois a quatro fragmentos teleguiados conforme os bloqueios. O domo deixa de bloquear depois do sexto projétil.'
     ]);
     if (skin.id === 'saurion-primal') abilityDetails.push([
       'ULTIMATE · G', 'Chamado da Matilha',
@@ -3919,7 +4056,7 @@
     state.waveDamageTaken = false;
     state.auroraLink = null; state.auroraLinkCooldown = 0; state.auroraLinkDurationBonus = 0; state.auroraLinkTargetBonus = 0; state.auroraLinkDamageBonus = 0; state.auroraUltCharge = 0; state.auroraUlt = null; state.auroraEFirstTapAt = 0; state.auroraEFirstTapCharge = 0; state.damageCounterTotal = 0; state.damageCounterLastHit = 0; state.damageCounterIdle = 0; state.damageCounterPopups = [];
     state.shipEWasCooling = false; state.shipQWasCooling = false; state.shipQChargeCount = skin.id === 'tempest' ? 4 : skin.id === 'saurion' ? 3 : null;
-    state.aegisOrbit = null; state.aegisOrbitCooldown = 0; state.aegisOrbitDurationBonus = 0; state.aegisOrbitCountBonus = 0; state.aegisOrbitDamageBonus = 0; state.aegisBarrierCharges = 0; state.aegisBarrierTime = 0;
+    state.aegisOrbit = null; state.aegisOrbitCooldown = 0; state.aegisOrbitDurationBonus = 0; state.aegisOrbitCountBonus = 0; state.aegisOrbitDamageBonus = 0; state.aegisBarrierCharges = 0; state.aegisBarrierTime = 0; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.aegisUlt = null;
     state.tempestTideCharges = 4; state.tempestTideChargeBonus = 0; state.tempestTideDamageBonus = 0; state.tempestTideSweepBonus = 0;
     state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
@@ -3961,7 +4098,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
+    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -5493,6 +5630,7 @@
       if (state.aegisBarrierCharges === 0) state.aegisBarrierTime = 0;
     }
     const regularUsed = Math.min(state.shields, remaining); state.shields -= regularUsed; remaining -= regularUsed;
+    if (currentSkin().id === 'aegis' && (tempUsed > 0 || regularUsed > 0)) gainAegisUltCharge(AEGIS_ULTIMATE_CHARGE_ON_BLOCK);
     if (remaining === 0) { if (mahoragaShieldActive) state.mahoragaShieldHitCooldown = .42; else state.invulnerable = .82; toast(tempUsed ? 'BARREIRA AEGIS ABSORVEU O IMPACTO' : 'ESCUDO ABSORVEU O IMPACTO'); tone(680, .18, 'triangle', .04); updateHud(); return; }
     if (tempUsed || regularUsed) toast('IMPACTO ROMPEU SEUS ESCUDOS');
     if (state.drones > 0 && state.lives - remaining <= 0) {
@@ -7196,10 +7334,16 @@
     burst(point.x, point.y, '#a8e5ff', 10, 88);
     burst(point.x, point.y, '#f4fcff', 4, 50);
     state.effects.push({ type: 'aegis-orbit-intercept', x: point.x, y: point.y, life: .34, total: .34 });
+    gainAegisUltCharge(AEGIS_ULTIMATE_CHARGE_ON_BLOCK);
     launchAegisSentinel(point);
     tone(690, .055, 'sine', .016);
     updateAbilityButton();
     return true;
+  }
+  function gainAegisShotCharge(enemy) {
+    if (currentSkin().id !== 'aegis' || !enemy) return;
+    const amount = enemy.dead ? AEGIS_ULTIMATE_CHARGE_ON_KILL : AEGIS_ULTIMATE_CHARGE_ON_HIT;
+    gainAegisUltCharge(amount + (enemy.kind === 'boss' ? .025 : 0));
   }
   function chronosEchoDuration() { return Math.min(8, 6 + state.chronosEchoDurationBonus); }
   function chronosEchoCooldownDuration() { return Math.max(18, 24 - upgradeLevel('chronosEchoCooldown') * 2); }
@@ -8457,6 +8601,7 @@
     advanceAuroraUltimate(dt);
     advanceAegisOrbit(dt);
     advanceAegisBarrier(dt);
+    advanceAegisUltimate(dt);
     updateEclipseParadox(dt);
     if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
@@ -8691,8 +8836,9 @@
           continue;
         }
       } else if (bullet.flameStormVortexPull) bullet.flameStormVortexPull = 0;
-      if (bullet.fuse != null) { bullet.fuse -= dt * slowFactor; if (bullet.fuse <= 0) { explodeBullet(bullet); continue; } }
+      if (bullet.fuse != null) { bullet.fuse -= dt * slowFactor; if (bullet.fuse <= 0) { if (interceptWithAegisUltimate(bullet)) continue; explodeBullet(bullet); continue; } }
       bullet.x += bullet.vx * dt * slowFactor; bullet.y += bullet.vy * dt * slowFactor;
+      if (interceptWithAegisUltimate(bullet)) continue;
       if (interceptWithAegisOrbit(bullet)) continue;
       const hitX = bullet.x < bullet.r || bullet.x > state.width - bullet.r;
       const hitY = bullet.y < bullet.r || bullet.y > state.height - bullet.r;
@@ -8895,6 +9041,7 @@
           damageEnemy(enemy, bullet.damage, false); burst(bullet.x, bullet.y, bullet.color, bullet.chronosDagger ? 2 : 4, bullet.chronosDagger ? 30 : 56);
           if (bullet.chronosDagger) state.effects.push({ type:'chronos-dagger-slash', x:bullet.x, y:bullet.y, angle:Math.atan2(bullet.vy, bullet.vx), life:.16, total:.16 });
           if (bullet.playerPrimaryShot && currentSkin().id === 'aurora') gainAuroraUltCharge(.035);
+          if (bullet.playerPrimaryShot && currentSkin().id === 'aegis') gainAegisShotCharge(enemy);
           if (bullet.playerPrimaryShot && currentSkin().id === 'saurion-primal') gainSaurionUltCharge(enemy.dead ? SAURION_ULTIMATE_CHARGE_ON_KILL : SAURION_ULTIMATE_CHARGE_ON_HIT);
           if (state.blastRadius > 0) state.enemies.forEach((nearby) => { if (nearby !== enemy && !nearby.dead && distance(enemy, nearby) < state.blastRadius + nearby.r) damageEnemy(nearby, bullet.damage * .45, true); });
           if (bullet.pierce > 0) { bullet.pierce--; bullet.hit = bullet.hit || []; bullet.hit.push(enemy); }
@@ -11190,6 +11337,25 @@
         ctx.setLineDash([mobileSize(4), mobileSize(6)]); ctx.lineDashOffset = -timestamp * .05;
         ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .72, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]); ctx.restore();
+      } else if (effect.type === 'aegis-ultimate-start' || effect.type === 'aegis-ultimate-block' || effect.type === 'aegis-ultimate-pulse') {
+        const progress = 1 - alpha;
+        const pulse = effect.type === 'aegis-ultimate-pulse';
+        const block = effect.type === 'aegis-ultimate-block';
+        const radius = block ? mobileSize(7 + progress * 23) : (effect.maxRadius || mobileSize(134)) * (pulse ? progress : .26 + progress * .74);
+        ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * clamp(progress, 0, 1)) * (pulse ? .86 : .74); ctx.lineCap = 'round';
+        if (state.performanceMode !== 'light') { ctx.shadowColor = '#71d3ff'; ctx.shadowBlur = mobileSize(block ? 8 : 15); }
+        ctx.strokeStyle = block ? '#f0fdff' : '#a7e7ff'; ctx.lineWidth = mobileSize(block ? 2.2 : pulse ? 4 : 2.8);
+        if (block) {
+          ctx.translate(effect.x, effect.y); ctx.rotate(Math.PI / 4 + progress * .55);
+          ctx.strokeRect(-radius * .62, -radius * .62, radius * 1.24, radius * 1.24);
+          ctx.fillStyle = 'rgba(120,214,255,.32)'; ctx.fillRect(-radius * .28, -radius * .28, radius * .56, radius * .56);
+        } else {
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, -Math.PI * .92 + timestamp / 1300, Math.PI * .82 + timestamp / 1300); ctx.stroke();
+          ctx.globalAlpha *= .55; ctx.strokeStyle = '#f3fcff'; ctx.lineWidth = mobileSize(1.2);
+          ctx.setLineDash([mobileSize(7), mobileSize(8)]); ctx.lineDashOffset = -timestamp / 36;
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .78, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.restore();
       } else if (effect.type === 'chronos-echo-start' || effect.type === 'chronos-echo-flash') {
         const progress = 1 - alpha;
         const baseRadius = effect.type === 'chronos-echo-start' ? mobileSize(20 + progress * 68) : mobileSize(4 + progress * 18);
@@ -11689,6 +11855,28 @@
     const flameStormQActive = playerSkin.id === 'flamestorm' && state.flameStormQIntangible > 0;
     const keepMegumiVisible = playerSkin.id === 'megumi';
     if (!eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
+    const aegisUltimate = playerSkin.id === 'aegis' && state.aegisUlt?.life > 0 && !state.aegisUlt.depleted ? state.aegisUlt : null;
+    if (!eclipseActive && aegisUltimate) {
+      const radius = mobileSize(128);
+      const remaining = clamp(aegisUltimate.life / aegisUltimate.total, 0, 1);
+      const pulse = .86 + Math.sin(timestamp / 125) * .08;
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .12 * pulse;
+      const domeFill = ctx.createRadialGradient(state.player.x, state.player.y, radius * .18, state.player.x, state.player.y, radius);
+      domeFill.addColorStop(0, 'rgba(176,238,255,.07)'); domeFill.addColorStop(.7, 'rgba(73,171,255,.1)'); domeFill.addColorStop(1, 'rgba(74,177,255,.02)');
+      ctx.fillStyle = domeFill; ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = (.42 + remaining * .24) * pulse; ctx.strokeStyle = '#b9ecff'; ctx.lineWidth = mobileSize(2.2);
+      ctx.shadowColor = '#52bcff'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(17);
+      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius, -Math.PI * .82, Math.PI * .82); ctx.stroke();
+      ctx.globalAlpha *= .72; ctx.strokeStyle = '#66c6ff'; ctx.lineWidth = mobileSize(1.1); ctx.setLineDash([mobileSize(8), mobileSize(7)]); ctx.lineDashOffset = -timestamp / 45;
+      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, radius * .88, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      for (let segment = 0; segment < AEGIS_ULTIMATE_MAX_BLOCKS; segment++) {
+        const angle = timestamp / 1500 + segment * Math.PI * 2 / AEGIS_ULTIMATE_MAX_BLOCKS;
+        const x = state.player.x + Math.cos(angle) * radius;
+        const y = state.player.y + Math.sin(angle) * radius;
+        ctx.globalAlpha = .56 * pulse; ctx.fillStyle = '#ddf8ff'; ctx.beginPath(); ctx.arc(x, y, mobileSize(3.3), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     if (currentSkin().id === 'mahoraga' && state.mahoragaParryWindow > 0) {
       const windowRatio = clamp(state.mahoragaParryWindow / 3, 0, 1);
       ctx.save(); ctx.globalAlpha = .46 + Math.sin(timestamp / 130) * .12; ctx.strokeStyle = '#f7e5bb'; ctx.lineWidth = mobileSize(2.4);
@@ -13737,6 +13925,7 @@
   bindAbilityControl(ui.saurionCommand, activateSaurionCommand);
   ui.vultureUlt?.addEventListener('click', activateVultureUltimate);
   ui.auroraUlt?.addEventListener('click', activateAuroraUltimate);
+  ui.aegisUlt?.addEventListener('click', activateAegisUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
@@ -13764,6 +13953,9 @@
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'aurora') {
       event.preventDefault(); state.auroraUltCharge = 6; updateAuroraUltHud(); toast('TESTE AURORA · COROA DA HIPERNOVA CARREGADA'); tone(880, .18, 'sine', .04); return;
+    }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'aegis') {
+      event.preventDefault(); state.aegisUltCharge = AEGIS_ULTIMATE_CHARGE_MAX; updateAegisUltHud(); toast('TESTE AEGIS · BASTIÃO CARREGADO'); tone(880, .18, 'sine', .04); return;
     }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'saurion-primal') {
       event.preventDefault(); state.saurionUltCharge = SAURION_ULTIMATE_CHARGE_MAX; updateSaurionUltHud(); toast('TESTE SAURION · CHAMADO DA MATILHA CARREGADO'); tone(880, .18, 'triangle', .04); return;
@@ -13793,6 +13985,7 @@
     if (event.code === 'KeyG' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]')) {
       if (currentSkin().id === 'vulture') { event.preventDefault(); activateVultureUltimate(); return; }
       if (currentSkin().id === 'aurora') { event.preventDefault(); activateAuroraUltimate(); return; }
+      if (currentSkin().id === 'aegis') { event.preventDefault(); activateAegisUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
