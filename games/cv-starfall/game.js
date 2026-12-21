@@ -7250,11 +7250,11 @@
     const volleyIndex = ultimate.daggerVolleys || 0;
     ultimate.daggerVolleys = volleyIndex + 1;
     const volleySide = volleyIndex === 0 ? 0 : volleyIndex % 2 ? -Math.ceil(volleyIndex / 2) : volleyIndex / 2;
-    const volleyAngle = baseAngle + volleySide * .42;
+    const volleyAngle = baseAngle + volleySide * .44;
     const forwardX = Math.cos(volleyAngle), forwardY = Math.sin(volleyAngle);
     const sideX = -forwardY, sideY = forwardX;
-    const launchDistance = mobileSize(142);
-    const sideSpacing = mobileSize(30);
+    const launchDistance = mobileSize(170);
+    const sideSpacing = mobileSize(36);
     for (let index = 0; index < count; index++) {
       const sideOffset = (index - (count - 1) / 2) * sideSpacing;
       const x = state.player.x + forwardX * launchDistance + sideX * sideOffset;
