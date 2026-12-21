@@ -249,12 +249,12 @@
   const SAURION_BUFFED_SUMMON_SLOT_COOLDOWN = 15;
   const SAURION_ULTIMATE_CHARGE_MAX = 9;
   const CHRONOS_ULTIMATE_CHARGE_MAX = 8;
-  const SAURION_ULTIMATE_CHARGE_INTERVAL = .34;
+  const SAURION_ULTIMATE_CHARGE_INTERVAL = .31;
   const SAURION_ULTIMATE_CHARGE_ON_HIT = .037;
   const SAURION_ULTIMATE_CHARGE_ON_KILL = .055;
   const SAURION_ULTIMATE_CHARGE_ON_DINO_HIT = .012;
   const SAURION_ULTIMATE_CHARGE_ON_DINO_KILL = .018;
-  const SAURION_ULTIMATE_DINO_CHARGE_INTERVAL = .65;
+  const SAURION_ULTIMATE_DINO_CHARGE_INTERVAL = .58;
   const SAURION_ULTIMATE_CHARGE_UPGRADE_MULTIPLIER = 1.18;
   const SAURION_ULTIMATE_DURATION = 8;
   const SAURION_ULTIMATE_DAMAGE_SCALE = .42;
@@ -7208,7 +7208,7 @@
     if (currentSkin().id !== 'chronos' || state.chronosUltCharge >= CHRONOS_ULTIMATE_CHARGE_MAX) return false;
     if (state.pickups.filter((pickup) => !pickup.dead && pickup.kind === 'chronos-fragment').length >= 8) return false;
     const fragmentType = Math.floor(randomUnit('loot') * chronosFragmentSprites.length);
-    state.pickups.push({ x, y, kind:'chronos-fragment', fragmentType, r:mobileSize(15), life:26, spin:random(-.45,.45,'loot') });
+    state.pickups.push({ x, y, kind:'chronos-fragment', fragmentType, r:mobileSize(15), life:10, spin:random(-.45,.45,'loot') });
     return true;
   }
   function maybeDropChronosFragment(enemy, chance) {
@@ -7219,7 +7219,7 @@
     if (currentSkin().id !== 'chronos' || state.mode !== 'playing' || state.chronosUlt || state.chronosUltCharge < CHRONOS_ULTIMATE_CHARGE_MAX) return false;
     const duration = chronosTimeStopDuration();
     state.chronosUltCharge = 0;
-    state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, rollerMark:null, qUsed:false };
+    state.chronosUlt = { life:duration, total:duration, daggers:[], daggersThrown:0, daggerVolleys:0, rollerMark:null, qUsed:false };
     state.effects.push({ type:'chronos-time-stop-pulse', x:state.player.x, y:state.player.y, life:.9, total:.9 });
     ui.stage?.classList.add('starfall-chronos-time-stopped');
     const clockFlash = ui.stage?.querySelector('[data-chronos-activation-clock]');
@@ -7247,9 +7247,20 @@
     if (remaining - count === 1) count = count === 2 ? 3 : 2;
     count = Math.min(count, remaining);
     const baseAngle = target ? Math.atan2(target.y - state.player.y, target.x - state.player.x) : -Math.PI / 2;
+    const volleyIndex = ultimate.daggerVolleys || 0;
+    ultimate.daggerVolleys = volleyIndex + 1;
+    const volleySide = volleyIndex === 0 ? 0 : volleyIndex % 2 ? -Math.ceil(volleyIndex / 2) : volleyIndex / 2;
+    const volleyAngle = baseAngle + volleySide * .42;
+    const forwardX = Math.cos(volleyAngle), forwardY = Math.sin(volleyAngle);
+    const sideX = -forwardY, sideY = forwardX;
+    const launchDistance = mobileSize(142);
+    const sideSpacing = mobileSize(30);
     for (let index = 0; index < count; index++) {
-      const spread = ((ultimate.daggersThrown + index) - 9.5) * .025 + random(-.012, .012, 'ability');
-      ultimate.daggers.push({ x:state.player.x, y:state.player.y, angle:baseAngle + spread, target });
+      const sideOffset = (index - (count - 1) / 2) * sideSpacing;
+      const x = state.player.x + forwardX * launchDistance + sideX * sideOffset;
+      const y = state.player.y + forwardY * launchDistance + sideY * sideOffset;
+      const angle = target ? Math.atan2(target.y - y, target.x - x) : volleyAngle + (index - (count - 1) / 2) * .14;
+      ultimate.daggers.push({ x, y, angle, target });
     }
     ultimate.daggersThrown += count;
     tone(780, .1, 'triangle', .03);
@@ -7270,10 +7281,10 @@
     return true;
   }
   function applyChronosCompressorImpact(effect) {
-    const radius = mobileSize(142);
+    const radius = mobileSize(178);
     for (const enemy of state.enemies) {
       if (enemy.dead || distance(effect, enemy) > radius + enemy.r) continue;
-      damageEnemy(enemy, enemy.kind === 'boss' ? 17 : 31, true);
+      damageEnemy(enemy, enemy.kind === 'boss' ? 19 : 36, true);
       if (enemy.dead) continue;
       const angle = Math.atan2(enemy.y - effect.y, enemy.x - effect.x);
       const force = enemy.kind === 'boss' ? 95 : 265;
@@ -7300,8 +7311,8 @@
     if (ultimate.rollerMark) {
       const mark = ultimate.rollerMark;
       const targetPoint = mark.target && !mark.target.dead ? { x:mark.target.x, y:mark.target.y } : mark;
-      const size = mobileSize(142);
-      state.effects.push({ type:'chronos-compressor-drop', x:targetPoint.x, y:-size, targetY:targetPoint.y, size, fallTime:.82, fallElapsed:0, groundTimer:.5, landed:false, hit:new Set(), life:1.32, total:1.32 });
+      const size = mobileSize(178);
+      state.effects.push({ type:'chronos-compressor-drop', x:targetPoint.x, y:-size, targetY:targetPoint.y, size, fallTime:.62, fallElapsed:0, groundTimer:.5, landed:false, hit:new Set(), life:1.12, total:1.12 });
     }
     burst(state.player.x, state.player.y, '#f0d8ff', 20, 150);
     toast('O TEMPO VOLTOU' + (ultimate.rollerMark ? ' · ROLO COMPRESSOR EM QUEDA' : ' · ADAGAS LIBERADAS'));
@@ -8963,7 +8974,7 @@
             if (enemy.dead || effect.hit.has(enemy) || Math.abs(enemy.x - effect.x) > effect.size * .34 + enemy.r) continue;
             if (enemy.y + enemy.r < Math.min(previousY, effect.y) - effect.size * .48 || enemy.y - enemy.r > Math.max(previousY, effect.y) + effect.size * .48) continue;
             effect.hit.add(enemy);
-            damageEnemy(enemy, enemy.kind === 'boss' ? 4.5 : 8, true);
+            damageEnemy(enemy, enemy.kind === 'boss' ? 5.4 : 10, true);
             burst(enemy.x, enemy.y, '#d9a0ff', enemy.kind === 'boss' ? 7 : 5, 88);
           }
           if (progress >= 1) {
@@ -8973,7 +8984,7 @@
             applyChronosCompressorImpact(effect);
           }
         } else if (effect.life <= 0) {
-          state.effects.push({ type:'chronos-compressor-explosion', x:effect.x, y:effect.y, radius:mobileSize(185), life:.48, total:.48 });
+          state.effects.push({ type:'chronos-compressor-explosion', x:effect.x, y:effect.y, radius:mobileSize(230), life:.48, total:.48 });
         }
         if (effect.life > 0) activeEffects.push(effect);
         continue;
