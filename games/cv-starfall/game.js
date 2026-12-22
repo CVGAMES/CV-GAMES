@@ -252,7 +252,7 @@
     flashblade: { e:'O Corte Flash persegue alvos e ricocheteia. Dano e tempo ativo foram ajustados para limitar acertos repetidos; recarga de 22 segundos.', q:'A nave acelera em 2,6× por 6 segundos e deixa barreiras de luz no trajeto. Cada rastro dura até 9s, fere e desvia inimigos e destrói tiros que o atingem; melhorias reforçam o dano.', g:'Dança Supersônica · por 5 segundos, a nave acelera e deixa rastros cortantes no trajeto. Os rastros atingem cada alvo no máximo uma vez a cada 0,54s; disparos e acertos de E/Q durante a ult fortalecem o corte final. O G aparece apenas com a barra de seis segmentos completa.' },
     redshift: { e:'O Escudo de Retorno reflete projéteis que atingem a nave durante a proteção. Melhorias aumentam duração e dano e reduzem a recarga.', q:'O Perímetro de Cerco acompanha a nave com feixes cortantes. Inimigos que cruzam as linhas recebem dano. Melhorias ampliam a duração de 6s para 8s e podem reduzir a recarga de 28s para 22s.' },
     eclipse: { e:'A Expansão de Domínio inicia com uma abertura cinematográfica e transforma a arena em um santuário. Os cortes cobrem a área por 10 segundos; a nave fica invulnerável durante o efeito e por alguns segundos ao final. Se for ativado durante o Paradoxo, os cortes são reforçados por 3 segundos nos inimigos atingidos pelo Q: +15% contra inimigos comuns e +8% contra chefes. O Q continua ativo normalmente.', q:'Paradoxo Absoluto abre uma distorção espacial que cobre a arena inteira. Inimigos em toda a tela ficam cada vez mais lentos e sofrem pulsos que interrompem movimento e ataques por breves instantes. Quando o campo colapsa, todos os alvos marcados recebem uma Sentença: o dano aumenta conforme o tempo que cada um permaneceu na distorção. Se usar E antes do fim, o Santuário fortalece os cortes por 3 segundos nos alvos atingidos pelo Q sem encerrar o campo; ele continua e aplica a Sentença no fim normal. Melhorias ampliam ainda mais o alcance e a duração, reforçam a supressão e o golpe final, ou reduzem a recarga.' },
-    saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.', g:'Caçada do Alfa · marcas laranja destacam inimigos próximos enquanto um tigre de energia salta entre eles por 4,6s. Cada bote corta o alvo sem o atordoar; chefes recebem dano reduzido. A ultimate termina com um golpe em área nos alvos marcados. Disparos carregam lentamente; acertos de E e Q carregam um pouco mais, com limite entre ganhos.' },
+    saurion: { e:'O Rugido de Garras tem duas cargas. Atinge uma área maior, atordoa por mais tempo e marca os inimigos; garras mais fortes atingem com maior frequência.', q:'Dispara três investidas de energia com forma de tigre. Elas perseguem inimigos, priorizam alvos marcados e causam dano extra. Melhorias acrescentam duas investidas e reduzem o intervalo de cada carga de 32s até 24s.', g:'Caçada do Alfa · marcas laranja destacam inimigos próximos enquanto um tigre de energia salta entre eles por 5,8s. Cada bote corta o alvo sem o atordoar; chefes recebem dano reduzido. A ultimate termina com um golpe em área nos alvos marcados. Disparos carregam lentamente; acertos de E e Q carregam um pouco mais, com limite entre ganhos.' },
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
@@ -292,10 +292,10 @@
   const FLASHBLADE_ULTIMATE_DURATION = 5;
   const FLASHBLADE_ULTIMATE_MAX_POWER = 14;
   const TIGRUM_ULTIMATE_CHARGE_MAX = 6;
-  const TIGRUM_ULTIMATE_CHARGE_INTERVAL = .46;
-  const TIGRUM_ULTIMATE_CHARGE_ON_HIT = .052;
-  const TIGRUM_ULTIMATE_CHARGE_ON_ABILITY = .14;
-  const TIGRUM_ULTIMATE_DURATION = 4.6;
+  const TIGRUM_ULTIMATE_CHARGE_INTERVAL = .42;
+  const TIGRUM_ULTIMATE_CHARGE_ON_HIT = .062;
+  const TIGRUM_ULTIMATE_CHARGE_ON_ABILITY = .16;
+  const TIGRUM_ULTIMATE_DURATION = 5.8;
   const TIGRUM_ULTIMATE_LEAP_INTERVAL = .34;
   const TIGRUM_ULTIMATE_LEAP_DAMAGE = 1.05;
   const TIGRUM_ULTIMATE_FINAL_DAMAGE = 1.55;
@@ -3365,7 +3365,7 @@
     button.classList.toggle('is-ready', ready && state.mode === 'playing');
     button.setAttribute('aria-label', 'Ativar Caçada do Alfa · tecla G');
     button.title = ready
-      ? 'G · Caçada do Alfa · marca inimigos próximos e manda um tigre de energia saltar entre eles por 4,6s'
+      ? 'G · Caçada do Alfa · marca inimigos próximos e manda um tigre de energia saltar entre eles por 5,8s'
       : 'Acertos de disparos, E e Q carregam a Caçada do Alfa; o G aparece quando os seis segmentos estiverem completos';
   }
   function addTigrumUltCharge(amount) {
@@ -3437,7 +3437,7 @@
     burst(state.player.x, state.player.y, '#f28a28', 25, 180);
     burst(state.player.x, state.player.y, '#ffe0a0', 9, 100);
     recordAchievementEvent('ship-ability', 'saurion');
-    toast('CAÇADA DO ALFA · ALVOS MARCADOS · 4,6s');
+    toast('CAÇADA DO ALFA · ALVOS MARCADOS · 5,8s');
     tone(105, .32, 'sawtooth', .045);
     updateTigrumUltHud();
     updateAbilityButton();
