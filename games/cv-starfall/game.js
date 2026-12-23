@@ -9,7 +9,6 @@
   const prismAbilityChoiceKey = 'cv-games-cv-starfall-prism-choice';
   const controlModeKey = 'cv-games-cv-starfall-control';
   const performanceModeKey = 'cv-games-cv-starfall-performance';
-  const eclipseSkipVideoKey = 'cv-games-cv-starfall-eclipse-skip-video';
   const auroraDamageCounterKey = 'cv-games-cv-starfall-aurora-damage-counter';
   const legacySecretShipUnlockKey = 'cv-games-cv-starfall-secret-ships-v1';
   const secretShipUnlockPrefix = 'cv-games-cv-starfall-secret-ships-v2:';
@@ -51,7 +50,7 @@
   const nicknameCompletedWavePrefix = 'cv-games-cv-starfall-completed-wave:';
   const nicknameSettingsMigrationKey = 'cv-games-cv-starfall-settings-migrated-v2';
   const defaultDamageCounterPosition = Object.freeze({ x: .89, y: .53 });
-  const defaultNicknameSettings = Object.freeze({ damageCounterEnabled: true, eclipseSkipVideo: false, selectedShip: '', unlockedSecretShips: [], unlockedStoreShips: [] });
+  const defaultNicknameSettings = Object.freeze({ damageCounterEnabled: true, selectedShip: '', unlockedSecretShips: [], unlockedStoreShips: [] });
   const mahoragaFormWaveLimit = 10;
   const mahoragaFormCooldownDuration = 45;
   const favoritesKey = 'cv-games-favorites';
@@ -151,8 +150,7 @@
   ].map(([id, path]) => { const image = new Image(); image.src = new URL(path, document.baseURI).href; return [id, image]; }));
   const eclipseShrineSprite = new Image();
   eclipseShrineSprite.src = new URL('eclipse-shrine.png', document.baseURI).href;
-  const eclipseDomainVideoUrl = new URL('media/video começo esnpnação de dominio.mp4', document.baseURI).href;
-  const eclipseDomainMusicUrl = new URL('audio/audio music apara fundo depois que video acabar.m4a', document.baseURI).href;
+  const eclipseDomainMusicUrl = new URL('audio/eclipse-domain-music.m4a', document.baseURI).href;
   const canvas = document.querySelector('[data-game-canvas]');
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return;
@@ -160,10 +158,10 @@
   const ui = {
     ferrumMeter: $('[data-ferrum-meter]'), ferrumPlates: document.querySelectorAll('[data-ferrum-plate]'),
     ferrumReadout: $('[data-ferrum-readout]'), ferrumUlt: $('[data-ferrum-ult]'),
-    stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), eclipseCutscene: $('[data-eclipse-cutscene]'), eclipseVideo: $('[data-eclipse-video]'), megumiCutscene: $('[data-megumi-cutscene]'),
+    stage: $('[data-stage]'), overlay: $('[data-main-overlay]'), title: $('[data-overlay-title]'), copy: $('[data-overlay-copy]'), hubHome: $('[data-hub-home]'), hubPaused: $('[data-hub-paused]'), hubShipVisual: $('[data-hub-ship-visual]'), hubAudioSlot: $('[data-hub-audio-slot]'), controls: $('.starfall-controls'), start: $('[data-start]'), missionSetupModal: $('[data-mission-setup]'), exitModal: $('[data-exit-confirmation]'), stop: $('[data-stop-mission]'), audio: $('[data-game-audio]'), megumiCutscene: $('[data-megumi-cutscene]'),
     wave: $('[data-wave]'), score: $('[data-score]'), lives: $('[data-lives]'), shields: $('[data-shields]'), healthFill: $('[data-health-fill]'), best: $('[data-best]'), overlayBest: $('[data-overlay-best]'),
     zone: $('[data-zone]'), timer: $('[data-timer]'), upgrade: $('[data-upgrade]'), upgradeOptions: $('[data-upgrade-options]'), pause: $('[data-pause]'), pauseIcon: $('[data-pause-icon]'), pauseLabel: $('[data-pause-label]'), abilityWrap: $('.starfall-primary-ability-wrap'), ability: $('[data-ability]'), abilityCooldown: $('[data-ability-cooldown]'), eclipseQWrap: $('[data-eclipse-q-wrap]'), eclipseQ: $('[data-eclipse-q]'), eclipseQCooldown: $('[data-eclipse-q-cooldown]'), vultureUlt: $('[data-vulture-ult]'), auroraUlt: $('[data-aurora-ult]'), auroraUltMeter: $('[data-aurora-ult-meter]'), auroraUltCount: $('[data-aurora-ult-count]'), auroraUltSegments: Array.from(document.querySelectorAll('[data-aurora-ult-segment]')), aegisUlt: $('[data-aegis-ult]'), aegisUltMeter: $('[data-aegis-ult-meter]'), aegisUltSegments: Array.from(document.querySelectorAll('[data-aegis-ult-segment]')), aegisUltCount: $('[data-aegis-ult-count]'), flashbladeUlt: $('[data-flashblade-ult]'), flashbladeUltMeter: $('[data-flashblade-ult-meter]'), flashbladeUltSegments: Array.from(document.querySelectorAll('[data-flashblade-ult-segment]')), saurionUlt: $('[data-saurion-ult]'), saurionUltMeter: $('[data-saurion-ult-meter]'), saurionUltSegments: Array.from(document.querySelectorAll('[data-saurion-ult-segment]')), chronosUlt: $('[data-chronos-ult]'), chronosUltMeter: $('[data-chronos-ult-meter]'), chronosUltSegments: Array.from(document.querySelectorAll('[data-chronos-ult-segment]')), chronosUltCount: $('[data-chronos-ult-count]'), chronosTimeStopOverlay: $('[data-chronos-time-stop-overlay]'), chronosTimeStopCopy: $('[data-chronos-time-stop-copy]'), panel: $('[data-fullscreen-root]'), hud: $('.starfall-hud'), status: $('[data-status]'), toast: $('[data-toast]'), favorite: $('[data-game-favorite]'),
-    skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'), eclipseSkipOptions: Array.from(document.querySelectorAll('[data-eclipse-skip-option]')), eclipseSkipCheckboxes: Array.from(document.querySelectorAll('[data-eclipse-skip-video]')),
+    skinPicker: $('[data-skin-picker]'), equippedShip: $('[data-equipped-ship]'), secretUnlockDialog: $('[data-secret-unlock-dialog]'), secretUnlockForm: $('[data-secret-unlock-form]'), secretUnlockInput: $('[data-secret-unlock-input]'), secretUnlockError: $('[data-secret-unlock-error]'),
     shipModal: $('[data-ship-modal]'), shipDetailsDialog: $('[data-ship-details-dialog]'), shipDetailsKicker: $('[data-ship-details-kicker]'), shipDetailsTitle: $('[data-ship-details-title]'), shipDetailsSummary: $('[data-ship-details-summary]'), shipDetailsList: $('[data-ship-details-list]'), shipDetailsCooldowns: $('[data-ship-details-cooldowns]'), shipDetailsArt: $('[data-ship-details-art]'), saurionDinosOpen: $('[data-saurion-dinos-open]'), saurionDinoCatalog: $('[data-saurion-dino-catalog]'), saurionDinoList: $('[data-saurion-dino-list]'), saurionDinoInfo: $('[data-saurion-dino-info]'), saurionDinoName: $('[data-saurion-dino-name]'), saurionDinoRole: $('[data-saurion-dino-role]'), saurionDinoDescription: $('[data-saurion-dino-description]'), settingsModal: $('[data-settings-modal]'),
     damageCounterOptions: $('[data-damage-counter-option]'), damageCounterCheckbox: $('[data-damage-counter]'), editDamageCounter: $('[data-edit-damage-counter]'), damageCounterEditor: $('[data-damage-counter-editor]'), saveDamageCounter: $('[data-save-damage-counter]'), cancelDamageCounter: $('[data-cancel-damage-counter]'), fireToggle: $('[data-fire-toggle]'), saurionCommand: $('[data-saurion-command]'), settingsSyncStatus: $('[data-settings-sync-status]'), performanceModeButtons: Array.from(document.querySelectorAll('[data-performance-mode]')), mahoragaAwakening: $('[data-mahoraga-awakening]'), mahoragaAwakeningType: $('[data-mahoraga-awakening-type]'), mahoragaAwakeningBuff: $('[data-mahoraga-awakening-buff]'), mahoragaReadout: $('[data-mahoraga-readout]'), mahoragaMaxReveal: $('[data-mahoraga-max-reveal]'), mahoragaMaxRevealImage: $('[data-mahoraga-max-reveal-image]'), mahoragaMaxRevealLabel: $('[data-mahoraga-max-reveal-label]'), megumiFormTimer: $('[data-megumi-form-timer]'), mahoragaReturn: $('[data-mahoraga-return]'),
     deviceTypeIndicators: [], adminTools: null, adminClearWave: null, adminToggleBuffs: null, adminToggleCooldown: null, achievementsModal: $('[data-achievements-modal]'), achievementsOpenButton: $('[data-open-achievements]'), achievementsRewardAlert: $('[data-achievement-reward-alert]'), achievementsList: $('[data-achievements-list]'), achievementsCount: $('[data-achievement-count]'), dailyStart: $('[data-start-daily]'), dailyRecord: $('[data-daily-record]'),
@@ -428,7 +426,7 @@
     ferrumPressure: 0, ferrumRam: null, ferrumRamCharges: 0, ferrumECharges: 0, ferrumCountershock: null,
     auroraLink: null, auroraLinkCooldown: 0, auroraLinkDurationBonus: 0, auroraLinkTargetBonus: 0, auroraLinkDamageBonus: 0, auroraUltCharge: 0, auroraUlt: null, auroraEFirstTapAt: 0, auroraEFirstTapCharge: 0,
     damageCounterEnabled: initialNicknameSettings.damageCounterEnabled, damageCounterPosition: initialNicknameSettings.damageCounterPosition, damageCounterTotal: 0, damageCounterLastHit: 0, damageCounterIdle: 0, damageCounterPopups: [], damageCounterEditing: false, damageCounterDragging: false, damageCounterEditStart: null, damageCounterEditorHadMenu: false, trainingDamageRemainder: 0,
-    eclipseSkipVideoEnabled: initialNicknameSettings.eclipseSkipVideo,
+
     shipEWasCooling: false, shipQWasCooling: false, shipQChargeCount: null,
     mahoragaParryWindow: 0, mahoragaParryCooldown: 0, mahoragaShieldHitCooldown: 0, mahoragaResistanceType: '', mahoragaResistanceUntilWave: 0, mahoragaResistancePower: 0, mahoragaCycleStartWave: 1, mahoragaWheelSegments: 0, mahoragaWheelReady: false, mahoragaAdaptationVisualTime: 0, mahoragaSlashCooldown: 0, mahoragaSlashCooldownBonus: 0, mahoragaProgress: {}, mahoragaAdaptationLevels: {}, mahoragaAdaptationWaves: {}, mahoragaSpecialAdaptations: {}, mahoragaMaxRevealShown: {}, mahoragaDamageRemainders: {}, mahoragaLastType: '', mahoragaDuplicateBuffTime: 0, mahoragaDuplicateBuffBonus: 0, mahoragaReviveUsed: false,
     megumiTechnique:'rabbits', megumiSummonCooldown:0, megumiTransformed:false, megumiFormWavesRemaining:0, megumiSummonPhase:'idle', megumiTransformSource:'', megumiCloakTime:0, megumiCloakLastX:0, megumiCloakLastY:0, megumiRabbits:[],
@@ -2480,7 +2478,7 @@
     } catch { /* Recupera as preferências padrão se o armazenamento local estiver indisponível. */ }
     const migrated = {
       damageCounterEnabled: typeof saved?.damageCounterEnabled === 'boolean' ? saved.damageCounterEnabled : defaultNicknameSettings.damageCounterEnabled,
-      eclipseSkipVideo: typeof saved?.eclipseSkipVideo === 'boolean' ? saved.eclipseSkipVideo : defaultNicknameSettings.eclipseSkipVideo,
+
       selectedShip: synchronizedShipId(saved?.selectedShip),
       unlockedSecretShips: synchronizedSpecialShipIds(saved?.unlockedSecretShips),
       unlockedStoreShips: !isTestProfile(nickname) && Array.isArray(saved?.unlockedStoreShips) ? [...new Set(saved.unlockedStoreShips.filter((id) => persistedStoreUnlockShipIds.includes(id)))] : [],
@@ -2492,7 +2490,7 @@
     try {
       if (localStorage.getItem(nicknameSettingsMigrationKey) !== 'true') {
         if (typeof saved?.damageCounterEnabled !== 'boolean') migrated.damageCounterEnabled = readLegacySetting(auroraDamageCounterKey, defaultNicknameSettings.damageCounterEnabled);
-        if (typeof saved?.eclipseSkipVideo !== 'boolean') migrated.eclipseSkipVideo = readLegacySetting(eclipseSkipVideoKey, defaultNicknameSettings.eclipseSkipVideo);
+
         if (!validControlMode(saved?.controlMode)) migrated.controlMode = readControlMode();
         if (!['normal','light'].includes(saved?.performanceMode)) migrated.performanceMode = readPerformanceMode();
         migrated.setupComplete = migrated.setupComplete || (localStorage.getItem(setupCompleteKey) === 'true'
@@ -2513,7 +2511,7 @@
     try {
       localStorage.setItem(nicknameSettingsStorageKey(nickname), JSON.stringify({
         damageCounterEnabled: state.damageCounterEnabled,
-        eclipseSkipVideo: state.eclipseSkipVideoEnabled,
+
         selectedShip: synchronizedShipId(state.selectedSkin),
         unlockedSecretShips: synchronizedSpecialShipIds([...secretShipUnlocks]),
         unlockedStoreShips: isTestProfile(nickname) ? [] : [...readCampaignShipUnlocks(nickname)].filter((id) => persistedStoreUnlockShipIds.includes(id)),
@@ -2620,7 +2618,7 @@
       damage_counter_enabled: state.damageCounterEnabled,
       damage_counter_x: state.damageCounterPosition.x,
       damage_counter_y: state.damageCounterPosition.y,
-      eclipse_skip_video: state.eclipseSkipVideoEnabled,
+
       control_mode: state.savedControlMode,
       performance_mode: state.performanceMode,
       setup_complete: state.preferencesConfigured,
@@ -2672,14 +2670,14 @@
     const revision = settingsMutationRevision;
     const local = readNicknameSettings(nickname);
     state.damageCounterEnabled = local.damageCounterEnabled;
-    state.eclipseSkipVideoEnabled = local.eclipseSkipVideo;
+
     state.damageCounterPosition = local.damageCounterPosition;
     state.savedControlMode = local.controlMode;
     state.controlMode = adaptControlMode(local.controlMode);
     state.performanceMode = local.performanceMode;
     state.preferencesConfigured = local.setupComplete;
     applyNicknameShipSettings(nickname, local.selectedShip, local.unlockedSecretShips, local.unlockedStoreShips);
-    updateEclipseSkipOption(); updateAbilityButton(); updateControlUI(); updatePerformanceModeUI();
+    updateAbilityButton(); updateControlUI(); updatePerformanceModeUI();
     const localParticleLimit = particleLimit();
     if (state.particles.length > localParticleLimit) state.particles.splice(0, state.particles.length - localParticleLimit);
     resize();
@@ -2695,22 +2693,22 @@
       if (normalizedNickname === 'poder' && !window.CV_GAMES_AUTH.isScoreAdmin?.(session.user)) return;
       let storeShipsColumnMissing = false;
       let { data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships,ships_reset_at,achievements_reset_at')
+        .select('damage_counter_enabled,damage_counter_x,damage_counter_y,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships,ships_reset_at,achievements_reset_at')
         .eq('nickname', normalizedNickname).maybeSingle();
       if (error && /ships_reset_at|achievements_reset_at/i.test(String(error.message || error.details || ''))) {
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,unlocked_store_ships')
           .eq('nickname', normalizedNickname).maybeSingle());
       }
       if (error && isMissingStoreShipUnlocksColumn(error)) {
         storeShipsColumnMissing = true;
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,ships_reset_at,achievements_reset_at')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,control_mode,performance_mode,setup_complete,selected_ship,unlocked_special_ships,ships_reset_at,achievements_reset_at')
           .eq('nickname', normalizedNickname).maybeSingle());
       }
       if (error && isMissingShipSettingsColumns(error)) {
         ({ data, error } = await window.CV_GAMES_AUTH.client.from('starfall_settings')
-          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,eclipse_skip_video,control_mode,performance_mode,setup_complete')
+          .select('damage_counter_enabled,damage_counter_x,damage_counter_y,control_mode,performance_mode,setup_complete')
           .eq('nickname', normalizedNickname).maybeSingle());
       }
       if (error) throw error;
@@ -2719,7 +2717,7 @@
       applyAdminProgressResetMarkers(nickname, data);
       applyNicknameShipSettings(nickname, data.selected_ship, data.unlocked_special_ships, data.unlocked_store_ships);
       state.damageCounterEnabled = Boolean(data.damage_counter_enabled);
-      state.eclipseSkipVideoEnabled = Boolean(data.eclipse_skip_video);
+
       state.damageCounterPosition = normalizeDamageCounterPosition({ x:data.damage_counter_x, y:data.damage_counter_y });
       state.savedControlMode = validControlMode(data.control_mode) ? data.control_mode : local.controlMode;
       state.controlMode = adaptControlMode(state.savedControlMode);
@@ -2727,7 +2725,7 @@
       state.preferencesConfigured = Boolean(data.setup_complete || local.setupComplete);
       const syncPreviouslyConfigured = local.setupComplete && !data.setup_complete;
       writeNicknameSettingsLocally(nickname);
-      updateEclipseSkipOption(); updateAbilityButton(); updateControlUI(); updatePerformanceModeUI(); resize();
+      updateAbilityButton(); updateControlUI(); updatePerformanceModeUI(); resize();
       if (syncPreviouslyConfigured) saveNicknameSettings();
       else updateSettingsSyncStatus(storeShipsColumnMissing
         ? 'Perfil sincronizado, mas os desbloqueios do giro precisam da atualização do banco.'
@@ -2736,11 +2734,6 @@
     } catch {
       updateSettingsSyncStatus('Preferências salvas neste aparelho; sincronização indisponível.');
     }
-  }
-  function updateEclipseSkipOption() {
-    const shouldShow = currentSkin().id === 'eclipse';
-    ui.eclipseSkipOptions.forEach((option) => { option.hidden = !shouldShow; });
-    ui.eclipseSkipCheckboxes.forEach((checkbox) => { checkbox.checked = state.eclipseSkipVideoEnabled; });
   }
   function releaseAnalog() {
     state.analog.active = false; state.analog.x = 0; state.analog.y = 0; state.analog.pointerId = null;
@@ -3994,9 +3987,9 @@
     const saurionESummon = isPrimalSaurion ? saurionSummonForSlot('e') : null;
     const auroraRepulseWindow = isAurora && !state.auroraUlt && state.auroraUltCharge > 0 && state.auroraUltCharge < 6 && state.auroraEFirstTapAt > 0 && state.auroraEFirstTapCharge > 0 && state.auroraEFirstTapCharge < 6 && performance.now() - state.auroraEFirstTapAt <= AURORA_E_DOUBLE_TAP_MS;
     const ready = isMahoraga ? state.mahoragaParryCooldown <= 0 : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('e') <= 0 : isSaurion ? state.dinoRoarCharges > 0 : isVulture ? state.vultureFoldCharges > 0 && (state.vultureEvolutionTime <= 0 || vultureUltPowerActive()) : skin.id === 'aurora' ? state.abilityCooldown <= 0 || auroraRepulseWindow : state.abilityCooldown <= 0;
-    const eclipseIntro = skin.id === 'eclipse' && state.eclipsePhase === 'cinematic';
+
     const eclipseActive = skin.id === 'eclipse' && state.eclipsePhase === 'active';
-    const active = eclipseIntro || eclipseActive || (isMahoraga && state.mahoragaParryWindow > 0) || (isMegumi && state.megumiSummonPhase === 'cinematic') || (isFlameStorm && state.flameStormDash?.life > 0) || (isVulture && state.vultureCloakTime > 0) || Boolean(saurionESummon) || Boolean(isPrimalSaurion && state.saurionUlt);
+    const active = eclipseActive || (isMahoraga && state.mahoragaParryWindow > 0) || (isMegumi && state.megumiSummonPhase === 'cinematic') || (isFlameStorm && state.flameStormDash?.life > 0) || (isVulture && state.vultureCloakTime > 0) || Boolean(saurionESummon) || Boolean(isPrimalSaurion && state.saurionUlt);
     if (ui.abilityWrap) ui.abilityWrap.hidden = !showAbility;
     if (ui.ability) {
       ui.ability.classList.remove('is-prisma');
@@ -4010,7 +4003,7 @@
       ui.ability.style.setProperty('--ship-accent', skin.accent);
       ui.ability.style.setProperty('--ship-color-rgb', colorRgbTriplet(skin.color));
       ui.ability.style.setProperty('--ship-accent-rgb', colorRgbTriplet(skin.accent));
-      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || flameStormUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
+      ui.ability.disabled = state.mode !== 'playing' || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || flameStormUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
       ui.ability.setAttribute('aria-pressed', String(active));
       if (isMahoraga) {
         if (ui.ability.firstChild !== mahoragaAdaptationIcon) ui.ability.replaceChildren(mahoragaAdaptationIcon);
@@ -4021,7 +4014,7 @@
       } else {
       ui.ability.textContent = isMegumi ? megumiE.icon : isVulture ? '⌖' : '✦';
       }
-       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Sortear dinossauro aleatório no E · recarga independente: 18s (15s com bônus)' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : eclipseIntro ? 'Abertura da Expansão de Domínio em andamento' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
+       ui.ability.setAttribute('aria-label', isVulture ? vultureUltCollapseActive() ? 'Dobra bloqueada durante o colapso final · ' + Math.ceil(state.vultureEvolutionTime) + 's' : vultureUltPowerActive() ? ready ? 'Propulsão Ascendente · E ampliado, causa dano ao atravessar inimigos · ' + state.vultureFoldCharges + ' usos · ' + Math.ceil(state.vultureUltPowerTime) + 's restantes' : 'Propulsão Ascendente recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : state.vultureFoldCharges > 0 ? (active ? 'Camuflagem Cósmica ativa · ' : '') + 'Dobra Espacial · ' + state.vultureFoldCharges + ' de 3 usos restantes · tecla E' : 'Dobra Espacial recarregando: ' + Math.ceil(state.vultureFoldRecharge) + ' segundos' : isMahoraga ? state.mahoragaParryWindow > 0 ? 'Adaptação Divina ativa: redução de 89% por ' + Math.ceil(state.mahoragaParryWindow) + ' segundos' : ready ? 'Ativar Adaptação Divina · reduz 89% do dano por 3 segundos · tecla E' : 'Adaptação Divina recarregando: ' + state.mahoragaParryCooldown.toFixed(1).replace('.', ',') + ' segundos' : isMegumi ? state.megumiSummonPhase === 'cinematic' ? 'Ritual de Mahoraga em andamento' : 'Próxima variação de E: ' + megumiE.name + ' · ' + megumiE.description + ' · tecla E' : isFlameStorm ? state.flameStormDash?.life > 0 ? 'Propulsão Infernal ativa por ' + state.flameStormDash.life.toFixed(1).replace('.', ',') + ' segundos · intangível, rebate nas bordas e permite corrigir a direção' : ready ? 'Ativar Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochete e direção controlável · tecla E' : 'Propulsão Infernal recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos' : isPrimalSaurion ? saurionESummon ? saurionESummon.name + ' equipado no E · duração oculta no HUD' : ready ? 'Sortear dinossauro aleatório no E · recarga independente: 18s (15s com bônus)' : 'Chamado Primal recarrega em ' + Math.ceil(saurionSummonCooldownLeft('e')) + 's' : state.eclipseParadox?.life > 0 ? 'Ativar o Santuário para reforçar os cortes por 3 segundos sem encerrar o Paradoxo · tecla E' : eclipseActive ? 'Santuário ativo por mais ' + Math.ceil(state.eclipseTime) + ' segundos' : ready ? 'Usar habilidade ' + skin.ability + ' · tecla E' : skin.ability + ' recarregando: ' + Math.ceil(state.abilityCooldown) + ' segundos');
       const eCountdown = isAurora && auroraRepulseWindow
         ? '↯'
         : isMegumi
@@ -4280,7 +4273,7 @@
       ui.eclipseQ.classList.remove('is-aurora','is-aegis','is-chronos','is-tigrum','is-redshift','is-flashblade','is-tempest','is-mahoraga','is-megumi','is-flamestorm');
       ui.eclipseQ.classList.add('is-prisma');
       ui.eclipseQ.textContent = prismAbilityGlyph(state.prismAbilityChoices.q);
-      ui.eclipseQ.disabled = !qCanUse || state.eclipsePhase === 'cinematic' || state.megumiSummonPhase === 'cinematic';
+      ui.eclipseQ.disabled = !qCanUse || state.megumiSummonPhase === 'cinematic';
       ui.eclipseQ.setAttribute('aria-pressed', String(qActive));
       ui.eclipseQ.setAttribute('aria-label', qCanUse ? 'Ativar ' + qName + ' · tecla Q' : qName + ' recarregando: ' + Math.ceil(qTimer) + ' segundos');
       ui.eclipseQ.title = qName + ' · habilidade Q · pressione G para escolher.';
@@ -4288,7 +4281,7 @@
       ui.eclipseQ.classList.toggle('is-counting', Boolean(qCountdown));
     }
     if (ui.prismSelectWrap) ui.prismSelectWrap.hidden = !show;
-    if (ui.prismSelect) ui.prismSelect.disabled = !show || state.eclipsePhase === 'cinematic' || state.megumiSummonPhase === 'cinematic';
+    if (ui.prismSelect) ui.prismSelect.disabled = !show || state.megumiSummonPhase === 'cinematic';
   }
   function openSecretShipUnlock(shipId = null) {
     pendingSecretShipId = shipId;
@@ -6568,10 +6561,7 @@
     toast('PROTEÇÃO DO DOMÍNIO · 1,5s');
     updateAbilityButton();
   }
-  function beginEclipseSpecial() {
-    if (state.eclipsePhase !== 'cinematic') return;
-    if (ui.eclipseVideo) ui.eclipseVideo.pause();
-    if (ui.eclipseCutscene) { ui.eclipseCutscene.hidden = true; ui.eclipseCutscene.setAttribute('aria-hidden', 'true'); }
+  function startEclipseSpecial() {
     state.eclipsePhase = 'active';
     state.eclipseTime = Math.min(10.3, 10 + state.eclipseDurationBonus + Math.max(0, state.abilityPower - 1) * .7);
     state.invulnerable = Math.max(state.invulnerable, 3);
@@ -6579,37 +6569,11 @@
     state.eclipseHitCooldowns = [];
     state.player.x = state.width / 2;
     state.player.y = state.height / 2;
-    window.CV_GAME_AUDIO?.playSpecialMusic(eclipseDomainMusicUrl, ui.eclipseVideo?.volume ?? 1);
+    window.CV_GAME_AUDIO?.playSpecialMusic(eclipseDomainMusicUrl, 1);
     updateAbilityButton();
     state.lastTime = performance.now();
-    if (state.mode === 'playing') state.raf = requestAnimationFrame(frame);
-  }
-  function startEclipseCinematic(skipVideo = false) {
-    state.eclipsePhase = 'cinematic';
-    state.eclipseTime = 0;
-    state.keys.clear(); state.pointer.active = false; releaseAnalog();
-    cancelAnimationFrame(state.raf); state.raf = 0;
-    window.CV_GAME_AUDIO?.pauseForCutscene();
-    if (skipVideo) { beginEclipseSpecial(); return; }
-    if (!ui.eclipseVideo || !ui.eclipseCutscene) { beginEclipseSpecial(); return; }
-    ui.eclipseCutscene.hidden = false;
-    ui.eclipseCutscene.setAttribute('aria-hidden', 'false');
-    ui.eclipseVideo.muted = false;
-    ui.eclipseVideo.playsInline = true;
-    let completed = false;
-    const finish = () => {
-      if (completed) return;
-      completed = true;
-      ui.eclipseVideo.removeEventListener('ended', finish);
-      ui.eclipseVideo.removeEventListener('error', finish);
-      beginEclipseSpecial();
-    };
-    ui.eclipseVideo.addEventListener('ended', finish, { once: true });
-    ui.eclipseVideo.addEventListener('error', finish, { once: true });
-    ui.eclipseVideo.src = eclipseDomainVideoUrl;
-    ui.eclipseVideo.currentTime = 0;
-    ui.eclipseVideo.load();
-    ui.eclipseVideo.play()?.catch?.(finish);
+    cancelAnimationFrame(state.raf);
+    state.raf = state.mode === 'playing' ? requestAnimationFrame(frame) : 0;
   }
   function updateEclipseCuts(dt) {
     if (state.eclipsePhase !== 'active' || state.eclipseTime <= 0) return;
@@ -6845,7 +6809,7 @@
   }
   function prismAbilityBusy() {
     return Boolean(state.prismHorizonAnchor?.life > 0 || state.auroraLink?.life > 0 || state.aegisOrbit?.life > 0
-      || state.eclipsePhase === 'cinematic' || state.eclipsePhase === 'active' || state.eclipseParadox?.life > 0
+      || state.eclipsePhase === 'active' || state.eclipseParadox?.life > 0
       || state.chronosEcho?.life > 0 || state.slowTime > 0 || state.reflectTime > 0
       || state.redshiftPerimeter?.life > 0 || state.flashTrail?.life > 0
       || state.effects.some((effect) => effect.life > 0 && ['blade','singularity-shot','tempest-tide','dino-raptor'].includes(effect.type))
@@ -6869,7 +6833,7 @@
     const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
     if (shipId === 'prisma') return key === 'q' ? Boolean(state.prismHorizonAnchor?.life > 0) : state.effects.some((effect) => effect.type === 'prism-core-wave' && effect.life > 0);
     if (key === 'e') return shipId === 'mahoraga' ? state.mahoragaParryWindow > 0
-      : shipId === 'eclipse' ? ['cinematic','active'].includes(state.eclipsePhase)
+      : shipId === 'eclipse' ? state.eclipsePhase === 'active'
       : shipId === 'aegis' ? state.tempShields > 0
         : shipId === 'chronos' ? state.slowTime > 0
           : shipId === 'redshift' ? state.reflectTime > 0 : false;
@@ -9234,9 +9198,7 @@
     recordAchievementEvent('ship-ability', skin.id);
     state.abilityCooldown = developerProfile ? 0 : state.abilityBaseCooldown || skin.cooldown;
     if (skin.id === 'eclipse') {
-      const duration = Math.min(10.3, 10 + state.eclipseDurationBonus + Math.max(0, state.abilityPower - 1) * .7);
-      state.eclipseTime = duration;
-      startEclipseCinematic(state.eclipseSkipVideoEnabled);
+      startEclipseSpecial();
     } else if (skin.id === 'aurora') {
       const chargeBeforeNova = clamp(state.auroraUltCharge || 0, 0, 6);
       state.auroraEFirstTapAt = chargeBeforeNova > 0 && chargeBeforeNova < 6 ? performance.now() : 0;
@@ -9680,7 +9642,7 @@
         enemy.y = clamp(enemy.y + tempestRepulse.vy * dt * impulse, enemy.r, state.height - enemy.r);
         enemy.angle += tempestRepulse.spin * dt * impulse;
       } else if (tempestRepulse) enemy.tempestRepulse = null;
-      const frozenByEclipse = state.eclipsePhase === 'cinematic';
+
       enemy.dinoStun = Math.max(0, (enemy.dinoStun || 0) - dt);
       enemy.prismStun = Math.max(0, (enemy.prismStun || 0) - dt);
       enemy.auroraUltSlowTime = Math.max(0, (enemy.auroraUltSlowTime || 0) - dt);
@@ -9707,7 +9669,7 @@
       if (insideVultureBossStasis) enemy.dinoStun = Math.max(enemy.dinoStun || 0, .12);
       const stunnedByDino = enemy.dinoStun > 0 || enemy.prismStun > 0 || insideVultureBossStasis;
       const stunnedByParadox = enemy.eclipseParadoxSuppression > 0;
-      if (frozenByEclipse || stunnedByDino || stunnedByParadox) {
+      if (stunnedByDino || stunnedByParadox) {
         enemy.hitFlash = Math.max(0, (enemy.hitFlash || 0) - dt);
       } else {
         enemy.angle += enemy.spin * dt;
@@ -13910,8 +13872,8 @@
     state.bullets = [];
     state.adminBuffsActive = false;
     window.CV_GAME_AUDIO?.stopSpecialMusic();
-    if (ui.eclipseVideo) ui.eclipseVideo.pause();
-    if (ui.eclipseCutscene) ui.eclipseCutscene.hidden = true;
+
+
   }
   function toggleAdminBuffs() {
     if (!isDeveloperProfile() || state.dailyChallenge || state.championshipRun || !['paused', 'upgrade'].includes(state.mode)) return;
@@ -14145,8 +14107,8 @@
     cancelAnimationFrame(state.raf);
     state.raf = 0;
     window.CV_GAME_AUDIO?.stopSpecialMusic();
-    if (ui.eclipseVideo) { ui.eclipseVideo.pause(); ui.eclipseVideo.removeAttribute('src'); ui.eclipseVideo.load(); }
-    if (ui.eclipseCutscene) { ui.eclipseCutscene.hidden = true; ui.eclipseCutscene.setAttribute('aria-hidden', 'true'); }
+
+
     state.keys.clear();
     state.pointer.active = false;
     releaseAnalog();
@@ -14807,11 +14769,6 @@
   ui.prismWheel?.addEventListener('click', (event) => { if (event.target === ui.prismWheel) closePrismWheel(); });
   document.querySelectorAll('[data-close-prism-rank-notice]').forEach((button) => button.addEventListener('click', closePrismRankNotice));
   ui.prismRankNotice?.addEventListener('click', (event) => { if (event.target === ui.prismRankNotice) closePrismRankNotice(); });
-  ui.eclipseSkipCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', () => {
-    state.eclipseSkipVideoEnabled = checkbox.checked;
-    ui.eclipseSkipCheckboxes.forEach((item) => { item.checked = checkbox.checked; });
-    saveNicknameSettings();
-  }));
   ui.damageCounterCheckbox?.addEventListener('change', () => {
     state.damageCounterEnabled = ui.damageCounterCheckbox.checked;
     if (!state.damageCounterEnabled) state.damageCounterPopups = [];
@@ -14956,7 +14913,7 @@
     if (textEntryTarget && event.code !== 'Escape') return;
     if (event.code === 'Escape' && ui.playerIdentityModal && !ui.playerIdentityModal.hidden) { event.preventDefault(); closePlayerIdentityChoice(); return; }
     const editableTarget = event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]');
-    if (state.eclipsePhase === 'cinematic' || state.megumiSummonPhase === 'cinematic') { event.preventDefault(); return; }
+    if (state.megumiSummonPhase === 'cinematic') { event.preventDefault(); return; }
     if (!editableTarget && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
     if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && isDeveloperProfile() && !state.dailyChallenge && !state.championshipRun && ['playing', 'paused'].includes(state.mode) && !event.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]')) {
       event.preventDefault(); clearCurrentWaveForAdmin(); return;
@@ -15040,19 +14997,19 @@
     if (!editableTarget && state.mode === 'playing' && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'].includes(event.code)) state.keys.add(event.code);
   });
   window.addEventListener('keyup', (event) => { state.keys.delete(event.code); if (event.code === 'KeyQ') finishVultureQPress('keyboard'); });
-  window.addEventListener('blur', () => { finishVultureQPress('keyboard', null, false); finishVultureQPress('pointer', state.vultureQPressPointerId, false); state.keys.clear(); state.pointer.active = false; releaseAnalog(); if (state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') pauseGame(); });
+  window.addEventListener('blur', () => { finishVultureQPress('keyboard', null, false); finishVultureQPress('pointer', state.vultureQPressPointerId, false); state.keys.clear(); state.pointer.active = false; releaseAnalog(); if (state.mode === 'playing' && state.megumiSummonPhase !== 'cinematic') pauseGame(); });
   window.addEventListener('pagehide', () => {
     void persistChampionshipProgressNow();
-    if (state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') pauseGame();
+    if (state.mode === 'playing' && state.megumiSummonPhase !== 'cinematic') pauseGame();
     else if (state.mode === 'paused') saveMissionCheckpoint();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.mode === 'playing' && state.eclipsePhase !== 'cinematic' && state.megumiSummonPhase !== 'cinematic') {
+    if (document.hidden && state.mode === 'playing' && state.megumiSummonPhase !== 'cinematic') {
       pauseGame();
       ui.status.textContent = 'Missão pausada ao sair da página.';
     }
     if (!document.hidden && isAuthorizedPilotNickname(profileNickname())) void loadAccountShipProgress();
-    if (!document.hidden && state.eclipsePhase === 'cinematic' && ui.eclipseVideo?.paused) ui.eclipseVideo.play()?.catch?.(() => {});
+
   });
   function moveDamageCounterWithPointer(event) {
     if (!state.damageCounterDragging) return;

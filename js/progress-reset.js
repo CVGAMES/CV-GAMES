@@ -11,7 +11,7 @@
     const exact = new Set(['cv-games-profile', 'cv-games-progress-active-owner-v1']);
     const keepPreferences = new Set([
       'cv-games-cv-starfall-control', 'cv-games-cv-starfall-performance',
-      'cv-games-cv-starfall-eclipse-skip-video', 'cv-games-cv-starfall-aurora-damage-counter',
+      'cv-games-cv-starfall-aurora-damage-counter',
       'cv-games-cv-starfall-prism-choice', 'cv-games-cv-starfall-setup-complete'
     ]);
     const preferencePrefixes = ['cv-games-cv-starfall-setup-complete:', 'cv-games-cv-starfall-settings-v1:'];

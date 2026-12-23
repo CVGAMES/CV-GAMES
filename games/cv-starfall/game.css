@@ -12,9 +12,6 @@
 .starfall-byline { flex:none; color:#9fd8ff; font-size:.72rem; letter-spacing:.14em; }
 .starfall-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,.37fr); align-items:start; gap:clamp(1rem,2.5vw,1.6rem); margin-top:1.15rem; }
 .starfall-game-panel { position:relative; isolation:isolate; min-width:0; padding:clamp(.55rem,1.6vw,.9rem); }
-.starfall-eclipse-cutscene[hidden] { display:none !important; }
-.starfall-eclipse-cutscene { position:absolute; z-index:10; inset:0; display:grid; place-items:center; overflow:hidden; border-radius:inherit; background:#030208; }
-.starfall-eclipse-cutscene video { display:block; width:100%; height:100%; object-fit:cover; background:#030208; }
 .starfall-hud { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem .8rem; padding:.2rem .15rem .75rem; }
 .starfall-hud span { display:flex; align-items:center; gap:.32rem; color:var(--muted); font-size:.68rem; font-weight:900; letter-spacing:.08em; }
 .starfall-hud strong { color:var(--text); font-size:.95rem; letter-spacing:0; }
@@ -777,12 +774,6 @@ body.has-fullscreen-fallback { overflow:hidden; }
 .starfall-equipped-ship > span:last-child { display:grid; gap:.15rem; }
 .starfall-equipped-ship strong { color:#f3f7ff; font-size:.75rem; }
 .starfall-equipped-ship small { color:#afc0d8; font-size:.62rem; }
-.starfall-eclipse-skip[hidden] { display:none !important; }
-.starfall-eclipse-skip { display:flex; width:min(100%,24rem); align-items:center; gap:.65rem; padding:.55rem .75rem; border:1px solid rgba(168,121,255,.38); border-radius:.75rem; background:rgba(13,25,46,.82); color:var(--text); text-align:left; cursor:pointer; }
-.starfall-eclipse-skip input { width:1.1rem; height:1.1rem; flex:none; accent-color:#a879ff; }
-.starfall-eclipse-skip span { display:grid; gap:.15rem; }
-.starfall-eclipse-skip strong { font-size:.73rem; }
-.starfall-eclipse-skip small { color:#afc0d8; font-size:.62rem; line-height:1.35; }
 .starfall-damage-counter-option { border-color:rgba(125,247,232,.42); }
 .starfall-damage-counter-option input { accent-color:#55dccc; }
 .starfall-damage-counter-edit-open { width:min(100%,24rem); }

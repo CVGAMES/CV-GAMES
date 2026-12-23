@@ -143,28 +143,13 @@
     if (shouldResume) startMusic();
   };
 
-  const pauseForCutscene = () => {
-    resumeBackgroundAfterSpecial = !music.paused && !userPausedMusic;
-    musicSuppressed = true;
-    musicStartPending = false;
-    music.pause();
-    if (specialMusic) { specialMusic.pause(); specialMusic = null; }
-    sfxChannels.forEach((channels) => channels.forEach((channel) => {
-      channel.pause();
-      try { channel.currentTime = 0; } catch { /* Pode ainda não haver dados carregados. */ }
-    }));
-    if (audioContext) {
-      const context = audioContext;
-      audioContext = null;
-      context.close()?.catch?.(() => {});
-    }
-    updateMusicControl();
-  };
-
   const playSpecialMusic = (src, volume = Number(musicSlider.value) / 100) => {
     if (!src || muted) { stopSpecialMusic(); return; }
+    if (!specialMusic) resumeBackgroundAfterSpecial = !music.paused && !userPausedMusic;
     if (specialMusic) { specialMusic.pause(); specialMusic = null; }
+    musicStartPending = false;
     musicSuppressed = true;
+    music.pause();
     const player = new Audio(new URL(src, document.baseURI).href);
     player.loop = false;
     player.preload = 'auto';
@@ -342,7 +327,6 @@
 
   window.CV_GAME_AUDIO = {
     playSfx,
-    pauseForCutscene,
     pauseForMenu,
     playSpecialMusic,
     stopSpecialMusic,
