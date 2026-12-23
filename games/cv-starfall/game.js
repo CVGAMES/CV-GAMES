@@ -310,9 +310,9 @@
   const TIGRUM_ULTIMATE_LEAP_DAMAGE = 1.05;
   const TIGRUM_ULTIMATE_FINAL_DAMAGE = 1.55;
   const FLAMESTORM_ULTIMATE_CHARGE_MAX = 5;
-  const FLAMESTORM_ULTIMATE_CHARGE_INTERVAL = .34;
-  const FLAMESTORM_ULTIMATE_CHARGE_ON_HIT = .085;
-  const FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY = .17;
+  const FLAMESTORM_ULTIMATE_CHARGE_INTERVAL = .48;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_HIT = .055;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY = .11;
   const FLAMESTORM_ULTIMATE_DURATION = 11;
   const FLAMESTORM_ULTIMATE_BLADE_DAMAGE = 3.2;
   const FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE = .32;
@@ -3577,7 +3577,7 @@
     state.bullets = [];
     state.effects = state.effects.filter((effect) => !['flamestorm-trail','flamestorm-vortex'].includes(effect.type));
     const initialRadius = mobileSize(64);
-    const bladeRadius = mobileSize(23);
+    const bladeRadius = mobileSize(26);
     const blades = Array.from({ length:5 }, (_, index) => {
       const angle = index / 5 * Math.PI * 2 - Math.PI / 2;
       const velocityAngle = angle + Math.PI * .67 + random(-.25, .25, 'ability');
@@ -3586,6 +3586,7 @@
         index, x:originX + Math.cos(angle) * initialRadius, y:originY + Math.sin(angle) * initialRadius,
         vx:Math.cos(velocityAngle) * speed, vy:Math.sin(velocityAngle) * speed,
         radius:bladeRadius, spin:(index % 2 ? -1 : 1) * random(22, 30, 'ability'), rotation:angle,
+        retargetCooldown:random(0, .3, 'ability'), targetEnemy:null, aimOffset:random(-.4, .4, 'ability'),
         hitCooldowns:new Map()
       };
     });
@@ -3627,6 +3628,29 @@
     const blades = ultimate.blades;
     for (const blade of blades) {
       blade.rotation += blade.spin * dt;
+      blade.retargetCooldown = Math.max(0, (blade.retargetCooldown || 0) - dt);
+      if (blade.retargetCooldown <= 0) {
+        const targets = state.enemies.filter((enemy) => !enemy.dead)
+          .map((enemy) => ({ enemy, distance:Math.hypot(enemy.x - blade.x, enemy.y - blade.y) }))
+          .sort((first, second) => first.distance - second.distance)
+          .slice(0, 3);
+        if (targets.length) {
+          const pick = Math.min(targets.length - 1, Math.floor(randomUnit('ability') * targets.length));
+          blade.targetEnemy = targets[pick].enemy;
+          blade.aimOffset = random(-.48, .48, 'ability');
+        } else blade.targetEnemy = null;
+        blade.retargetCooldown = random(.48, .9, 'ability');
+      }
+      const target = blade.targetEnemy;
+      if (target && !target.dead) {
+        const currentAngle = Math.atan2(blade.vy, blade.vx);
+        const targetAngle = Math.atan2(target.y - blade.y, target.x - blade.x) + blade.aimOffset;
+        const angleDelta = Math.atan2(Math.sin(targetAngle - currentAngle), Math.cos(targetAngle - currentAngle));
+        const nextAngle = currentAngle + clamp(angleDelta, -1.65 * dt, 1.65 * dt);
+        const currentSpeed = Math.hypot(blade.vx, blade.vy) || FLAMESTORM_ULTIMATE_BLADE_SPEED;
+        blade.vx = Math.cos(nextAngle) * currentSpeed;
+        blade.vy = Math.sin(nextAngle) * currentSpeed;
+      }
       const previous = { x:blade.x, y:blade.y };
       blade.x += blade.vx * dt;
       blade.y += blade.vy * dt;
