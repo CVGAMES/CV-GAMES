@@ -129,6 +129,11 @@
   const flameStormDashFrames = [new Image(), new Image()];
   flameStormDashFrames[0].src = new URL('flamestorm-e-frame-1.png', document.baseURI).href;
   flameStormDashFrames[1].src = new URL('flamestorm-e-frame-2.png', document.baseURI).href;
+  const flameStormUltSprites = Array.from({ length: 5 }, (_, index) => {
+    const image = new Image();
+    image.src = new URL('flamestorm-ult-blade-' + (index + 1) + '.png', document.baseURI).href;
+    return image;
+  });
   const tigrumRaptorSprite = new Image();
   tigrumRaptorSprite.src = new URL('tigrum-q-roar.png', document.baseURI).href;
   const saurionShipFrames = Array.from({ length: 6 }, (_, index) => {
@@ -180,6 +185,11 @@
     button: $('[data-tigrum-ult]'), meter: $('[data-tigrum-ult-meter]'),
     segments: Array.from(document.querySelectorAll('[data-tigrum-ult-segment]')),
     count: $('[data-tigrum-ult-count]')
+  };
+  const flameStormUltUI = {
+    button: $('[data-flamestorm-ult]'), meter: $('[data-flamestorm-ult-meter]'),
+    segments: Array.from(document.querySelectorAll('[data-flamestorm-ult-segment]')),
+    count: $('[data-flamestorm-ult-count]')
   };
   let rankAdminSessionActive = false;
   let rankAdminBusy = false;
@@ -234,7 +244,7 @@
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['poder'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
-    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
+    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar. G: Tempestade de Lâminas transforma a nave em cinco discos ricocheteantes imunes por 11 segundos.' },
     { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['poder'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
   ];
   const secondaryAbilityNames = Object.freeze({ training:'Investida Ferrum', aurora:'Elo Estelar', aegis:'Órbitas Sentinelas', chronos:'Ecos do Futuro', tempest:'Maré Reversa', flashblade:'Rastro de Ruptura', redshift:'Perímetro de Cerco', eclipse:'Paradoxo Absoluto', saurion:'Investida do Tigre', 'saurion-primal':'Arsenal Jurássico', prisma:'Dobra de Horizonte', mahoraga:'Espada da Exterminação', megumi:'Ritual do Guardião', flamestorm:'Vórtice Carmesim', vulture:'Míssil gravitacional / Absorção' });
@@ -256,7 +266,7 @@
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
-    flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
+    flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.', g:'Tempestade de Lâminas · acertos de tiros e habilidades carregam cinco segmentos. Ao ativar, cinco beyblades imunes giram e ricocheteiam por toda a arena durante 11s, ferindo e desviando inimigos. A nave desaparece e E, Q, movimento e disparos ficam suspensos até o fim.' },
     'saurion-primal': { e:'Chamado Primal · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; cada espécie tem sua própria recarga de 18–36s depois que sai de campo. Até dois dinossauros diferentes podem atuar ao mesmo tempo.', q:'Arsenal Jurássico · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; a mesma espécie nunca ocupa os dois espaços ao mesmo tempo.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
@@ -299,6 +309,15 @@
   const TIGRUM_ULTIMATE_LEAP_INTERVAL = .34;
   const TIGRUM_ULTIMATE_LEAP_DAMAGE = 1.05;
   const TIGRUM_ULTIMATE_FINAL_DAMAGE = 1.55;
+  const FLAMESTORM_ULTIMATE_CHARGE_MAX = 5;
+  const FLAMESTORM_ULTIMATE_CHARGE_INTERVAL = .34;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_HIT = .085;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY = .17;
+  const FLAMESTORM_ULTIMATE_DURATION = 11;
+  const FLAMESTORM_ULTIMATE_BLADE_DAMAGE = 3.2;
+  const FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE = .32;
+  const FLAMESTORM_ULTIMATE_BLADE_SPEED = 1500;
+  const FLAMESTORM_ULTIMATE_HIT_INTERVAL = .4;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -420,7 +439,7 @@
     flashbladeUltCharge: 0, flashbladeUltChargeGate: 0, flashbladeUlt: null,
     tigrumUltCharge: 0, tigrumUltChargeGate: 0, tigrumUlt: null,
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
-    flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
+    flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null, flameStormUltCharge:0, flameStormUltChargeGate:0, flameStormUlt:null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0, chronosUltCharge:0, chronosUlt:null,
     mode: 'intro', lastTime: 0, raf: 0, width: 800, height: 560, dpr: 1,
@@ -2386,6 +2405,7 @@
     ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
     ui.panel?.classList.toggle('is-tempest-hud', skin.id === 'tempest');
     ui.panel?.classList.toggle('is-flashblade-hud', skin.id === 'flashblade');
+    ui.panel?.classList.toggle('is-flamestorm-hud', skin.id === 'flamestorm');
     const silhouettes = { classic: 'M20 3 L34 35 L20 28 L6 35 Z', blade: 'M20 2 L24 16 L36 33 L20 27 L4 33 L16 16 Z', wing: 'M20 2 L25 16 L37 30 L25 27 L20 38 L15 27 L3 30 L15 16 Z', shield: 'M20 2 L32 17 L29 32 L20 37 L11 32 L8 17 Z', ring: 'M20 3 L34 35 L20 28 L6 35 Z', reflector: 'M20 2 L33 10 L37 23 L28 34 L20 38 L12 34 L3 23 L7 10 Z', prism: 'M20 2 L34 13 L30 31 L20 38 L10 31 L6 13 Z', training: 'M20 2 L25 12 L38 28 L29 27 L25 36 L20 32 L15 36 L11 27 L2 28 L15 12 Z', megumi:'M20 2 L27 15 L37 27 L27 25 L23 36 L20 31 L17 36 L13 25 L3 27 L13 15 Z', mahoraga: 'M20 10 L23 13 L30 14 L36 18 L33 22 L29 20 L28 26 L24 25 L22 33 L20 36 L18 33 L16 25 L12 26 L11 20 L7 22 L4 18 L10 14 L17 13 Z' };
     ui.equippedShip.style.setProperty('--skin-color', skin.color);
     const equippedIcon = skin.shape === 'eclipse'
@@ -2434,6 +2454,7 @@
     updateAbilityButton();
     updateAuroraUltHud();
     updateFlashbladeUltHud();
+    updateFlameStormUltHud();
   }
   function normalizeDamageCounterPosition(position) {
     const rawX = Number(position?.x); const rawY = Number(position?.y);
@@ -2755,6 +2776,7 @@
     updateAbilityButton();
     updateAuroraUltHud();
     updateFlashbladeUltHud();
+    updateFlameStormUltHud();
   }
   function formatTime(seconds) {
     const value = Math.max(0, Math.floor(seconds));
@@ -2794,6 +2816,7 @@
     updateSaurionUltHud();
     updateTigrumUltHud();
     updateChronosUltHud();
+    updateFlameStormUltHud();
   }
   function updateVultureChargeMeter() {
     if (!ui.vultureChargeMeter) return;
@@ -3117,6 +3140,7 @@
       : 'Carga da Supercélula · ' + chargeLabel + ' de 6 segmentos');
     meter.classList.toggle('is-charged', ready);
     meter.classList.toggle('is-active', active);
+    meter.title = active ? 'Tempestade de Lâminas · ' + Math.ceil(ultimate.life) + 's restantes' : 'Acerte inimigos com os disparos, E e Q para carregar cinco segmentos';
     button.disabled = !ready || state.mode !== 'playing';
     button.classList.toggle('is-ready', ready && state.mode === 'playing');
     button.classList.toggle('is-active', active);
@@ -3486,6 +3510,204 @@
     }
     if (ultimate.life <= 0) finishTigrumUltimate();
   }
+  function updateFlameStormUltHud() {
+    const { button, meter, segments, count } = flameStormUltUI;
+    if (!meter || !button) return;
+    const show = currentSkin().id === 'flamestorm' && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.flameStormUltCharge) || 0, 0, FLAMESTORM_ULTIMATE_CHARGE_MAX);
+    const ultimate = state.flameStormUlt;
+    const active = Boolean(ultimate?.life > 0);
+    const ready = charge >= FLAMESTORM_ULTIMATE_CHARGE_MAX && !active;
+    meter.hidden = !show;
+    button.hidden = !show || !ready;
+    if (!show) return;
+    const meterCharge = active ? clamp(ultimate.life / ultimate.total, 0, 1) * FLAMESTORM_ULTIMATE_CHARGE_MAX : charge;
+    segments.forEach((segment, index) => {
+      const fill = clamp(meterCharge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const label = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    if (count) count.textContent = active ? Math.ceil(ultimate.life) + 's' : label + '/5';
+    meter.setAttribute('aria-valuenow', String(meterCharge));
+    meter.setAttribute('aria-label', active
+      ? 'Tempestade de Lâminas ativa · ' + Math.ceil(ultimate.life) + ' segundos restantes · cinco discos em campo'
+      : 'Carga da Tempestade de Lâminas · ' + label + ' de 5 segmentos');
+    meter.classList.toggle('is-charged', ready);
+    meter.classList.toggle('is-active', active);
+    button.disabled = !ready || state.mode !== 'playing';
+    button.classList.toggle('is-ready', ready && state.mode === 'playing');
+    button.setAttribute('aria-label', 'Ativar Tempestade de Lâminas · tecla G');
+    button.title = ready
+      ? 'G · Tempestade de Lâminas · cinco discos ricocheteiam e ferem inimigos por 11 segundos'
+      : 'Acerte inimigos com disparos, E e Q para carregar os cinco segmentos';
+  }
+  function addFlameStormUltCharge(amount) {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormUlt?.life > 0 || !(amount > 0) || state.flameStormUltCharge >= FLAMESTORM_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.flameStormUltCharge;
+    state.flameStormUltCharge = Math.min(FLAMESTORM_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateFlameStormUltHud();
+    if (previous < FLAMESTORM_ULTIMATE_CHARGE_MAX && state.flameStormUltCharge >= FLAMESTORM_ULTIMATE_CHARGE_MAX) {
+      toast('TEMPESTADE DE LÂMINAS · G DISPONÍVEL');
+      tone(720, .22, 'sawtooth', .04);
+    }
+  }
+  function gainFlameStormUltCharge(fromAbility) {
+    if (state.flameStormUltChargeGate > 0 || state.flameStormUlt?.life > 0) return;
+    state.flameStormUltChargeGate = FLAMESTORM_ULTIMATE_CHARGE_INTERVAL;
+    addFlameStormUltCharge(fromAbility ? FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY : FLAMESTORM_ULTIMATE_CHARGE_ON_HIT);
+  }
+  function flameStormBladeImpact(x, y, ultimate, intensity = 1) {
+    state.effects.push({ type:'flamestorm-ult-impact', x, y, life:.25, total:.25, intensity, angle:random(0, Math.PI * 2, 'ability') });
+    burst(x, y, '#ff554b', state.performanceMode === 'light' ? 3 : 6, 60 + intensity * 28);
+    burst(x, y, '#ffe2a0', state.performanceMode === 'light' ? 2 : 3, 42 + intensity * 16);
+    if (ultimate.soundCooldown <= 0) {
+      tone(300 + Math.floor(random(0, 3, 'ability')) * 78, .09, 'triangle', .035);
+      ultimate.soundCooldown = .095;
+    }
+  }
+  function activateFlameStormUltimate() {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormUltCharge < FLAMESTORM_ULTIMATE_CHARGE_MAX || state.flameStormUlt?.life > 0) return false;
+    const originX = state.player.x;
+    const originY = state.player.y;
+    state.flameStormUltCharge = 0;
+    state.flameStormDash = null;
+    state.flameStormQIntangible = 0;
+    state.bullets = [];
+    state.effects = state.effects.filter((effect) => !['flamestorm-trail','flamestorm-vortex'].includes(effect.type));
+    const initialRadius = mobileSize(64);
+    const bladeRadius = mobileSize(23);
+    const blades = Array.from({ length:5 }, (_, index) => {
+      const angle = index / 5 * Math.PI * 2 - Math.PI / 2;
+      const velocityAngle = angle + Math.PI * .67 + random(-.25, .25, 'ability');
+      const speed = FLAMESTORM_ULTIMATE_BLADE_SPEED * random(.9, 1.1, 'ability');
+      return {
+        index, x:originX + Math.cos(angle) * initialRadius, y:originY + Math.sin(angle) * initialRadius,
+        vx:Math.cos(velocityAngle) * speed, vy:Math.sin(velocityAngle) * speed,
+        radius:bladeRadius, spin:(index % 2 ? -1 : 1) * random(22, 30, 'ability'), rotation:angle,
+        hitCooldowns:new Map()
+      };
+    });
+    state.flameStormUlt = { life:FLAMESTORM_ULTIMATE_DURATION, total:FLAMESTORM_ULTIMATE_DURATION, blades, soundCooldown:0, hudRefresh:.1, pairCooldowns:new Map() };
+    state.pointer.active = false;
+    if (state.analog.active) releaseAnalog();
+    state.effects.push({ type:'flamestorm-ult-impact', x:originX, y:originY, life:.48, total:.48, intensity:2.2, angle:0 });
+    burst(originX, originY, '#ff403e', 24, 160);
+    burst(originX, originY, '#fff0c2', 10, 92);
+    toast('TEMPESTADE DE LÂMINAS · CINCO DISCOS EM RICOCHETE · 11s');
+    tone(170, .34, 'sawtooth', .05);
+    recordAchievementEvent('ship-ability', 'flamestorm');
+    updateFlameStormUltHud();
+    updateAbilityButton();
+    return true;
+  }
+  function finishFlameStormUltimate() {
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    const x = state.player.x;
+    const y = state.player.y;
+    state.flameStormUlt = null;
+    state.effects.push({ type:'flamestorm-ult-impact', x, y, life:.42, total:.42, intensity:2.8, angle:0 });
+    burst(x, y, '#ff413b', 22, 148);
+    burst(x, y, '#fff0c2', 10, 86);
+    toast('TEMPESTADE DE LÂMINAS · NAVE REINTEGRADA');
+    tone(210, .24, 'sawtooth', .045);
+    updateFlameStormUltHud();
+    updateAbilityButton();
+  }
+  function advanceFlameStormUltimate(dt) {
+    state.flameStormUltChargeGate = Math.max(0, state.flameStormUltChargeGate - dt);
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    ultimate.life = Math.max(0, ultimate.life - dt);
+    ultimate.soundCooldown = Math.max(0, ultimate.soundCooldown - dt);
+    ultimate.hudRefresh -= dt;
+    if (ultimate.hudRefresh <= 0) { ultimate.hudRefresh = .1; updateFlameStormUltHud(); }
+    const blades = ultimate.blades;
+    for (const blade of blades) {
+      blade.rotation += blade.spin * dt;
+      const previous = { x:blade.x, y:blade.y };
+      blade.x += blade.vx * dt;
+      blade.y += blade.vy * dt;
+      let wallHit = false;
+      if (blade.x < blade.radius) { blade.x = blade.radius; blade.vx = Math.abs(blade.vx); wallHit = true; }
+      else if (blade.x > state.width - blade.radius) { blade.x = state.width - blade.radius; blade.vx = -Math.abs(blade.vx); wallHit = true; }
+      if (blade.y < blade.radius) { blade.y = blade.radius; blade.vy = Math.abs(blade.vy); wallHit = true; }
+      else if (blade.y > state.height - blade.radius) { blade.y = state.height - blade.radius; blade.vy = -Math.abs(blade.vy); wallHit = true; }
+      if (wallHit) flameStormBladeImpact(blade.x, blade.y, ultimate, 1.1);
+      for (const enemy of state.enemies) {
+        if (enemy.dead) continue;
+        const hitRadius = blade.radius + enemy.r;
+        if (distanceToSegment(enemy, previous, blade) > hitRadius) continue;
+        const nextHitAt = blade.hitCooldowns.get(enemy) || 0;
+        if (state.elapsed >= nextHitAt) {
+          const bossScale = enemy.kind === 'boss' ? (enemy.isMiniBoss ? .45 : FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE) : 1;
+          damageEnemy(enemy, FLAMESTORM_ULTIMATE_BLADE_DAMAGE * bossScale * state.abilityPower, true);
+          blade.hitCooldowns.set(enemy, state.elapsed + FLAMESTORM_ULTIMATE_HIT_INTERVAL);
+          flameStormBladeImpact(blade.x, blade.y, ultimate, enemy.kind === 'boss' ? 1.3 : 1);
+        }
+        const segmentX = blade.x - previous.x, segmentY = blade.y - previous.y;
+        const segmentLengthSq = segmentX * segmentX + segmentY * segmentY || 1;
+        const segmentProgress = clamp(((enemy.x - previous.x) * segmentX + (enemy.y - previous.y) * segmentY) / segmentLengthSq, 0, 1);
+        const contactX = previous.x + segmentX * segmentProgress, contactY = previous.y + segmentY * segmentProgress;
+        const dx = contactX - enemy.x, dy = contactY - enemy.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = Math.hypot(blade.vx, blade.vy) || 1;
+        const nx = dist > .001 ? dx / dist : -blade.vx / speed;
+        const ny = dist > .001 ? dy / dist : -blade.vy / speed;
+        const velocityAlongNormal = blade.vx * nx + blade.vy * ny;
+        if (velocityAlongNormal < 0) { blade.vx -= 2 * velocityAlongNormal * nx; blade.vy -= 2 * velocityAlongNormal * ny; }
+        blade.x = enemy.x + nx * (hitRadius + 1);
+        blade.y = enemy.y + ny * (hitRadius + 1);
+      }
+      for (const [enemy, nextHitAt] of blade.hitCooldowns) if (!enemy || enemy.dead || nextHitAt < state.elapsed - 1) blade.hitCooldowns.delete(enemy);
+    }
+    for (let first = 0; first < blades.length; first++) for (let second = first + 1; second < blades.length; second++) {
+      const a = blades[first], b = blades[second];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const minimum = a.radius + b.radius;
+      let dist = Math.hypot(dx, dy);
+      if (dist >= minimum) continue;
+      if (dist < .001) { dx = 1; dy = 0; dist = 1; }
+      const nx = dx / dist, ny = dy / dist;
+      const overlap = minimum - dist;
+      a.x -= nx * overlap * .51; a.y -= ny * overlap * .51;
+      b.x += nx * overlap * .51; b.y += ny * overlap * .51;
+      const relative = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (relative > 0) { a.vx -= relative * nx; a.vy -= relative * ny; b.vx += relative * nx; b.vy += relative * ny; }
+      const key = first + ':' + second;
+      const lastImpact = ultimate.pairCooldowns.get(key) || -Infinity;
+      if (state.elapsed - lastImpact >= .16) {
+        ultimate.pairCooldowns.set(key, state.elapsed);
+        flameStormBladeImpact((a.x + b.x) / 2, (a.y + b.y) / 2, ultimate, 1.5);
+      }
+    }
+    if (ultimate.life <= 0) finishFlameStormUltimate();
+  }
+  function drawFlameStormUltimateBlades(timestamp) {
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    const fade = clamp(ultimate.life / .35, 0, 1);
+    for (const blade of ultimate.blades) {
+      const image = flameStormUltSprites[blade.index];
+      const size = blade.radius * 3.35;
+      ctx.save();
+      ctx.translate(blade.x, blade.y);
+      ctx.rotate(blade.rotation);
+      ctx.globalAlpha = fade;
+      ctx.globalCompositeOperation = 'source-over';
+      if (state.performanceMode !== 'light') { ctx.shadowColor = blade.index % 2 ? '#59caff' : '#ff4944'; ctx.shadowBlur = mobileSize(9); }
+      if (image.complete && image.naturalWidth) ctx.drawImage(image, -size / 2, -size / 2, size, size);
+      else {
+        const gradient = ctx.createRadialGradient(0, 0, blade.radius * .1, 0, 0, blade.radius * 1.5);
+        gradient.addColorStop(0, '#ffe6ac'); gradient.addColorStop(.45, blade.index % 2 ? '#4ca8ff' : '#ff4944'); gradient.addColorStop(1, '#311d2d');
+        ctx.fillStyle = gradient; ctx.strokeStyle = '#fff2d5'; ctx.lineWidth = mobileSize(2);
+        ctx.beginPath(); ctx.arc(0, 0, blade.radius * 1.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
   function tempestUltimateRadius() {
     return Math.min(mobileSize(400), Math.min(state.width, state.height) * .48);
   }
@@ -3740,6 +3962,7 @@
     const isFlameStorm = skin.id === 'flamestorm';
     const isVulture = skin.id === 'vulture';
     const flashbladeUltimateActive = skin.id === 'flashblade' && state.flashbladeUlt?.life > 0;
+    const flameStormUltimateActive = isFlameStorm && state.flameStormUlt?.life > 0;
     const isAurora = skin.id === 'aurora';
     const megumiE = megumiTechnique();
     const isSaurion = skin.id === 'saurion';
@@ -3763,7 +3986,7 @@
       ui.ability.style.setProperty('--ship-accent', skin.accent);
       ui.ability.style.setProperty('--ship-color-rgb', colorRgbTriplet(skin.color));
       ui.ability.style.setProperty('--ship-accent-rgb', colorRgbTriplet(skin.accent));
-      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
+      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || flameStormUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
       ui.ability.setAttribute('aria-pressed', String(active));
       if (isMahoraga) {
         if (ui.ability.firstChild !== mahoragaAdaptationIcon) ui.ability.replaceChildren(mahoragaAdaptationIcon);
@@ -3863,7 +4086,7 @@
       const vultureScrapBonus = Math.round(2.5 * clamp(state.vultureScrap, 0, 8));
        const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
       ui.eclipseQWrap.hidden = !showQ;
-      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || flashbladeUltimateActive || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
+      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || flashbladeUltimateActive || (isFlameStorm && state.flameStormUlt?.life > 0) || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
       if (isFlameStorm) ui.eclipseQ.textContent = flameStormVortexIcon;
       else ui.eclipseQ.textContent = isSaurion ? '' : isPrimalSaurion ? '🦖' : isAurora ? '✴' : isAegis ? '⬡' : isEclipse ? '⊗' : isChronos ? '◷' : isRedshift ? '△' : isFlashblade ? '✧' : isTempest ? '↗' : isMahoraga ? '斬' : isMegumi ? '召' : isVulture ? '✹' : '✦';
       ui.eclipseQ.classList.toggle('is-aurora', isAurora);
@@ -4159,6 +4382,8 @@
         ? 'E: Corte Flash · Q: Impulso · G: Dança Supersônica'
       : skin.id === 'saurion'
         ? 'E: Rugido de Garras · Q: Investida do Tigre · G: Caçada do Alfa'
+      : skin.id === 'flamestorm'
+        ? 'E: Propulsão Infernal · Q: Vórtice Carmesim · G: Tempestade de Lâminas'
       : 'Habilidade E: ' + skin.ability + ' · Habilidade Q: ' + secondaryAbilityNames[skin.id];
     ui.shipDetailsList.replaceChildren();
     const abilityDetails = [
@@ -4196,6 +4421,10 @@
     if (skin.id === 'saurion') abilityDetails.push([
       'ULTIMATE · G', 'Caçada do Alfa',
       shipAbilityDetails.saurion.g
+    ]);
+    if (skin.id === 'flamestorm') abilityDetails.push([
+      'ULTIMATE · G', 'Tempestade de Lâminas',
+      shipAbilityDetails.flamestorm.g
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -4538,7 +4767,7 @@
     state.trainingDamageRemainder = 0;
     state.player = { x: state.width / 2, y: state.height * .78, radius: mobileSize(13), speed: skin.id === 'training' ? 234 : 260, damage: 1, fireRate: .34, spread: 1, angle: -Math.PI / 2, moveAngle: -Math.PI / 2, color: skin.color, accent: skin.accent, shape: skin.shape };
     state.upgrades = {}; state.abilityCooldown = 0; state.abilityBaseCooldown = skin.cooldown; state.abilityPower = 1; state.slowTime = 0; state.adminNoCooldown = isDeveloperProfile(); state.adminBuffsActive = false;
-    state.flameStormQCooldown = 0; state.flameStormQIntangible = 0; state.flameStormDash = null;
+    state.flameStormQCooldown = 0; state.flameStormQIntangible = 0; state.flameStormDash = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0; state.flameStormUlt = null;
     state.vultureQCooldown = 0; state.vultureCannonCharge = 0; state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0; state.vultureCloakTime = 0; state.vultureEvolutionTime = 0; state.vultureUltPowerTime = 0; state.vultureUltPhase = 'idle'; state.vultureUltPulseCooldown = 0; state.vultureAbsorbCooldown = 0; state.vultureFoldCharges = 3; state.vultureFoldRecharge = 0; state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false; state.vultureFoldRangeBonus = 0; state.vulturePulseRadiusBonus = 0; state.vulturePulseDamageBonus = 0; state.vultureScrap = 0; state.vultureOverloadCountdown = 0; state.vultureOverloadTime = 0; state.vultureVulnerableTime = 0; state.vultureVulnerableHitCooldown = 0;
     state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaSpecialAdaptations = {}; state.mahoragaMaxRevealShown = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
     hideMahoragaMaxReveal();
@@ -4555,6 +4784,7 @@
     state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.tempestUlt = null;
     state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0;
     state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
+    state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0;
     state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
     state.keys.clear(); state.pointer.active = false; releaseAnalog();
@@ -4595,7 +4825,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
+    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -6070,7 +6300,7 @@
     updateHud();
   }
   function damagePlayer(amount = 1, attackType = 'projectile') {
-    if ((currentSkin().id === 'training' && state.ferrumRam?.phase === 'dash') || megumiShadowCloakActive() || vultureCloakActive() || (currentSkin().id === 'flamestorm' && (state.flameStormDash?.life > 0 || state.flameStormQIntangible > 0))) return;
+    if ((currentSkin().id === 'training' && state.ferrumRam?.phase === 'dash') || megumiShadowCloakActive() || vultureCloakActive() || (currentSkin().id === 'flamestorm' && (state.flameStormUlt?.life > 0 || state.flameStormDash?.life > 0 || state.flameStormQIntangible > 0))) return;
     const isMahoraga = mahoragaAdaptationActive();
     const mahoragaShieldActive = isMahoraga && state.mahoragaParryWindow > 0;
     const vultureVulnerable = currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0;
@@ -6245,6 +6475,7 @@
     if (source === 'player' && appliedDamage > 0) {
       addFerrumPressure(appliedDamage, enemy);
       if (currentSkin().id === 'flashblade') registerFlashbladeUltimateHit(enemy, fromAbility === true);
+      if (currentSkin().id === 'flamestorm') gainFlameStormUltCharge(fromAbility === true);
       if (currentSkin().id === 'saurion') gainTigrumUltCharge(fromAbility === true);
     }
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora' && enemy.auroraQActive > 0 && appliedDamage > 0 && enemy.auroraReflectionCooldown <= 0) {
@@ -6825,6 +7056,7 @@
     updateAbilityButton();
   }
   function activateSecondaryAbility() {
+    if (currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) return;
     if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     if (currentSkin().id === 'chronos' && state.chronosUlt) { activateChronosCompressorMark(); return; }
     if (currentSkin().id === 'training') { activateFerrumInvestida(); return; }
@@ -8925,6 +9157,7 @@
     updateAbilityButton();
   }
   function activateAbility() {
+    if (currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) return;
     if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     if (currentSkin().id === 'training') { activateFerrumCountershock(); return; }
     if (currentSkin().noAbilities) return;
@@ -9116,6 +9349,7 @@
     advanceTempestUltimate(dt);
     advanceFlashbladeUltimate(dt);
     advanceTigrumUltimate(dt);
+    advanceFlameStormUltimate(dt);
     updateEclipseParadox(dt);
     if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
@@ -9149,6 +9383,8 @@
       if (inputLength > 1) { dx /= inputLength; dy /= inputLength; }
     }
     if (currentSkin().id === 'vulture' && state.vultureOverloadTime > 0) { dx = 0; dy = 0; state.pointer.active = false; }
+    const flameStormUltimateActive = currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0;
+    if (flameStormUltimateActive) { dx = 0; dy = 0; state.pointer.active = false; if (state.analog.active) releaseAnalog(); }
     const flameStormDash = currentSkin().id === 'flamestorm' && state.flameStormDash?.life > 0 ? state.flameStormDash : null;
     const flameStormDashActive = Boolean(flameStormDash);
     if (flameStormDashActive) {
@@ -9252,7 +9488,7 @@
         }
       }
       updateVultureChargeMeter();
-    } else if (!chronosTimeStopped && !(currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
+    } else if (!chronosTimeStopped && !(currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) && !(currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
       fireAt(nearestEnemy());
       state.shotCooldown = Math.max(.13, state.player.fireRate * (currentSkin().id === 'saurion-primal' && state.saurionPlayerBuffTime > 0 ? 1 - state.saurionPlayerFireRateBuff : 1));
     }
@@ -9542,7 +9778,7 @@
         enemy.y = clamp(enemy.y + dyToEye / eyeDistance * pullSpeed * dt, enemy.r, state.height - enemy.r);
       }
       if (distance(state.player, enemy) < state.player.radius + enemy.r * .75) {
-        if ((state.invulnerable > 0 && !(currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0)) || stunnedByDino || stunnedByParadox || megumiShadowCloakActive() || vultureCloakActive() || flameStormDashActive || state.flameStormQIntangible > 0 || state.ferrumRam?.phase === 'dash') continue;
+        if ((state.invulnerable > 0 && !(currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0)) || stunnedByDino || stunnedByParadox || megumiShadowCloakActive() || vultureCloakActive() || flameStormUltimateActive || flameStormDashActive || state.flameStormQIntangible > 0 || state.ferrumRam?.phase === 'dash') continue;
         if (state.reflectTime > 0) {
           if (!state.reflectContacts.has(enemy)) {
             state.reflectContacts.add(enemy);
@@ -9605,15 +9841,15 @@
         : incomingDinoDamage;
       burst(bullet.x, bullet.y, '#9eff58', 4, 62);
     }
-    for (const bullet of state.enemyBullets) if (!chronosTimeStopped && !bullet.dead && !bullet.reflected && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
+    for (const bullet of state.enemyBullets) if (!chronosTimeStopped && !bullet.dead && !bullet.reflected && !flameStormUltimateActive && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
       if (reflectIncomingBullet(bullet)) continue;
       if (bullet.explosive && (state.invulnerable <= 0 || (currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0))) explodeBullet(bullet);
       else if (bullet.explosive) { bullet.dead = true; burst(bullet.x, bullet.y, '#ffb54a', 10, 115); }
       else { bullet.dead = true; if (!megumiShadowCloakActive()) damagePlayer(bullet.damage || 1, mahoragaAttackType(bullet)); }
     }
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
-    if (!chronosTimeStopped) state.droneCooldown -= dt;
-    if (!chronosTimeStopped && state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
+    if (!chronosTimeStopped && !flameStormUltimateActive) state.droneCooldown -= dt;
+    if (!chronosTimeStopped && !flameStormUltimateActive && state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
       state.droneCooldown = .42;
       for (let i = 0; i < state.drones; i++) {
         const angle = performance.now() / 800 + i * Math.PI * 2 / state.drones;
@@ -11297,6 +11533,7 @@
       drawShip(rabbit.x, rabbit.y, state.player.radius * (.72 + (rabbit.index === 0 ? .16 : 0)), megumiSkin, rabbit.angle, fade * (rabbit.index === 0 ? .96 : .68));
     }
     drawSaurionSummon(timestamp);
+    drawFlameStormUltimateBlades(timestamp);
     for (const p of state.particles) { ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * combatVisualScale(), 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
     drawAuroraLinkTrails(timestamp);
@@ -11690,6 +11927,24 @@
         ctx.beginPath(); ctx.arc(effect.x, effect.y, reach * .97, 0, Math.PI * 2); ctx.stroke();
         const impactFlash = clamp(1 - progress * 5, 0, 1);
         ctx.globalAlpha = impactFlash * .5; ctx.fillStyle = '#f3d898'; ctx.beginPath(); ctx.arc(effect.x, effect.y, mobileSize(16 + progress * 28), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (effect.type === 'flamestorm-ult-impact') {
+        const progress = 1 - alpha;
+        const radius = mobileSize(8 + progress * (effect.intensity || 1) * 25);
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = alpha * .82; ctx.strokeStyle = '#fff1d0'; ctx.lineWidth = mobileSize(2.6 + alpha * 1.5);
+        ctx.shadowColor = '#ff4c48'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * .62; ctx.strokeStyle = '#55bfff'; ctx.lineWidth = mobileSize(1.3);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .68, effect.angle || 0, (effect.angle || 0) + Math.PI * 1.45); ctx.stroke();
+        for (let spark = 0; spark < 4; spark++) {
+          const angle = (effect.angle || 0) + spark * Math.PI / 2 + progress * .4;
+          const inner = radius * .42, outer = radius * (1.08 + .15 * Math.sin(progress * 7 + spark));
+          ctx.globalAlpha = alpha * .76; ctx.strokeStyle = spark % 2 ? '#ff7867' : '#e4f8ff';
+          ctx.lineWidth = mobileSize(1.8); ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(angle) * inner, effect.y + Math.sin(angle) * inner);
+          ctx.lineTo(effect.x + Math.cos(angle) * outer, effect.y + Math.sin(angle) * outer); ctx.stroke();
+        }
         ctx.restore();
       } else if (effect.type === 'flamestorm-vortex') {
         const vortexOpacity = flameStormVortexVisualOpacity(effect);
@@ -12552,8 +12807,9 @@
       drawMahoragaWheel(state.player.x, state.player.y, wheelRadius, timestamp / rotationSpeed, idleAlpha * wheelFade * wheelPulse, state.mahoragaWheelSegments, state.mahoragaWheelReady);
     }
     const flameStormQActive = playerSkin.id === 'flamestorm' && state.flameStormQIntangible > 0;
+    const flameStormUltimateActive = playerSkin.id === 'flamestorm' && state.flameStormUlt?.life > 0;
     const keepMegumiVisible = playerSkin.id === 'megumi';
-    if (!eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
+    if (!flameStormUltimateActive && !eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
     const aegisUltimate = playerSkin.id === 'aegis' && state.aegisUlt?.life > 0 ? state.aegisUlt : null;
     if (!eclipseActive && aegisUltimate) {
       const radius = aegisUltimateDomeRadius();
@@ -13596,7 +13852,7 @@
     state.salvageHeal = 0;
     state.singularityRadius = 300;
     state.singularityDuration = 7;
-    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
+    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0;
     state.reflectTime = 0;
     state.reflectContacts = new Set();
     state.reflectDamageBonus = 0;
@@ -14664,6 +14920,7 @@
   tempestUltUI.button?.addEventListener('click', activateTempestUltimate);
   flashbladeUltUI.button?.addEventListener('click', activateFlashbladeUltimate);
   tigrumUltUI.button?.addEventListener('click', activateTigrumUltimate);
+  flameStormUltUI.button?.addEventListener('click', activateFlameStormUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
@@ -14710,6 +14967,9 @@
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'flashblade') {
       event.preventDefault(); state.flashbladeUltCharge = FLASHBLADE_ULTIMATE_CHARGE_MAX; updateFlashbladeUltHud(); toast('TESTE FLASHBLADE · DANÇA SUPERSÔNICA CARREGADA'); tone(880, .18, 'triangle', .04); return;
     }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'flamestorm') {
+      event.preventDefault(); state.flameStormUltCharge = FLAMESTORM_ULTIMATE_CHARGE_MAX; updateFlameStormUltHud(); toast('TESTE FLAME STORM · TEMPESTADE DE LÂMINAS CARREGADA'); tone(880, .18, 'sawtooth', .04); return;
+    }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
     }
@@ -14738,6 +14998,7 @@
       if (currentSkin().id === 'saurion') { event.preventDefault(); activateTigrumUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
+      if (currentSkin().id === 'flamestorm') { event.preventDefault(); activateFlameStormUltimate(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
       if (deactivateMahoragaForm()) { event.preventDefault(); return; }
       openPrismWheel();
