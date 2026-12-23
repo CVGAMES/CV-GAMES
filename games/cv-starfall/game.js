@@ -6830,9 +6830,883 @@
   function prismSlotCooldown(slot) {
     const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
     if (shipId === 'mahoraga') return key === 'q' ? state.mahoragaSlashCooldown : state.mahoragaParryCooldown;
-    if (key === 'q' && shipId === 'tempest') r
-... 54244 bytes omitted ...
+    if (key === 'q' && shipId === 'tempest') return state.tempestTideCharges > 0 ? 0 : state.tempestTideCooldown;
+    if (key === 'q' && shipId === 'saurion') return state.dinoStampedeCharges > 0 ? 0 : state.dinoStampedeRecharge;
+    return slot === 'q' ? state.prismQCooldown : state.abilityCooldown;
+  }
+  function setPrismSlotCooldown(slot, value) {
+    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
+    if (shipId === 'mahoraga') { if (key === 'q') state.mahoragaSlashCooldown = value; else state.mahoragaParryCooldown = value; return; }
+    if (key === 'q' && (shipId === 'tempest' || shipId === 'saurion')) return;
+    if (slot === 'q') state.prismQCooldown = value;
+    else state.abilityCooldown = value;
+  }
+  function prismChoiceActive(slot) {
+    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
+    if (shipId === 'prisma') return key === 'q' ? Boolean(state.prismHorizonAnchor?.life > 0) : state.effects.some((effect) => effect.type === 'prism-core-wave' && effect.life > 0);
+    if (key === 'e') return shipId === 'mahoraga' ? state.mahoragaParryWindow > 0
+      : shipId === 'eclipse' ? ['cinematic','active'].includes(state.eclipsePhase)
+      : shipId === 'aegis' ? state.tempShields > 0
+        : shipId === 'chronos' ? state.slowTime > 0
+          : shipId === 'redshift' ? state.reflectTime > 0 : false;
+    if (shipId === 'aurora') return Boolean(state.auroraLink?.life > 0);
+    if (shipId === 'aegis') return Boolean(state.aegisOrbit?.life > 0);
+    if (shipId === 'eclipse') return Boolean(state.eclipseParadox?.life > 0);
+    if (shipId === 'chronos') return Boolean(state.chronosEcho?.life > 0);
+    if (shipId === 'redshift') return Boolean(state.redshiftPerimeter?.life > 0);
+    if (shipId === 'flashblade') return Boolean(state.flashTrail?.life > 0);
+    if (shipId === 'tempest') return state.effects.some((effect) => effect.type === 'tempest-tide' && effect.life > 0);
+    if (shipId === 'saurion') return state.effects.some((effect) => effect.type === 'dino-raptor' && effect.life > 0);
+    return false;
+  }
+  function prismChoiceCanActivate(slot = 'e') {
+    if (state.mode !== 'playing') return false;
+    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
+    const selectedShip = skins.find((skin) => skin.id === shipId);
+    if (!selectedShip || !skinUnlocked(selectedShip)) return false;
+    const returning = shipId === 'prisma' && key === 'q' && state.prismHorizonAnchor?.life > 0;
+    if (returning) return true;
+    if (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0) return false;
+    if (shipId === 'prisma') return true;
+    if (key === 'e') return shipId === 'mahoraga' ? state.mahoragaParryWindow <= 0 && state.mahoragaParryCooldown <= 0 : shipId !== 'eclipse' || state.eclipsePhase === 'idle';
+    if (shipId === 'aurora') return !state.auroraLink?.life;
+    if (shipId === 'aegis') return !state.aegisOrbit?.life;
+    if (shipId === 'eclipse') return !state.eclipseParadox?.life && state.eclipsePhase === 'idle';
+    if (shipId === 'chronos') return !state.chronosEcho?.life;
+    if (shipId === 'redshift') return !state.redshiftPerimeter?.life;
+    if (shipId === 'flashblade') return !state.flashTrail?.life;
+    if (shipId === 'tempest') return state.tempestTideCharges > 0;
+    if (shipId === 'saurion') return state.dinoStampedeCharges > 0;
+    if (shipId === 'megumi') return state.megumiSummonCooldown <= 0;
+    return true;
+  }
+  function prismChoiceIcon(skin, key) {
+    if (skin.id === 'prisma') return key === 'q' ? '⌖' : '✧';
+    return ({ aurora:{e:'✴',q:'✧'}, aegis:{e:'⬡',q:'⬡'}, chronos:{e:'◷',q:'◌'}, tempest:{e:'◉',q:'↗'}, flashblade:{e:'✧',q:'〰'}, redshift:{e:'◈',q:'△'}, eclipse:{e:'◉',q:'◌'}, saurion:{e:'〰',q:'🐾'}, mahoraga:{e:'☸',q:'斬'}, megumi:{e:'影',q:'召'}, flamestorm:{e:'🔥',q:'🌀'} })[skin.id]?.[key] || '✦';
+  }
+  function renderPrismWheel() {
+    if (!ui.prismAbilityList) return;
+    ui.prismAbilityList.replaceChildren();
+    const slot = state.prismAbilitySlot;
+    const selected = state.prismAbilityChoices[slot];
+    const lockedByActivePower = prismAbilityBusy();
+    if (ui.prismWheelStatus) ui.prismWheelStatus.textContent = lockedByActivePower
+      ? 'Uma habilidade está ativa. Aguarde o efeito terminar para alterar suas escolhas.'
+      : 'Escolha o poder do espaço ' + slot.toUpperCase() + '. Depois configure o outro espaço, se quiser.';
+    document.querySelectorAll('[data-prism-slot]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.prismSlot === slot)));
+    skins.forEach((skin) => {
+      if (skin.noAbilities || skin.hiddenFromHangar || skin.secret && !skinUnlocked(skin)) return;
+      const group = document.createElement('section');
+      group.className = 'starfall-prism-ship-group' + (skin.id === 'prisma' ? ' is-native' : '');
+      const heading = document.createElement('h3'); heading.textContent = skin.id === 'prisma' ? 'PRISMA REAL · PODERES PRÓPRIOS' : skin.name;
+      group.append(heading);
+      for (const key of ['e','q']) {
+        const choice = skin.id + ':' + key;
+        const name = key === 'q' ? secondaryAbilityNames[skin.id] : skin.ability;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'starfall-prism-option' + (selected === choice ? ' is-selected' : '');
+        button.style.setProperty('--echo-color', skin.color);
+        button.disabled = lockedByActivePower && selected !== choice;
+        button.setAttribute('aria-pressed', String(selected === choice));
+        button.setAttribute('aria-label', 'Escolher ' + name + ' da nave ' + skin.name + ' para usar com ' + slot.toUpperCase());
+        const glyph = document.createElement('span'); glyph.className = 'starfall-prism-option-glyph'; glyph.textContent = prismChoiceIcon(skin, key);
+        const keys = document.createElement('small'); keys.textContent = key.toUpperCase() + ' · ' + skin.name;
+        const title = document.createElement('strong'); title.textContent = name;
+        button.append(glyph, keys, title);
+        button.addEventListener('click', () => {
+          if (lockedByActivePower && selected !== choice) return;
+          setPrismChoice(choice, slot);
+          renderPrismWheel();
+          updateAbilityButton();
+          toast('HABILIDADE ' + slot.toUpperCase() + ' · ' + name.toLocaleUpperCase('pt-BR'));
+        });
+        group.append(button);
+      }
+      ui.prismAbilityList.append(group);
+    });
+  }
+  function openPrismWheel() {
+    if (state.megumiSummonPhase === 'cinematic') return;
+    if (!ui.prismWheel || currentSkin().id !== 'prisma' || !['playing','paused'].includes(state.mode)) return;
+    state.prismWheelWasPlaying = state.mode === 'playing';
+    if (state.prismWheelWasPlaying) pauseGame();
+    if (ui.overlay) ui.overlay.hidden = true;
+    renderPrismWheel();
+    ui.prismWheel.hidden = false;
+    syncAudioVisibility();
+    ui.prismWheel.querySelector('[data-close-prism-wheel]')?.focus();
+  }
+  function closePrismWheel() {
+    if (!ui.prismWheel || ui.prismWheel.hidden) return;
+    ui.prismWheel.hidden = true;
+    const resume = state.prismWheelWasPlaying;
+    state.prismWheelWasPlaying = false;
+    if (resume && state.mode === 'paused') {
+      setMode('playing');
+      ui.status.textContent = 'Missão retomada.';
+      state.lastTime = performance.now();
+      state.raf = requestAnimationFrame(frame);
+    } else if (state.mode === 'paused' && ui.overlay) ui.overlay.hidden = false;
+    syncAudioVisibility();
+    updateAbilityButton();
+    ui.prismSelect?.focus({ preventScroll:true });
+  }
+  function prismCopiedEffect(skinId) {
+    const source = skins.find((skin) => skin.id === skinId) || skins[0];
+    state.effects.push({ type:'prism-echo', x:state.player.x, y:state.player.y, color:source.color, life:.58, total:.58 });
+  }
+  function pushPrismPulse(enemy, originX, originY, strength = 1, stun = .3) {
+    const angle = Math.atan2(enemy.y - originY, enemy.x - originX);
+    enemy.tempestRepulse = { time: .42, total: .42, vx: Math.cos(angle) * (185 * strength), vy: Math.sin(angle) * (185 * strength), spin: (enemy.x < originX ? -1 : 1) * 2.1 };
+    enemy.prismStun = Math.max(enemy.prismStun || 0, enemy.kind === 'boss' ? stun * .45 : stun);
+  }
+  function activatePrismCore() {
+    const slot = state.prismDispatchSlot || 'e';
+    if (state.mode !== 'playing' || (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0)) return;
+    const radius = mobileSize(205 + state.prismCoreRangeBonus);
+    setPrismSlotCooldown(slot, hasDeveloperPerks() ? 0 : prismCooldownDuration());
+    state.effects.push({ type:'prism-core-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.82, total:.82 });
+    state.effects.push({ type:'prism-core-flash', x:state.player.x, y:state.player.y, life:.34, total:.34 });
+    let hitCount = 0;
+    for (const enemy of state.enemies) {
+      const gap = distance(state.player, enemy);
+      if (enemy.dead || gap > radius + enemy.r) continue;
+      const power = 7 + state.prismCoreDamageBonus;
+      damageEnemy(enemy, power * state.abilityPower * (enemy.kind === 'boss' ? .62 : 1), true);
+      pushPrismPulse(enemy, state.player.x, state.player.y, enemy.kind === 'boss' ? .36 : 1, .42);
+      burst(enemy.x, enemy.y, enemy.kind === 'boss' ? '#ffe29a' : '#59e9f2', enemy.kind === 'boss' ? 7 : 4, 90);
+      hitCount++;
+    }
+    burst(state.player.x, state.player.y, '#59e9f2', 38, 230);
+    burst(state.player.x, state.player.y, '#ffe29a', 18, 155);
+    recordAchievementEvent('ship-ability', 'prisma');
+    toast(hitCount ? 'NÚCLEO PRISMA · ' + hitCount + ' ALVOS' : 'NÚCLEO PRISMA · ONDA DE IMPACTO');
+    tone(520, .24, 'sine', .045);
+    updateAbilityButton();
+  }
+  function activatePrismHorizon() {
+    if (state.mode !== 'playing') return;
+    if (state.prismHorizonAnchor?.life > 0) {
+      const anchor = state.prismHorizonAnchor;
+      state.player.x = clamp(anchor.x, state.player.radius + 3, state.width - state.player.radius - 3);
+      state.player.y = clamp(anchor.y, state.player.radius + 3, state.height - state.player.radius - 3);
+      state.prismHorizonAnchor = null;
+      state.invulnerable = Math.max(state.invulnerable, .62);
+      const radius = mobileSize(150);
+      state.effects.push({ type:'prism-return-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.68, total:.68 });
+      let hitCount = 0;
+      for (const enemy of state.enemies) {
+        if (enemy.dead || distance(state.player, enemy) > radius + enemy.r) continue;
+        damageEnemy(enemy, (4 + state.prismHorizonDamageBonus) * state.abilityPower * (enemy.kind === 'boss' ? .58 : 1), true);
+        pushPrismPulse(enemy, state.player.x, state.player.y, enemy.kind === 'boss' ? .3 : .78, .28);
+        burst(enemy.x, enemy.y, '#ffe29a', 4, 72);
+        hitCount++;
+      }
+      burst(state.player.x, state.player.y, '#59e9f2', 24, 145);
+      burst(state.player.x, state.player.y, '#ffffff', 11, 96);
+      toast('DOBRA DE HORIZONTE · RETORNO' + (hitCount ? ' · ' + hitCount + ' ALVOS' : ''));
+      tone(690, .16, 'triangle', .04);
+      updateAbilityButton();
+      return;
+    }
+    const slot = state.prismDispatchSlot || 'e';
+    if (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0) return;
+    const duration = 4 + state.prismHorizonWindowBonus;
+    state.prismHorizonAnchor = { x:state.player.x, y:state.player.y, life:duration, total:duration };
+    setPrismSlotCooldown(slot, hasDeveloperPerks() ? 0 : prismCooldownDuration());
+    state.effects.push({ type:'prism-anchor-start', x:state.player.x, y:state.player.y, life:.46, total:.46 });
+    burst(state.player.x, state.player.y, '#ffe29a', 13, 84);
+    toast('PONTO DE RETORNO MARCADO · ' + duration + 's');
+    tone(780, .12, 'sine', .035);
+    updateAbilityButton();
+  }
+  function activatePrismAbilityChoice(slot = 'e') {
+    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
+    const isHorizonReturn = shipId === 'prisma' && key === 'q' && state.prismHorizonAnchor?.life > 0;
+    if (!prismChoiceCanActivate(slot)) { updateAbilityButton(); return; }
+    const previousECooldown = state.abilityCooldown;
+    const previousQCooldown = state.prismQCooldown;
+    state.prismDispatchSlot = slot;
+    if (shipId === 'prisma') {
+      if (key === 'q') activatePrismHorizon();
+      else activatePrismCore();
+    } else {
+      state.prismDispatchSkinId = shipId;
+      state.abilityCooldown = 0;
+      if (key === 'e') activateAbility();
+      else {
+        const qCooldownFields = {
+          aurora:'auroraLinkCooldown', aegis:'aegisOrbitCooldown', eclipse:'eclipseParadoxCooldown',
+          chronos:'chronosEchoCooldown', redshift:'redshiftPerimeterCooldown', flashblade:'flashTrailCooldown',
+          tempest:'tempestTideCooldown', saurion:'dinoStampedeRecharge', flamestorm:'flameStormQCooldown'
+        };
+        const cooldownField = qCooldownFields[shipId];
+        if (cooldownField) state[cooldownField] = 0;
+        activateSecondaryAbility();
+        if (cooldownField && shipId !== 'tempest' && shipId !== 'saurion') state[cooldownField] = 0;
+      }
+      state.prismDispatchSkinId = '';
+      if (slot === 'q') state.abilityCooldown = previousECooldown;
+      if (slot === 'e') state.prismQCooldown = previousQCooldown;
+      if (!hasDeveloperPerks() && !isHorizonReturn) setPrismSlotCooldown(slot, shipId === 'mahoraga' ? key === 'q' ? mahoragaSlashCooldownDuration() : 14 : shipId === 'megumi' && key === 'q' ? 45 : prismCooldownDuration());
+      if (!isHorizonReturn) prismCopiedEffect(shipId);
+    }
+    state.prismDispatchSlot = '';
+    updateAbilityButton();
+  }
+  function activateSecondaryAbility() {
+    if (currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) return;
+    if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
+    if (currentSkin().id === 'chronos' && state.chronosUlt) { activateChronosCompressorMark(); return; }
+    if (currentSkin().id === 'training') { activateFerrumInvestida(); return; }
+    if (currentSkin().noAbilities) return;
+    if (currentSkin().id === 'prisma' && !state.prismDispatchSkinId) { activatePrismAbilityChoice('q'); return; }
+    if (currentSkin().id === 'mahoraga') { activateMahoragaWorldSlash(); return; }
+    if (currentSkin().id === 'megumi') { startMegumiSummon(); return; }
+    if (currentSkin().id === 'aurora') activateAuroraLink();
+    else if (currentSkin().id === 'aegis') activateAegisOrbit();
+    else if (currentSkin().id === 'eclipse') activateEclipseParadox();
+    else if (currentSkin().id === 'chronos') activateChronosEcho();
+    else if (currentSkin().id === 'redshift') activateRedshiftPerimeter();
+    else if (currentSkin().id === 'flashblade') activateFlashTrail();
+    else if (currentSkin().id === 'saurion') activateDinoStampede();
+    else if (currentSkin().id === 'saurion-primal') summonSaurionCreature('q');
+    else if (currentSkin().id === 'tempest') activateTempestTide();
+    else if (currentSkin().id === 'flamestorm') activateFlameStormVortex();
+    else if (currentSkin().id === 'vulture') activateVultureQ();
+  }
+  function vultureUltPowerActive() { return currentSkin().id === 'vulture' && state.vultureUltPhase === 'power' && state.vultureEvolutionTime > 0; }
+  function vultureUltCollapseActive() { return currentSkin().id === 'vulture' && state.vultureUltPhase === 'collapse' && state.vultureEvolutionTime > 0; }
+  function vultureFoldCooldownDuration() { return Math.max(22, Math.min(24, Number(state.abilityBaseCooldown) || 24)); }
+  function vulturePulseCooldownDuration() { return Math.max(2.25, 3 - upgradeLevel('vulturePulseCooldown') * .25); }
+  function vulturePulseRadius() { return mobileSize(74 + state.vulturePulseRadiusBonus); }
+  function activateVultureFold() {
+    const empowered = vultureUltPowerActive();
+    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !empowered) || state.vultureFoldCharges <= 0) return false;
+    state.vultureFoldCharges--;
+    if (state.vultureFoldCharges <= 0) {
+      if (hasDeveloperPerks()) state.vultureFoldCharges = 3;
+      else state.vultureFoldRecharge = vultureFoldCooldownDuration();
+    }
+    const angle = Number.isFinite(state.player.moveAngle) ? state.player.moveAngle : Number.isFinite(state.player.angle) ? state.player.angle : -Math.PI / 2;
+    const start = { x:state.player.x, y:state.player.y };
+    const range = Math.min(mobileSize((285 + state.vultureFoldRangeBonus) * (empowered ? 1.8 : 1)), Math.hypot(state.width, state.height) * .78);
+    state.player.x = clamp(state.player.x + Math.cos(angle) * range, state.player.radius + 8, state.width - state.player.radius - 8);
+    state.player.y = clamp(state.player.y + Math.sin(angle) * range, state.player.radius + 8, state.height - state.player.radius - 8);
+    state.vultureCloakTime = 2;
+    state.effects.push({ type:'vulture-fold', x:start.x, y:start.y, life:.42, total:.42, color:'#ff7133' });
+    state.effects.push({ type:'vulture-fold', x:state.player.x, y:state.player.y, life:.5, total:.5, color:'#ffd16c' });
+    if (empowered) {
+      const end = { x:state.player.x, y:state.player.y };
+      state.effects.push({ type:'vulture-fold-strike', x1:start.x, y1:start.y, x2:end.x, y2:end.y, width:mobileSize(24), life:.42, total:.42 });
+      for (const enemy of state.enemies) {
+        if (enemy.dead || distanceToSegment(enemy, start, end) > enemy.r + mobileSize(20)) continue;
+        damageEnemy(enemy, enemy.kind === 'boss' ? 15 : 24, true);
+        if (!enemy.dead) enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .55 : .9);
+        burst(enemy.x, enemy.y, '#ff9d3f', enemy.kind === 'boss' ? 14 : 10, 125);
+      }
+      burst((start.x + end.x) / 2, (start.y + end.y) / 2, '#ffe5a2', 18, 170);
+    }
+    burst(start.x, start.y, '#ff7133', 12, 125);
+    burst(state.player.x, state.player.y, '#ffd16c', 16, 145);
+    toast(empowered ? 'PROPULSÃO ASCENDENTE · ALCANCE E IMPACTO AMPLIADOS' : 'DOBRA ESPACIAL · CAMUFLAGEM CÓSMICA');
+    updateAbilityButton();
+    return true;
+  }
+  function vultureTargets() {
+    return state.enemies.filter((enemy) => !enemy.dead)
+      .sort((a, b) => (a.kind === 'boss' ? -1 : 0) - (b.kind === 'boss' ? -1 : 0) || distance(state.player, a) - distance(state.player, b));
+  }
+  function vultureQDoubleTapAvailable() {
+    return currentSkin().id === 'vulture' && state.mode === 'playing' && state.vultureScrap > 0 && state.vultureQLastTapAt > 0 && performance.now() - state.vultureQLastTapAt <= VULTURE_Q_DOUBLE_TAP_MS && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0;
+  }
+  function fireVultureGravityShot({ forced = false, charged = false, combo = false, energyCharge = 0, scrapCharge = 0 } = {}) {
+    const target = vultureTargets()[0] || null;
+    const aimAngle = target
+      ? Math.atan2(target.y - state.player.y, target.x - state.player.x)
+      : Number.isFinite(state.player.moveAngle) ? state.player.moveAngle : state.player.angle || -Math.PI / 2;
+    const empowered = forced || charged || combo;
+     const energyBonus = 18 * clamp(energyCharge, 0, 1);
+     const scrapBonus = 2.5 * clamp(scrapCharge, 0, 8);
+     const shotDamage = (charged ? 50 : forced ? 32 : 13) + energyBonus + scrapBonus;
+     state.effects.push({ type:'vulture-horizon-shot', x:state.player.x + Math.cos(aimAngle) * mobileSize(18), y:state.player.y + Math.sin(aimAngle) * mobileSize(18), angle:aimAngle, target, hit:false, forced, charged:empowered, damage:shotDamage + state.vulturePulseDamageBonus, impactRadius:vulturePulseRadius() * (empowered ? 1.5 : 1), life:.82, total:.82 });
+    state.effects.push({ type:'vulture-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(empowered ? 125 : 85), life:empowered ? .48 : .35, total:empowered ? .48 : .35 });
+    burst(state.player.x, state.player.y, '#ff7133', empowered ? 30 : 18, empowered ? 190 : 125);
+    burst(state.player.x, state.player.y, '#ffd16c', empowered ? 16 : 8, 95);
+    if (forced) toast('SOBRECARGA · MÍSSIL GRAVITACIONAL FORÇADO');
+    else if (charged) toast('MÍSSIL CARREGADO · 8 SUCATAS · +' + Math.round(energyBonus + scrapBonus) + ' DE DANO EXTRA');
+    else if (combo) toast('Q DUPLO · MÍSSIL REFORÇADO · −' + scrapCharge + ' SUCATAS · +' + Math.round(energyBonus + scrapBonus) + ' DE DANO');
+    else toast('MÍSSIL GRAVITACIONAL · +' + Math.round(energyBonus + scrapBonus) + ' DE ENERGIA/SUCATA');
+    tone(empowered ? 105 : 165, empowered ? .4 : .25, 'sawtooth', .05);
+  }
+  function triggerVultureOverload() {
+    const energyCharge = clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1);
+    const scrapCharge = state.vultureScrap;
+    state.vultureScrap = 0;
+    state.vultureCannonCharge = 0;
+    state.vultureOverloadCountdown = 0;
+    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
+    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    state.shields = 0;
+    state.tempShields = 0;
+    state.aegisBarrierCharges = 0;
+    state.aegisBarrierTime = 0;
+    state.vultureOverloadTime = 1.8;
+    state.vultureVulnerableTime = 2.6;
+    state.vultureVulnerableHitCooldown = 0;
+    state.vultureCloakTime = 0;
+    state.invulnerable = 0;
+    fireVultureGravityShot({ forced:true, energyCharge, scrapCharge });
+    state.vultureQCooldown = hasDeveloperPerks() ? 0 : vulturePulseCooldownDuration();
+    updateHud();
+  }
+  function activateVultureQ() {
+    const doubleTap = vultureQDoubleTapAvailable();
+    const empoweredPhase = vultureUltPowerActive();
+    const hasFullCharge = state.vultureScrap >= 8 && state.vultureOverloadCountdown > 0;
+    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !empoweredPhase) || (empoweredPhase ? state.vultureQCooldown > 0 : !hasFullCharge && !doubleTap && state.vultureQCooldown > 0) || state.vultureOverloadTime > 0 || (!empoweredPhase && !doubleTap && state.effects.some((effect) => effect.type === 'vulture-horizon-shot' && effect.life > 0))) return;
+    const currentEnergyCharge = clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1);
+    const energyCharge = doubleTap ? Math.max(currentEnergyCharge, state.vultureQStoredEnergyCharge || 0) : currentEnergyCharge;
+    const scrapCharge = state.vultureScrap;
+    if (empoweredPhase) {
+      fireVultureGravityShot({ charged:true, energyCharge, scrapCharge:8 });
+      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    } else if (hasFullCharge) {
+      fireVultureGravityShot({ charged:true, energyCharge, scrapCharge });
+      state.vultureScrap = 0;
+      state.vultureOverloadCountdown = 0;
+      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    } else if (doubleTap) {
+      fireVultureGravityShot({ combo:true, energyCharge, scrapCharge });
+      state.vultureScrap = 0;
+      state.vultureOverloadCountdown = 0;
+      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    } else {
+      fireVultureGravityShot({ energyCharge, scrapCharge:0 });
+      state.vultureQLastTapAt = performance.now();
+      state.vultureQStoredEnergyCharge = energyCharge;
+    }
+    state.vultureCannonCharge = 0;
+    state.vultureQCooldown = empoweredPhase ? 2 : hasDeveloperPerks() ? 0 : vulturePulseCooldownDuration();
+    recordAchievementEvent('ship-ability', 'vulture');
+    updateHud();
+  }
+  function activateVultureAbsorption() {
+    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || state.vultureEvolutionTime > 0 || state.vultureOverloadTime > 0) return false;
+    if (state.vultureAbsorbCooldown > 0) { toast('ABSORÇÃO RECARREGANDO · ' + Math.ceil(state.vultureAbsorbCooldown) + 's'); return false; }
+    if (state.vultureScrap < 3) { toast('ABSORÇÃO INDISPONÍVEL · PRECISA DE 3 SUCATAS'); return false; }
+    if (!canRestoreShield()) { toast('ESCUDOS NO LIMITE · SUCATA PRESERVADA'); return false; }
+    state.vultureScrap -= 3;
+    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    restoreOneShield();
+    if (state.vultureScrap < 8) state.vultureOverloadCountdown = 0;
+    state.vultureAbsorbCooldown = 3.2;
+    state.effects.push({ type:'vulture-absorb-field', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(128), rotation:0, life:.82, total:.82 });
+    burst(state.player.x, state.player.y, '#ff9a45', 20, 135);
+    burst(state.player.x, state.player.y, '#ffe0a0', 9, 72);
+    toast('ABSORÇÃO DE DESTROÇOS · −3 SUCATAS · +1 ESCUDO');
+    tone(620, .22, 'triangle', .05);
+    updateHud();
+    return true;
+  }
+  function beginVultureQPress(source, pointerId = null) {
+    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !vultureUltPowerActive()) || state.vultureOverloadTime > 0 || state.vultureQPressStartedAt) return false;
+    state.vultureQPressStartedAt = performance.now();
+    state.vultureQPressSource = source;
+    state.vultureQPressPointerId = pointerId;
+    state.vultureQPressHoldTriggered = false;
+    return true;
+  }
+  function finishVultureQPress(source, pointerId = null, allowTap = true) {
+    if (!state.vultureQPressStartedAt || state.vultureQPressSource !== source || (source === 'pointer' && state.vultureQPressPointerId !== pointerId)) return false;
+    const held = state.vultureQPressHoldTriggered || performance.now() - state.vultureQPressStartedAt >= 460;
+    const holdTriggered = state.vultureQPressHoldTriggered;
+    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
+    if (!held && allowTap) activateVultureQ();
+    else if (held && !holdTriggered && allowTap) { if (vultureUltPowerActive()) activateVultureQ(); else activateVultureAbsorption(); }
+    updateAbilityButton();
+    return true;
+  }
+  function updateVultureQPress() {
+    if (!state.vultureQPressStartedAt || state.vultureQPressHoldTriggered || performance.now() - state.vultureQPressStartedAt < 460) return;
+    if (vultureUltPowerActive()) return;
+    state.vultureQPressHoldTriggered = true;
+    activateVultureAbsorption();
+    updateAbilityButton();
+  }
+  function activateVultureUltimate() {
+    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || state.vultureScrap < 8 || state.vultureOverloadCountdown <= 0 || state.vultureOverloadTime > 0 || state.vultureEvolutionTime > 0) return;
+    state.vultureScrap = 0;
+    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
+    state.vultureOverloadCountdown = 0;
+    state.vultureCloakTime = 0;
+    state.vultureEvolutionTime = VULTURE_ULT_POWER_SECONDS + VULTURE_ULT_COLLAPSE_SECONDS;
+    state.vultureUltPowerTime = VULTURE_ULT_POWER_SECONDS;
+    state.vultureUltPhase = 'power';
+    state.vultureUltPulseCooldown = .35;
+    state.vultureFoldCharges = 3;
+    state.vultureFoldRecharge = 0;
+    state.vultureQCooldown = 0;
+    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
+    state.effects.push({ type:'vulture-transform', x:state.player.x, y:state.player.y, followPlayer:true, rotation:0, life:2.05, total:2.05, performanceOptimized:true });
+    state.vultureBurstResolving = true;
+    state.vultureBurstParticleBudget = 0;
+    try {
+      burst(state.player.x, state.player.y, '#ff8b35', 58, 245);
+      burst(state.player.x, state.player.y, '#ffe0a0', 30, 175);
+    } finally {
+      state.vultureBurstResolving = false;
+      state.vultureBurstParticleBudget = 0;
+    }
+    toast('DEVORADORA DE ESTRELAS · FORMA ASCENDENTE POR 10s');
+    tone(86, .58, 'sawtooth', .055);
+    recordAchievementEvent('ship-ability', 'vulture');
+    updateHud();
+  }
+  function beginVultureCollapse() {
+    if (state.vultureUltPhase !== 'power' || state.vultureEvolutionTime <= 0) return;
+    state.vultureUltPhase = 'collapse';
+    state.vultureUltPowerTime = 0;
+    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
+    state.vultureCloakTime = 0;
+    state.effects.push({ type:'vulture-ult-field', x:state.player.x, y:state.player.y, radius:Math.min(state.width, state.height) * .62, pulseCooldown:.25, rotation:0, life:VULTURE_ULT_COLLAPSE_SECONDS, total:VULTURE_ULT_COLLAPSE_SECONDS });
+    burst(state.player.x, state.player.y, '#ff9e3d', 34, 205);
+    burst(state.player.x, state.player.y, '#fff0bc', 18, 142);
+    toast('CAMPO DE COLAPSO · MOVA-SE POR 6s');
+    tone(74, .5, 'sawtooth', .05);
+    updateHud();
+  }
+  function activeVultureUltField() {
+    if (currentSkin().id !== 'vulture' || !vultureUltCollapseActive()) return null;
+    return state.effects.find((effect) => effect.type === 'vulture-ult-field' && effect.life > 0) || null;
+  }
+  function finishVultureUltimate() {
+    if (currentSkin().id !== 'vulture') return;
+    state.vultureUltPhase = 'idle';
+    state.vultureUltPowerTime = 0;
+    state.vultureEvolutionTime = 0;
+    const field = state.effects.find((effect) => effect.type === 'vulture-ult-field');
+    const origin = field || state.player;
+    const radius = Math.min(state.width, state.height) * .62;
+    state.effects.push({ type:'vulture-ult-burst', x:origin.x, y:origin.y, radius, life:1.05, total:1.05, performanceOptimized:true });
+    state.vultureBurstResolving = true;
+    state.vultureBurstParticleBudget = 0;
+    state.deferHudUpdates = true;
+    try {
+      for (const enemy of state.enemies) {
+        if (enemy.dead || distance(origin, enemy) > radius + enemy.r) continue;
+        damageEnemy(enemy, enemy.kind === 'boss' ? 18 : 28, true);
+      }
+      burst(origin.x, origin.y, '#ffe0a0', 44, 275);
+      burst(origin.x, origin.y, '#ff7330', 30, 235);
+    } finally {
+      state.vultureBurstResolving = false;
+      state.vultureBurstParticleBudget = 0;
+      state.deferHudUpdates = false;
+    }
+    toast('DEVORADORA DE ESTRELAS · EXPLOSÃO FINAL');
+    tone(72, .46, 'sawtooth', .05);
+    updateHud();
+  }
+  function spawnVultureScrapPickup(x, y) {
+    if (currentSkin().id !== 'vulture' || state.vultureScrap >= 8 || state.vultureEvolutionTime > 0) return;
+    const scrapType = Math.floor(randomUnit('loot') * vultureScrapSprites.length);
+    state.pickups.push({ x, y, kind:'vulture-scrap', scrapType, r:mobileSize(13), life:18, spin:random(-.35,.35,'loot') });
+  }
+  function flameStormVortexCooldownDuration() { return Math.max(18, 24 - upgradeLevel('cooldown') * 1.2); }
+  function flameStormVortexRadius() { return mobileSize(265 + upgradeLevel('flameStormVortexCore') * 12); }
+  function flameStormVortexPulseDamage() { return 3.4 + upgradeLevel('flameStormVortexCore') * .15; }
+  function flameStormVortexVisualOpacity(effect) {
+    const elapsed = effect.total - effect.life;
+    const fadeDuration = Math.min(.85, effect.total);
+    const fadeStart = effect.total - fadeDuration;
+    return elapsed <= fadeStart ? 1 : clamp((effect.total - elapsed) / fadeDuration, 0, 1);
+  }
+  function activateFlameStormVortex() {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormQCooldown > 0 || state.effects.some((effect) => effect.type === 'flamestorm-vortex' && effect.life > 0)) return;
+    const skin = currentSkin();
+    state.flameStormQCooldown = hasDeveloperPerks() ? 0 : flameStormVortexCooldownDuration();
+    state.flameStormQIntangible = 5.7;
+    state.invulnerable = Math.max(state.invulnerable, state.flameStormQIntangible);
+    state.effects.push({ type:'flamestorm-vortex', x:state.player.x, y:state.player.y, life:5, total:5, radius:flameStormVortexRadius(), damageClock:.08, rotation:0 });
+    burst(state.player.x, state.player.y, '#ff2c32', 48, 235);
+    burst(state.player.x, state.player.y, '#ffc07a', 22, 155);
+    recordAchievementEvent('ship-ability', skin.id);
+    toast('VÓRTICE CARMESIM · INIMIGOS E TIROS ATRAÍDOS');
+    tone(118, .36, 'sawtooth', .045);
+    updateAbilityButton();
+  }
+  function activateFlameStormBoost() {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.abilityCooldown > 0 || state.flameStormDash?.life > 0) return;
+    const skin = currentSkin();
+    const angle = Number.isFinite(state.player.angle) ? state.player.angle : -Math.PI / 2;
+    state.flameStormDash = { life:5, total:5, angle };
+    state.abilityCooldown = hasDeveloperPerks() ? 0 : state.abilityBaseCooldown || skin.cooldown;
+    state.effects.push({ type:'flamestorm-trail', x:state.player.x, y:state.player.y, life:5.3, total:5.3, width:mobileSize(7), damage:(7.5 + upgradeLevel('flameStormDashCore') * .4) * state.abilityPower, points:[{ x:state.player.x, y:state.player.y }], hitCooldowns:new Map(), ownerDash:state.flameStormDash });
+    burst(state.player.x, state.player.y, '#ff312e', 24, 185);
+    burst(state.player.x, state.player.y, '#ffd07b', 14, 125);
+    recordAchievementEvent('ship-ability', skin.id);
+    toast('PROPULSÃO INFERNAL · 5s · INTANGÍVEL · RICOCHETE E DIREÇÃO CONTROLÁVEL');
+    tone(196, .24, 'sawtooth', .05);
+    updateAbilityButton();
+  }
+  function deactivateMahoragaForm({ expired = false, deathReturn = false } = {}) {
+    if (!state.megumiTransformed || !['playing','paused','upgrade'].includes(state.mode)) return false;
+    const originalShip = skins.find((skin) => skin.id === (state.megumiTransformSource === 'prisma' ? 'prisma' : 'megumi')) || skins[0];
+    state.megumiTransformed = false;
+    state.megumiFormWavesRemaining = 0;
+    state.megumiSummonCooldown = mahoragaFormCooldownDuration;
+    state.megumiTransformSource = '';
+    state.megumiSummonPhase = 'idle';
+    state.mahoragaParryWindow = 0;
+    state.mahoragaParryCooldown = 0;
+    state.mahoragaShieldHitCooldown = 0;
+    state.mahoragaAdaptationVisualTime = 0;
+    resetMahoragaAdaptationCycle();
+    state.player.color = originalShip.color; state.player.accent = originalShip.accent; state.player.shape = originalShip.shape;
+    hideMahoragaMaxReveal();
+    toast(deathReturn ? 'MAHORAGA PROTEGEU SUA ÚLTIMA VIDA · 1 VIDA · RECARGA 45s' : expired ? 'MAHORAGA RECUA · LIMITE DE 10 ONDAS · RECARGA 45s' : 'NAVE NORMAL RESTAURADA · RECARGA 45s');
+    updateEquippedShip(); updateControlUI(); updateHud();
+    return true;
+  }
+  function startMegumiSummon() {
+    if (state.mode !== 'playing' || state.megumiSummonPhase === 'cinematic' || state.megumiSummonCooldown > 0) return;
+    recordAchievementEvent('ship-ability', 'megumi');
+    state.megumiSummonCooldown = 0;
+    state.megumiFormWavesRemaining = 0;
+    state.megumiSummonPhase = 'cinematic';
+    state.megumiTransformSource = state.selectedSkin === 'prisma' ? 'prisma' : 'megumi';
+    state.megumiTransformed = false;
+    state.keys.clear(); state.pointer.active = false; releaseAnalog();
+    if (ui.pause) ui.pause.disabled = true;
+    if (ui.stop) ui.stop.disabled = true;
+    cancelAnimationFrame(state.raf); state.raf = 0;
+    if (ui.megumiCutscene) { ui.megumiCutscene.hidden = false; ui.megumiCutscene.setAttribute('aria-hidden', 'false'); }
+    tone(72, .52, 'sawtooth', .06);
+    updateAbilityButton();
+    megumiCutsceneTimer = window.setTimeout(() => {
+      megumiCutsceneTimer = 0;
+      if (state.megumiSummonPhase !== 'cinematic' || state.mode !== 'playing') return;
+      if (ui.megumiCutscene) { ui.megumiCutscene.hidden = true; ui.megumiCutscene.setAttribute('aria-hidden', 'true'); }
+      state.megumiSummonPhase = 'active';
+      state.megumiTransformed = true;
+      state.megumiFormWavesRemaining = mahoragaFormWaveLimit;
+      resetMahoragaAdaptationCycle();
+      state.mahoragaReviveUsed = false;
+      playMahoragaAdaptationSound();
+      state.abilityCooldown = 0;
+      state.mahoragaParryCooldown = 0; state.mahoragaParryWindow = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaSlashCooldown = 0;
+      if (ui.pause) ui.pause.disabled = false;
+      if (ui.stop) ui.stop.disabled = false;
+      burst(state.player.x, state.player.y, '#b99bdd', 38, 210);
+      burst(state.player.x, state.player.y, '#f1ecff', 16, 150);
+      toast('MAHORAGA DESPERTO · 10 ONDAS · 1 VIDA EXTRA · G OU BOTÃO PARA VOLTAR');
+      tone(440, .36, 'triangle', .055);
+      updateAbilityButton(); updateEquippedShip(); updateControlUI(); updateHud();
+      state.lastTime = performance.now();
+      state.raf = requestAnimationFrame(frame);
+    }, 2550);
+  }
+  function activateMegumiTechnique() {
+    if (state.mode !== 'playing' || state.megumiSummonPhase === 'cinematic') return;
+    if (!hasDeveloperPerks() && state.abilityCooldown > 0) return;
+    const technique = megumiTechnique();
+    recordAchievementEvent('ship-ability', 'megumi');
+    state.abilityCooldown = hasDeveloperPerks() ? 0 : megumiTechniqueCooldownDuration();
+    if (technique.id === 'rabbits') {
+      const strengths = [2.6, 1.9, 1.45, 1.05, .72];
+      state.megumiRabbits = Array.from({ length: 5 }, (_, index) => {
+        const angle = random(-Math.PI, Math.PI, 'ability');
+        const radius = random(18, 58, 'ability');
+        return { x:clamp(state.player.x + Math.cos(angle) * radius, 20, state.width - 20), y:clamp(state.player.y + Math.sin(angle) * radius, 20, state.height - 20), angle:random(-Math.PI, Math.PI, 'ability'), speed:random(105, 190, 'ability'), turn:random(.7, 1.8, 'ability'), turnTimer:random(.35, 1.2, 'ability'), fireCooldown:random(.05, .5, 'ability'), life:7.5, total:7.5, damage:strengths[index] * state.abilityPower, index };
+      });
+      burst(state.player.x, state.player.y, '#c6b0ee', 30, 160);
+      toast('FUGA DOS COELHOS · 5 ISCAS ARMADAS');
+      tone(640, .15, 'triangle', .04);
+    } else if (technique.id === 'shadow') {
+      state.megumiCloakTime = 6.5;
+      state.megumiCloakLastX = state.player.x; state.megumiCloakLastY = state.player.y;
+      ui.stage?.classList.add('starfall-megumi-shadow-veil');
+      state.enemyBullets.forEach((bullet) => { if (!bullet.reflected) bullet.dead = true; });
+      burst(state.player.x, state.player.y, '#8f78bd', 26, 135);
+      state.effects.push({ type:'megumi-shadow-burst', x:state.player.x, y:state.player.y, radius:mobileSize(390), life:.8, total:.8 });
+      toast('OCULTAÇÃO NAS SOMBRAS · INVISÍVEL · ATRAVESSE AS BORDAS');
+      tone(180, .28, 'sine', .05);
+    } else {
+      const radius = mobileSize(365);
+      state.effects.push({ type:'megumi-nue-wave', x:state.player.x, y:state.player.y, radius, life:.88, total:.88 });
+      let hitCount = 0;
+      for (const enemy of state.enemies) {
+        if (enemy.dead || distance(state.player, enemy) > radius + enemy.r) continue;
+        const damage = (30 + Math.min(10, state.wave * .25)) * state.abilityPower;
+        damageEnemy(enemy, damage, true); hitCount++;
+        state.effects.push({ type:'megumi-nue-bolt', x1:state.player.x, y1:state.player.y, x2:enemy.x, y2:enemy.y, seed:randomUnit('ability'), life:.45, total:.45 });
+        burst(enemy.x, enemy.y, '#b9f4ff', enemy.kind === 'boss' ? 16 : 9, enemy.kind === 'boss' ? 150 : 105);
+      }
+      state.enemyBullets.forEach((bullet) => { if (!bullet.reflected && distance(state.player, bullet) < radius) bullet.dead = true; });
+      burst(state.player.x, state.player.y, '#89dcff', 56, 270); burst(state.player.x, state.player.y, '#f5faff', 22, 195);
+      toast('NUE · DESCARGA ELÉTRICA · ' + hitCount + ' ALVOS');
+      tone(940, .3, 'sawtooth', .055);
+    }
+    state.megumiTechnique = rollMegumiTechnique(technique.id);
+    updateAbilityButton();
+  }
+  function activateMahoragaAdaptation() {
+    if (state.mahoragaParryCooldown > 0) return;
+    recordAchievementEvent('ship-ability', 'mahoraga');
+    state.mahoragaParryWindow = 3;
+    state.mahoragaParryCooldown = 3;
+    state.mahoragaAdaptationVisualTime = 3;
+    burst(state.player.x, state.player.y, '#f1d38a', 20, 135);
+    burst(state.player.x, state.player.y, '#eef3ee', 12, 92);
+    let specialAdaptation = false;
+    if (state.mahoragaWheelReady) {
+      const adaptedType = state.mahoragaLastType || 'projectile';
+      state.mahoragaWheelReady = false;
+      state.mahoragaWheelSegments = 0;
+      advanceMahoragaAdaptation(adaptedType, true);
+      specialAdaptation = true;
+    }
+    updateAbilityButton();
+    toast(specialAdaptation ? 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s · ' + mahoragaAttackName(state.mahoragaResistanceType) + ' −' + Math.round(state.mahoragaResistancePower * 100) + '% ATÉ ONDA ' + state.mahoragaResistanceUntilWave : 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s');
+    tone(720, .12, 'triangle', .045);
+  }
+  function playMahoragaAdaptationSound() {
+    try {
+      mahoragaAdaptationAudio.pause();
+      mahoragaAdaptationAudio.currentTime = 0;
+      const playback = mahoragaAdaptationAudio.play();
+      if (playback?.catch) playback.catch(() => {});
+    } catch { /* A reprodução pode estar bloqueada pelo navegador. */ }
+  }
+  function activateMahoragaWorldSlash() {
+    if (state.mode !== 'playing' || (state.mahoragaSlashCooldown > 0 && !hasDeveloperPerks())) return;
+    state.mahoragaSlashCooldown = hasDeveloperPerks() ? 0 : mahoragaSlashCooldownDuration();
+    const angle = state.player.angle ?? -Math.PI / 2;
+    const directionX = Math.cos(angle); const directionY = Math.sin(angle);
+    const edgeDistances = [
+      directionX > .0001 ? (state.width - state.player.x) / directionX : directionX < -.0001 ? state.player.x / -directionX : Infinity,
+      directionY > .0001 ? (state.height - state.player.y) / directionY : directionY < -.0001 ? state.player.y / -directionY : Infinity
+    ];
+    const originOffset = state.player.radius * 1.05;
+    const maxTravel = Math.max(mobileSize(70), Math.min(...edgeDistances) - originOffset + mobileSize(26));
+    const waveWidth = mobileSize(40);
+    state.effects.push({
+      type:'mahoraga-world-wave', x:state.player.x, y:state.player.y, angle, originOffset, curveDepth:mobileSize(76),
+      travel:0, maxTravel, elapsed:0, travelDuration:.54, waveWidth,
+      halfSpan:Math.hypot(state.width, state.height) * 1.1,
+      life:.88, total:.88, hitEnemies:new Set(), maxTargets:8, targetsHit:0, markedTargets:0, destroyedBullets:0, completed:false
+    });
+    burst(state.player.x + directionX * originOffset, state.player.y + directionY * originOffset, '#fff5d9', 14, 120);
+    burst(state.player.x, state.player.y, '#f1d38a', 28, 210);
+    toast('ESPADA DA EXTERMINAÇÃO · TALHO MUNDIAL A CAMINHO');
+    tone(110, .48, 'sawtooth', .07);
+    updateAbilityButton();
+  }
+  function mahoragaSlashCooldownDuration() {
+    const prismBonus = state.selectedSkin === 'prisma' ? state.prismCooldownBonus : state.mahoragaSlashCooldownBonus;
+    return Math.max(8, 12 - prismBonus);
+  }
+  function megumiTechniqueCooldownDuration(additionalCooldownUpgrades = 0) {
+    const cooldownUpgrades = Math.min(5, upgradeLevel('cooldown') + additionalCooldownUpgrades);
+    return Math.max(15, 20 - cooldownUpgrades);
+  }
+  function auroraLinkDuration() { return Math.min(9, 7 + state.auroraLinkDurationBonus); }
+  function auroraLinkMaxTargets() { return Math.min(10, 8 + state.auroraLinkTargetBonus); }
+  function auroraLinkPulseDamage() { return 1.8 + state.auroraLinkDamageBonus; }
+  function auroraLinkCooldownDuration() { return Math.max(18, 24 - upgradeLevel('auroraLinkCooldown') * 2); }
+  function auroraLinkChain() {
+    const first = nearestEnemy();
+    if (!first) return [];
+    const chain = [first];
+    const reach = Math.max(mobileSize(230), state.width * .34);
+    while (chain.length < auroraLinkMaxTargets()) {
+      const from = chain[chain.length - 1];
+      const next = state.enemies.filter((enemy) => !enemy.dead && !chain.includes(enemy))
+        .map((enemy) => ({ enemy, gap: distance(from, enemy) }))
+        .filter((entry) => entry.gap <= reach)
+        .sort((a, b) => a.gap - b.gap)[0]?.enemy;
+      if (!next) break;
+      chain.push(next);
+    }
+    return chain;
+  }
+  function emitAuroraLinkPulse() {
+    const chain = auroraLinkChain();
+    if (state.auroraLink) state.auroraLink.targets = chain;
+    if (!chain.length) return;
+    const hasEffectiveHit = chain.some((enemy) => enemy && !enemy.dead && enemy.hp > 0);
+    for (let index = 0; index < chain.length; index++) {
+      const enemy = chain[index];
+      if (enemy.dead) continue;
+      const bossScale = enemy.kind === 'boss' ? .72 : 1;
+      damageEnemy(enemy, auroraLinkPulseDamage() * state.abilityPower * bossScale, true);
+      state.effects.push({ type: 'aurora-link-node', x: enemy.x, y: enemy.y, life: .25, total: .25, phase: index });
+      burst(enemy.x, enemy.y, index % 2 ? '#bffff5' : '#7df7e8', enemy.kind === 'boss' ? 5 : 3, 48);
+      if (index > 0) {
+        const from = chain[index - 1];
+        const dx = enemy.x - from.x; const dy = enemy.y - from.y;
+        const bend = ((index % 2) ? 1 : -1) * Math.min(22, Math.hypot(dx, dy) * .12);
+        state.effects.push({ type: 'aurora-link', x1: from.x, y1: from.y, x2: enemy.x, y2: enemy.y, cx: (from.x + enemy.x) / 2 - dy / (Math.hypot(dx, dy) || 1) * bend, cy: (from.y + enemy.y) / 2 + dx / (Math.hypot(dx, dy) || 1) * bend, life: .34, total: .34, phase: index });
+      }
+    }
+    if (hasEffectiveHit && state.auroraLink && !state.auroraLink.ultChargeAwarded) {
+      state.auroraLink.ultChargeAwarded = true;
+      gainAuroraUltCharge();
+    }
+    tone(740, .06, 'sine', .014);
+  }
+  function activateAuroraLink() {
+    if (currentSkin().id !== 'aurora' || state.mode !== 'playing' || state.auroraLink?.life > 0) return;
+    const developerProfile = hasDeveloperPerks();
+    if (!developerProfile && state.auroraLinkCooldown > 0) return;
+    const duration = auroraLinkDuration();
+    const targets = auroraLinkChain();
+    state.auroraLink = { life: duration, total: duration, pulseTimer: .08, targets, ultChargeAwarded: false };
+    state.auroraLinkCooldown = developerProfile ? 0 : auroraLinkCooldownDuration();
+    state.effects.push({ type: 'aurora-link-start', x: state.player.x, y: state.player.y, life: .5, total: .5, phase: 0 });
+    state.effects.push({ type: 'aurora-link-wave', x: state.player.x, y: state.player.y, radius: Math.hypot(state.width, state.height) * 1.08, life: 1.12, total: 1.12, phase: 0 });
+    burst(state.player.x, state.player.y, '#7df7e8', 16, 92);
+    burst(state.player.x, state.player.y, '#bffff5', 8, 68);
+    recordAchievementEvent('ship-ability', 'aurora');
+    toast('ELO ESTELAR · ATÉ ' + auroraLinkMaxTargets() + ' ALVOS');
+    tone(610, .17, 'sine', .035);
+    updateAbilityButton();
+  }
+  function activateFerrumRam() {
+    if (currentSkin().id !== 'training' || state.mode !== 'playing') return;
+    if (state.ferrumRam || state.ferrumRamCharges > 0 || state.ferrumPressure < FERRUM_MAX_PRESSURE) return;
+    state.ferrumPressure = 0;
+    state.ferrumRamCharges = FERRUM_RAM_USES;
+    state.ferrumRam = { phase:'transformed', blocks:0 };
+    state.ferrumECharges = FERRUM_E_USES;
+    state.ferrumCountershock = null;
+    tone(735, .052, 'square', .023);
+    tone(1120, .14, 'triangle', .035);
+    state.effects.push({ type:'ferrum-transformation', x:state.player.x, y:state.player.y, life:1.15, total:1.15, followPlayer:true, rotation:0 });
+    burst(state.player.x, state.player.y, '#d6e3ef', 22, 125);
+    burst(state.player.x, state.player.y, '#ffffff', 12, 72);
+    toast('FERRUM TRANSFORMADA · 5 Q · 3 E · SEM RECARGA');
+    updateFerrumHud();
+    updateAbilityButton();
+  }
+  function activateFerrumInvestida() {
+    if (currentSkin().id !== 'training' || state.mode !== 'playing' || state.ferrumRam?.phase !== 'transformed' || state.ferrumRamCharges <= 0) return;
+    state.ferrumRamCharges -= 1;
+    state.ferrumRam = { phase:'dash', angle:state.player.angle, time:.62, hit:new Set(), blocks:0 };
+    tone(105, .17, 'sawtooth', .035);
+    updateFerrumHud();
+    updateAbilityButton();
+  }
+  function finishFerrumDash() {
+    state.ferrumRam = state.ferrumRamCharges > 0 ? { phase:'transformed', blocks:0 } : null;
+    updateFerrumHud();
+    updateAbilityButton();
+  }
 
+  function activateFerrumCountershock() {
+    if (currentSkin().id !== 'training' || state.mode !== 'playing' || state.ferrumRam?.phase !== 'transformed' || state.ferrumRamCharges <= 0 || state.ferrumECharges <= 0 || state.ferrumCountershock) return;
+    state.ferrumECharges -= 1;
+    burst(state.player.x, state.player.y, '#e5edf6', 12, 86);
+    finishFerrumCountershock();
+  }
+
+  function finishFerrumCountershock() {
+    const player = state.player;
+    const radius = mobileSize(205);
+    state.ferrumCountershock = null;
+    updateFerrumHud();
+    state.effects.push({ type:'ferrum-countershock-wave', x:player.x, y:player.y, radius, life:.48, total:.48 });
+    let pushed = 0;
+    for (const enemy of state.enemies) {
+      if (enemy.dead) continue;
+      const dx = enemy.x - player.x, dy = enemy.y - player.y;
+      const gap = Math.hypot(dx, dy);
+      if (gap > radius + enemy.r) continue;
+      const angle = gap > .001 ? Math.atan2(dy, dx) : random(0, Math.PI * 2, 'ability');
+      const distanceScale = clamp(1 - gap / (radius + enemy.r), .35, 1);
+      const massScale = enemy.kind === 'boss' ? .24 : enemy.isMiniBoss ? .48 : 1;
+      const shove = mobileSize(118) * distanceScale * massScale;
+      enemy.x = clamp(enemy.x + Math.cos(angle) * shove, enemy.r, state.width - enemy.r);
+      enemy.y = clamp(enemy.y + Math.sin(angle) * shove, enemy.r, state.height - enemy.r);
+      enemy.ramCooldown = Math.max(enemy.ramCooldown || 0, .65);
+      burst(enemy.x, enemy.y, '#dce8f5', enemy.kind === 'boss' ? 5 : 3, 48);
+      pushed++;
+    }
+    let deflected = 0;
+    for (const bullet of state.enemyBullets) {
+      if (bullet.dead || bullet.reflected || bullet.explosive || bullet.fuse != null || bullet.bounces > 0 || bullet.turnRate || bullet.homingTime > 0) continue;
+      if (distance(bullet, player) > radius + bullet.r) continue;
+      const target = state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => distance(bullet, a) - distance(bullet, b))[0];
+      const radial = Math.atan2(bullet.y - player.y, bullet.x - player.x);
+      const aimed = target ? Math.atan2(target.y - bullet.y, target.x - bullet.x) : radial;
+      const angle = aimed + (randomUnit('ability') - .5) * .72;
+      const speed = clamp(Math.hypot(bullet.vx, bullet.vy) || 300, 260, 440);
+      bullet.vx = Math.cos(angle) * speed;
+      bullet.vy = Math.sin(angle) * speed;
+      bullet.damage = Math.min(3, Math.max(1, bullet.damage || 1));
+      bullet.color = '#e1ebf5';
+      bullet.reflected = true;
+      bullet.reflectLife = 1.8;
+      bullet.explosive = false;
+      bullet.fuse = null;
+      bullet.blastRadius = 0;
+      bullet.bounces = 0;
+      bullet.tempestTideSweep = null;
+      bullet.tempestTideTargeted = false;
+      deflected++;
+    }
+    tone(185, .22, 'sawtooth', .045);
+    toast('CONTRACHOQUE · ' + pushed + ' INIMIGOS AFASTADOS · ' + deflected + ' TIROS DESVIADOS');
+    updateAbilityButton();
+  }
+
+  function advanceFerrumCountershock(dt) {
+    const shield = state.ferrumCountershock;
+    if (!shield) return;
+    const secondsShown = Math.ceil(shield.time);
+    shield.time = Math.max(0, shield.time - dt);
+    if (shield.time <= 0) finishFerrumCountershock();
+    else if (Math.ceil(shield.time) !== secondsShown) updateAbilityButton();
+  }
+
+  // First contact along a swept path, in units of distance from its start.
+  function ferrumContactDistance(x, y, dirX, dirY, travel, target, radius) {
+    const dx = target.x - x, dy = target.y - y;
+    const forward = dx * dirX + dy * dirY;
+    const side = dx * dirY - dy * dirX;
+    if (Math.abs(side) > radius) return Infinity;
+    const halfChord = Math.sqrt(Math.max(0, radius * radius - side * side));
+    if (forward + halfChord < 0 || forward - halfChord > travel) return Infinity;
+    return Math.max(0, forward - halfChord);
+  }
+
+  function blockFerrumCountershockShot(bullet, travelTime) {
+    const shield = state.ferrumCountershock;
+    if (!shield || shield.blocked >= 3 || bullet.explosive || bullet.fuse != null || bullet.bounces > 0 || bullet.turnRate || bullet.homingTime > 0 || bullet.reflected) return false;
+    const speed = Math.hypot(bullet.vx, bullet.vy);
+    if (!speed) return false;
+    const player = state.player;
+    const dirX = bullet.vx / speed, dirY = bullet.vy / speed;
+    const hit = ferrumContactDistance(bullet.x, bullet.y, dirX, dirY, speed * travelTime, player, player.radius * 1.85 + bullet.r);
+    if (!Number.isFinite(hit)) return false;
+    const x = bullet.x + dirX * hit, y = bullet.y + dirY * hit;
+    const rx = x - player.x, ry = y - player.y;
+    const facing = rx * Math.cos(player.angle) + ry * Math.sin(player.angle);
+    if (facing < Math.hypot(rx, ry) * .55 || rx * dirX + ry * dirY >= 0) return false;
+    bullet.dead = true;
+    shield.blocked++;
+    burst(x, y, '#edf5ff', 7, 82);
+    tone(530 + shield.blocked * 95, .055, 'triangle', .026);
+    updateAbilityButton();
+    return true;
+  }
+
+  function advanceFerrumDash(dt) {
+    const ram = state.ferrumRam;
+    const player = state.player;
+    const dirX = Math.cos(ram.angle), dirY = Math.sin(ram.angle);
     const startX = player.x, startY = player.y;
     const travel = mobileSize(1120 + Math.min(3, upgradeLevel('ferrumDashRange')) * 161.3) * Math.min(ram.time, dt);
     const wallX = dirX > 0 ? state.width - 17 : 17;
