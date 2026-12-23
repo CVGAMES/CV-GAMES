@@ -1707,3 +1707,33 @@ body.cv-starfall-page .starfall-controls .starfall-stop-button { display: none !
   .starfall-chronos-activation-clock.is-activating { width:min(82vw,23rem); }
 }
 @media(prefers-reduced-motion:reduce) { .starfall-chronos-ult.is-ready,.starfall-chronos-activation-clock.is-activating,.starfall-stage.starfall-chronos-time-stopped::after { animation:none; } }
+
+/* Flame Storm: five-segment Blade Tempest charge and G activation. */
+.starfall-flamestorm-ult-meter[hidden],.starfall-flamestorm-ult[hidden] { display:none !important; }
+.starfall-flamestorm-ult-meter { position:absolute; z-index:2; right:.65rem; bottom:.55rem; display:block; width:min(46vw,16rem); height:3.45rem; overflow:hidden; border:1px solid rgba(255,149,140,.64); border-radius:1rem .42rem 1rem .42rem; background:linear-gradient(110deg,rgba(46,14,25,.96),rgba(16,19,35,.98) 55%,rgba(23,24,43,.94)); box-shadow:0 0 16px rgba(255,54,60,.25),inset 0 0 16px rgba(255,68,75,.12); pointer-events:none; }
+.starfall-flamestorm-ult-meter::before { position:absolute; inset:0; content:""; opacity:.55; background:linear-gradient(125deg,transparent 0 20%,rgba(255,70,67,.18) 20% 21%,transparent 21% 78%,rgba(95,176,255,.18) 78% 79%,transparent 79%); }
+.starfall-flamestorm-ult-core { position:absolute; left:.48rem; top:.48rem; display:grid; width:2.35rem; height:2.35rem; place-items:center; border:1px solid rgba(255,203,159,.8); border-radius:50%; background:radial-gradient(circle,#ffb55d 0%,#c92c3b 42%,#261c31 72%); color:#fff1cc; font-size:1.3rem; text-shadow:0 0 10px #ff7864; box-shadow:0 0 12px rgba(255,80,70,.35); }
+.starfall-flamestorm-ult-label { position:absolute; top:.35rem; left:3.1rem; color:#ffb7ad; font-size:.52rem; font-weight:950; letter-spacing:.16em; text-shadow:0 0 8px rgba(255,65,67,.45); }
+.starfall-flamestorm-ult-segments { position:absolute; left:3.05rem; right:2.2rem; top:1.25rem; bottom:.53rem; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.2rem; }
+.starfall-flamestorm-ult-segments i { position:relative; display:block; overflow:hidden; transform:skewX(-14deg); border:1px solid rgba(255,183,173,.48); border-radius:.12rem; background:rgba(255,255,255,.07); }
+.starfall-flamestorm-ult-segments i::before { position:absolute; inset:0; width:var(--charge-fill,0%); content:""; background:linear-gradient(180deg,#fff4d8 0%,#ff875e 38%,#e52c49 100%); box-shadow:0 0 9px rgba(255,71,65,.82); transition:width .18s ease; }
+.starfall-flamestorm-ult-count { position:absolute; right:.4rem; top:50%; transform:translateY(-22%); color:#fff0d7; font-size:.61rem; font-weight:950; text-shadow:0 1px 3px #180c17,0 0 8px #ff5556; }
+.starfall-flamestorm-ult-meter.is-charged { border-color:#ffd9a6; box-shadow:0 0 18px rgba(255,83,65,.75),inset 0 0 18px rgba(255,94,77,.22); }
+.starfall-flamestorm-ult-meter.is-active { border-color:rgba(255,113,120,.9); }
+.starfall-flamestorm-ult { position:absolute; z-index:3; right:.85rem; bottom:4.25rem; display:flex; align-items:center; justify-content:center; width:11rem; min-width:11rem; height:4.4rem; padding:0 2.3rem 0 2.7rem; overflow:hidden; border:1px solid rgba(255,142,126,.68); border-radius:1rem .35rem 1rem .35rem; background:linear-gradient(112deg,rgba(62,16,28,.96),rgba(29,22,41,.98) 60%,rgba(21,36,56,.96)); color:#fff1d2; font-size:.67rem; font-weight:950; letter-spacing:.08em; opacity:.4; filter:drop-shadow(0 0 7px rgba(255,70,65,.25)); cursor:pointer; touch-action:manipulation; transition:opacity .18s ease,filter .18s ease,transform .18s ease; }
+.starfall-flamestorm-ult img { position:absolute; left:.18rem; top:50%; width:2.6rem; height:2.6rem; object-fit:contain; transform:translateY(-50%); }
+.starfall-flamestorm-ult small { position:absolute; z-index:1; top:.12rem; right:.12rem; display:grid; width:1rem; height:1rem; place-items:center; border:1px solid rgba(255,221,187,.9); border-radius:50%; background:#65202a; color:#fff4df; font-size:.56rem; font-weight:950; }
+.starfall-flamestorm-ult.is-ready { opacity:.98; animation:starfall-flamestorm-ready 1.15s ease-in-out infinite alternate; }
+.starfall-flamestorm-ult.is-ready:hover,.starfall-flamestorm-ult.is-ready:focus-visible { opacity:1; filter:drop-shadow(0 0 16px rgba(255,109,83,.9)); transform:translateY(-1px); }
+.starfall-flamestorm-ult:disabled { cursor:not-allowed; }
+@keyframes starfall-flamestorm-ready { from { filter:drop-shadow(0 0 5px rgba(255,89,75,.26)); } to { filter:drop-shadow(0 0 16px rgba(255,148,103,.82)); } }
+@media(max-width:700px) {
+  .starfall-game-panel.is-flamestorm-hud .starfall-flamestorm-ult-meter:not([hidden]) { position:fixed; right:max(.35rem,env(safe-area-inset-right)); bottom:calc(max(1rem,calc(env(safe-area-inset-bottom,0px) + .85rem)) + var(--mobile-skill-button-size) + .7rem); width:min(46vw,11rem); height:2.75rem; z-index:10000; }
+  .starfall-game-panel.is-flamestorm-hud .starfall-flamestorm-ult-core { left:.34rem; top:.41rem; width:1.85rem; height:1.85rem; font-size:1rem; }
+  .starfall-game-panel.is-flamestorm-hud .starfall-flamestorm-ult-label { top:.3rem; left:2.35rem; font-size:.44rem; }
+  .starfall-game-panel.is-flamestorm-hud .starfall-flamestorm-ult-segments { left:2.3rem; right:1.78rem; top:1.05rem; bottom:.44rem; gap:.12rem; }
+  .starfall-game-panel.is-flamestorm-hud .starfall-flamestorm-ult-count { right:.27rem; font-size:.52rem; }
+  body[data-cv-starfall-state="playing"] .starfall-flamestorm-ult:not([hidden]) { position:fixed; left:max(.65rem,env(safe-area-inset-left)); right:auto; bottom:max(1rem,env(safe-area-inset-bottom)); width:8.2rem; min-width:8.2rem; height:3.3rem; z-index:10002; }
+  body[data-cv-starfall-state="playing"] .starfall-flamestorm-ult small { top:-.2rem; right:-.12rem; }
+}
+@media(prefers-reduced-motion:reduce) { .starfall-flamestorm-ult.is-ready { animation:none; filter:drop-shadow(0 0 10px rgba(255,124,92,.7)); } }

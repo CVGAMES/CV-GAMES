@@ -129,6 +129,11 @@
   const flameStormDashFrames = [new Image(), new Image()];
   flameStormDashFrames[0].src = new URL('flamestorm-e-frame-1.png', document.baseURI).href;
   flameStormDashFrames[1].src = new URL('flamestorm-e-frame-2.png', document.baseURI).href;
+  const flameStormUltSprites = Array.from({ length: 5 }, (_, index) => {
+    const image = new Image();
+    image.src = new URL('flamestorm-ult-blade-' + (index + 1) + '.png', document.baseURI).href;
+    return image;
+  });
   const tigrumRaptorSprite = new Image();
   tigrumRaptorSprite.src = new URL('tigrum-q-roar.png', document.baseURI).href;
   const saurionShipFrames = Array.from({ length: 6 }, (_, index) => {
@@ -180,6 +185,11 @@
     button: $('[data-tigrum-ult]'), meter: $('[data-tigrum-ult-meter]'),
     segments: Array.from(document.querySelectorAll('[data-tigrum-ult-segment]')),
     count: $('[data-tigrum-ult-count]')
+  };
+  const flameStormUltUI = {
+    button: $('[data-flamestorm-ult]'), meter: $('[data-flamestorm-ult-meter]'),
+    segments: Array.from(document.querySelectorAll('[data-flamestorm-ult-segment]')),
+    count: $('[data-flamestorm-ult-count]')
   };
   let rankAdminSessionActive = false;
   let rankAdminBusy = false;
@@ -234,7 +244,7 @@
     { id: 'prisma', name: 'Prisma Real', color: '#59e9f2', accent: '#ffe29a', ability: 'Núcleo Prisma', abilityShort: 'PRISMA', cooldown: 28, cooldownQ: 28, shape: 'prism', secret: true, description: 'Nave secreta do CV STARFALL. Configure uma habilidade para E e outra para Q no Arquivo de Ecos, aberto pela tecla G. Esta nave não envia resultados ao placar.' },
     { id: 'mahoraga', name: 'Mahoraga', color: '#c9d0cf', accent: '#e4c477', ability: 'Adaptação Divina', abilityShort: 'ADAPTAÇÃO', cooldown: 3, cooldownQ: 12, shape: 'mahoraga', hiddenFromHangar: true, description: 'Forma interna da Umbra. E reduz 89% do dano por 3 segundos e recarrega por 3 segundos após o escudo terminar. Adapta-se a cada tipo de ataque após 3 impactos e mantém as resistências por até 10 ondas: até 70% normalmente e 80% na adaptação especial da roda.' },
     { id: 'megumi', name: 'Umbra', color: '#373448', accent: '#a99acb', ability: 'Ritual Umbral', abilityShort: 'UMBRAL', cooldown: 20, cooldownQ: 45, shape: 'megumi', secret: true, allowedProfiles: ['poder'], description: 'Nave secreta. E sorteia uma técnica sombria: Fuga dos Coelhos, Ocultação nas Sombras ou explosão elétrica de Nue. O ícone mostra a variação; a recarga do E cai de 20 para 15 segundos com cinco melhorias. Q invoca o Guardião com a cutscene; a forma Mahoraga dura dez ondas completas e, ao terminar, entra em recarga de 45 segundos.' },
-    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar.' },
+    { id: 'flamestorm', name: 'Flame Storm', color: '#ff302e', accent: '#ffd0cb', ability: 'Propulsão Infernal', abilityShort: 'PROPULSÃO', cooldown: 18, cooldownQ: 24, shape: 'flamestorm', secret: true, profileRestricted: true, allowedProfiles: ['poder'], description: 'Nave especial. E: avança por 5 segundos com impulso flamejante e fica intangível, rebate nas paredes e aceita correções de direção; os dois quadros de fogo ocupam o lugar da nave e o rastro fere inimigos. A recarga do E cai de 18 para 15 segundos com três Condensadores. Q: cria um vórtice carmesim por 5 segundos, puxa inimigos e absorve tiros próximos após atraí-los; a nave fica invulnerável durante o vórtice e por 0,7s após ele terminar. G: Tempestade de Lâminas transforma a nave em cinco discos ricocheteantes imunes por 11 segundos.' },
     { id: 'vulture', name: 'Vulture', color: '#ff7133', accent: '#ffbd67', ability: 'Dobra Espacial', abilityShort: 'DOBRA', cooldown: 24, cooldownQ: 24, shape: 'vulture', secret: true, allowedProfiles: ['poder'], description: 'Os tiros automáticos mantêm o ritmo normal enquanto a energia carrega. Ao usar Q, o míssil soma a carga acumulada e recebe dano adicional proporcional às sucatas; com 8 sucatas, Q consome as 8 e lança um míssil mais forte. Segure Q para absorver 3 sucatas e recuperar 1 escudo. E mantém três dobras. G gasta 8 sucatas: a forma ascendente dura 10s com Q carregado e E ampliado; depois, o campo final segura os inimigos por 6s antes da explosão.' }
   ];
   const secondaryAbilityNames = Object.freeze({ training:'Investida Ferrum', aurora:'Elo Estelar', aegis:'Órbitas Sentinelas', chronos:'Ecos do Futuro', tempest:'Maré Reversa', flashblade:'Rastro de Ruptura', redshift:'Perímetro de Cerco', eclipse:'Paradoxo Absoluto', saurion:'Investida do Tigre', 'saurion-primal':'Arsenal Jurássico', prisma:'Dobra de Horizonte', mahoraga:'Espada da Exterminação', megumi:'Ritual do Guardião', flamestorm:'Vórtice Carmesim', vulture:'Míssil gravitacional / Absorção' });
@@ -256,7 +266,7 @@
     prisma: { e:'O Núcleo Prisma concentra luz diante da nave e libera uma onda de impacto. Inimigos próximos recebem dano e são afastados; chefes resistem parcialmente ao empurrão. Melhorias ampliam o raio, o dano e reduzem a recarga. Você também pode escolher outra habilidade no Arquivo de Ecos.', q:'A Dobra de Horizonte grava a posição da nave por 4 segundos. Ative novamente para retornar ao ponto marcado, ganhar proteção breve e liberar uma onda de chegada que causa dano e desorganiza inimigos próximos. Melhorias ampliam a janela até 6 segundos e fortalecem a onda. O espaço Q também pode receber outra habilidade escolhida.' },
     mahoraga: { e:'Adaptação Divina · reduz 89% do dano por 3s e recarrega por 3s após o escudo terminar. Cada impacto preenche a roda; 3 ataques iguais ativam resistência de até 70% por até 10 ondas. A roda completa concede adaptação especial de até 80%. Repetir uma adaptação máxima mantém o efeito, mas não zera a recarga do E.', q:'Espada da Exterminação · envia um talho curvo que atravessa a arena em uma faixa, destrói os tiros que cruza e atinge até oito inimigos. Causa 20 de dano no primeiro alvo e 10 nos seguintes, com dano reduzido contra chefes; as marcas ampliam em 10% o próximo golpe. Recarga de 12s.' },
     megumi: { e:'A cada uso, a nave sorteia uma técnica: Fuga dos Coelhos cria cinco iscas armadas que atraem inimigos; Ocultação nas Sombras deixa você invisível, permite atravessar as bordas, mantém seus tiros sombrios e deixa você recolher recursos; Nue libera uma explosão elétrica em área. O ícone mostra a próxima técnica. Recarga de 20 segundos, reduzida até 15 segundos com cinco melhorias.', q:'Invoca o Guardião com uma cutscene sombria. Depois do ritual, a forma Mahoraga dura dez ondas completas e concede uma vida extra. Ao retornar à Umbra, inicia uma recarga de 45 segundos antes de poder invocar novamente.' },
-    flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.' },
+    flamestorm: { e:'Propulsão Infernal · avanço flamejante e intangível por 5 segundos, com ricochetes e controle de direção. O tempo de intangibilidade permanece inalterado. Recarga de 18s, reduzida até 15s.', q:'Vórtice Carmesim · dura 5 segundos, puxa inimigos e absorve tiros próximos após 0,52s. A nave mantém os 5,7 segundos de invulnerabilidade já existentes. O Núcleo Carmesim amplia levemente raio e dano. Recarga de 24s, reduzida até 18s.', g:'Tempestade de Lâminas · acertos de tiros e habilidades carregam cinco segmentos. Ao ativar, cinco beyblades imunes giram e ricocheteiam por toda a arena durante 11s, ferindo e desviando inimigos. A nave desaparece e E, Q, movimento e disparos ficam suspensos até o fim.' },
     'saurion-primal': { e:'Chamado Primal · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; cada espécie tem sua própria recarga de 18–36s depois que sai de campo. Até dois dinossauros diferentes podem atuar ao mesmo tempo.', q:'Arsenal Jurássico · sorteia uma espécie aleatória. Q e E têm recargas independentes de 18s, reduzidas para 15s enquanto o bônus de combate estiver ativo; a mesma espécie nunca ocupa os dois espaços ao mesmo tempo.' },
     vulture: { e:'Dobra Espacial · tem 3 cargas; cada uso teleporta na direção do movimento, deixa a nave camuflada por 2s e faz inimigos perderem o alvo e pararem de atirar. As cargas voltam juntas em 22–24s. Na forma ascendente, o alcance aumenta 1,8× e atravessar inimigos causa 24 de dano (15 em chefes), com atordoamento breve.', q:'Míssil Gravitacional · os tiros automáticos continuam normais. A energia do canhão se carrega até 100% em 3s e se soma ao dano do Q. Toque Q uma vez para disparar com a energia guardada; toque duas vezes em até 0,75s para somar a energia do primeiro disparo e consumir toda a sucata disponível, ganhando 2,5 de dano por peça (até +20). Com 8 sucatas e a contagem ativa, um toque lança o míssil carregado e consome as 8. Segure Q por meio segundo para absorver 3 sucatas e recuperar 1 escudo, se houver espaço; recarga da absorção: 3,2s.' }
   });
@@ -299,6 +309,15 @@
   const TIGRUM_ULTIMATE_LEAP_INTERVAL = .34;
   const TIGRUM_ULTIMATE_LEAP_DAMAGE = 1.05;
   const TIGRUM_ULTIMATE_FINAL_DAMAGE = 1.55;
+  const FLAMESTORM_ULTIMATE_CHARGE_MAX = 5;
+  const FLAMESTORM_ULTIMATE_CHARGE_INTERVAL = .34;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_HIT = .085;
+  const FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY = .17;
+  const FLAMESTORM_ULTIMATE_DURATION = 11;
+  const FLAMESTORM_ULTIMATE_BLADE_DAMAGE = 3.2;
+  const FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE = .32;
+  const FLAMESTORM_ULTIMATE_BLADE_SPEED = 650;
+  const FLAMESTORM_ULTIMATE_HIT_INTERVAL = .4;
   const SAURION_UTAH_PACK_SIZE = 4;
   const SAURION_UTAH_PIN_DURATION = 3;
   const SAURION_UTAH_POUNCE_SPEED = 760;
@@ -420,7 +439,7 @@
     flashbladeUltCharge: 0, flashbladeUltChargeGate: 0, flashbladeUlt: null,
     tigrumUltCharge: 0, tigrumUltChargeGate: 0, tigrumUlt: null,
     saurionSummonCooldownE: 0, saurionSummonCooldownQ: 0, saurionSpeciesCooldowns: {}, saurionSummons: [], saurionUltCharge:0, saurionUltChargeGate:0, saurionDinoUltChargeGate:0, saurionUlt:null, saurionAnkylShieldCooldown:0, saurionPlayerBuffCooldown:0, saurionRexRageCooldown:0, saurionPlayerBuffTime: 0, saurionPlayerDamageBuff: 0, saurionPlayerFireRateBuff: 0,
-    flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null,
+    flameStormQCooldown: 0, flameStormQIntangible: 0, flameStormDash: null, flameStormUltCharge:0, flameStormUltChargeGate:0, flameStormUlt:null,
     vultureQCooldown: 0, vultureCannonCharge: 0, vultureQLastTapAt:0, vultureQStoredEnergyCharge:0, vultureCloakTime: 0, vultureEvolutionTime: 0, vultureUltPowerTime:0, vultureUltPhase:'idle', vultureUltPulseCooldown:0, vultureAbsorbCooldown:0, vultureFoldCharges:3, vultureFoldRecharge:0, vultureQPressStartedAt:0, vultureQPressSource:'', vultureQPressPointerId:null, vultureQPressHoldTriggered:false, vultureFoldRangeBonus: 0, vulturePulseRadiusBonus: 0, vulturePulseDamageBonus: 0, vultureScrap:0, vultureOverloadCountdown:0, vultureOverloadTime:0, vultureVulnerableTime:0, vultureVulnerableHitCooldown:0,
     chronosEcho: null, chronosEchoQueue: [], chronosEchoCooldown: 0, chronosEchoDurationBonus: 0, chronosEchoDamageBonus: 0, chronosUltCharge:0, chronosUlt:null,
     mode: 'intro', lastTime: 0, raf: 0, width: 800, height: 560, dpr: 1,
@@ -2386,6 +2405,7 @@
     ui.panel?.classList.toggle('is-chronos-hud', skin.id === 'chronos');
     ui.panel?.classList.toggle('is-tempest-hud', skin.id === 'tempest');
     ui.panel?.classList.toggle('is-flashblade-hud', skin.id === 'flashblade');
+    ui.panel?.classList.toggle('is-flamestorm-hud', skin.id === 'flamestorm');
     const silhouettes = { classic: 'M20 3 L34 35 L20 28 L6 35 Z', blade: 'M20 2 L24 16 L36 33 L20 27 L4 33 L16 16 Z', wing: 'M20 2 L25 16 L37 30 L25 27 L20 38 L15 27 L3 30 L15 16 Z', shield: 'M20 2 L32 17 L29 32 L20 37 L11 32 L8 17 Z', ring: 'M20 3 L34 35 L20 28 L6 35 Z', reflector: 'M20 2 L33 10 L37 23 L28 34 L20 38 L12 34 L3 23 L7 10 Z', prism: 'M20 2 L34 13 L30 31 L20 38 L10 31 L6 13 Z', training: 'M20 2 L25 12 L38 28 L29 27 L25 36 L20 32 L15 36 L11 27 L2 28 L15 12 Z', megumi:'M20 2 L27 15 L37 27 L27 25 L23 36 L20 31 L17 36 L13 25 L3 27 L13 15 Z', mahoraga: 'M20 10 L23 13 L30 14 L36 18 L33 22 L29 20 L28 26 L24 25 L22 33 L20 36 L18 33 L16 25 L12 26 L11 20 L7 22 L4 18 L10 14 L17 13 Z' };
     ui.equippedShip.style.setProperty('--skin-color', skin.color);
     const equippedIcon = skin.shape === 'eclipse'
@@ -2434,6 +2454,7 @@
     updateAbilityButton();
     updateAuroraUltHud();
     updateFlashbladeUltHud();
+    updateFlameStormUltHud();
   }
   function normalizeDamageCounterPosition(position) {
     const rawX = Number(position?.x); const rawY = Number(position?.y);
@@ -2755,6 +2776,7 @@
     updateAbilityButton();
     updateAuroraUltHud();
     updateFlashbladeUltHud();
+    updateFlameStormUltHud();
   }
   function formatTime(seconds) {
     const value = Math.max(0, Math.floor(seconds));
@@ -2794,6 +2816,7 @@
     updateSaurionUltHud();
     updateTigrumUltHud();
     updateChronosUltHud();
+    updateFlameStormUltHud();
   }
   function updateVultureChargeMeter() {
     if (!ui.vultureChargeMeter) return;
@@ -3117,6 +3140,7 @@
       : 'Carga da Supercélula · ' + chargeLabel + ' de 6 segmentos');
     meter.classList.toggle('is-charged', ready);
     meter.classList.toggle('is-active', active);
+    meter.title = active ? 'Tempestade de Lâminas · ' + Math.ceil(ultimate.life) + 's restantes' : 'Acerte inimigos com os disparos, E e Q para carregar cinco segmentos';
     button.disabled = !ready || state.mode !== 'playing';
     button.classList.toggle('is-ready', ready && state.mode === 'playing');
     button.classList.toggle('is-active', active);
@@ -3486,6 +3510,204 @@
     }
     if (ultimate.life <= 0) finishTigrumUltimate();
   }
+  function updateFlameStormUltHud() {
+    const { button, meter, segments, count } = flameStormUltUI;
+    if (!meter || !button) return;
+    const show = currentSkin().id === 'flamestorm' && ['playing','paused','upgrade'].includes(state.mode);
+    const charge = clamp(Number(state.flameStormUltCharge) || 0, 0, FLAMESTORM_ULTIMATE_CHARGE_MAX);
+    const ultimate = state.flameStormUlt;
+    const active = Boolean(ultimate?.life > 0);
+    const ready = charge >= FLAMESTORM_ULTIMATE_CHARGE_MAX && !active;
+    meter.hidden = !show;
+    button.hidden = !show || !ready;
+    if (!show) return;
+    const meterCharge = active ? clamp(ultimate.life / ultimate.total, 0, 1) * FLAMESTORM_ULTIMATE_CHARGE_MAX : charge;
+    segments.forEach((segment, index) => {
+      const fill = clamp(meterCharge - index, 0, 1);
+      segment.style.setProperty('--charge-fill', (fill * 100) + '%');
+      segment.classList.toggle('is-filled', fill >= 1);
+      segment.classList.toggle('is-partial', fill > 0 && fill < 1);
+    });
+    const label = Number.isInteger(charge) ? String(charge) : charge.toFixed(1).replace('.', ',');
+    if (count) count.textContent = active ? Math.ceil(ultimate.life) + 's' : label + '/5';
+    meter.setAttribute('aria-valuenow', String(meterCharge));
+    meter.setAttribute('aria-label', active
+      ? 'Tempestade de Lâminas ativa · ' + Math.ceil(ultimate.life) + ' segundos restantes · cinco discos em campo'
+      : 'Carga da Tempestade de Lâminas · ' + label + ' de 5 segmentos');
+    meter.classList.toggle('is-charged', ready);
+    meter.classList.toggle('is-active', active);
+    button.disabled = !ready || state.mode !== 'playing';
+    button.classList.toggle('is-ready', ready && state.mode === 'playing');
+    button.setAttribute('aria-label', 'Ativar Tempestade de Lâminas · tecla G');
+    button.title = ready
+      ? 'G · Tempestade de Lâminas · cinco discos ricocheteiam e ferem inimigos por 11 segundos'
+      : 'Acerte inimigos com disparos, E e Q para carregar os cinco segmentos';
+  }
+  function addFlameStormUltCharge(amount) {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormUlt?.life > 0 || !(amount > 0) || state.flameStormUltCharge >= FLAMESTORM_ULTIMATE_CHARGE_MAX) return;
+    const previous = state.flameStormUltCharge;
+    state.flameStormUltCharge = Math.min(FLAMESTORM_ULTIMATE_CHARGE_MAX, previous + amount);
+    updateFlameStormUltHud();
+    if (previous < FLAMESTORM_ULTIMATE_CHARGE_MAX && state.flameStormUltCharge >= FLAMESTORM_ULTIMATE_CHARGE_MAX) {
+      toast('TEMPESTADE DE LÂMINAS · G DISPONÍVEL');
+      tone(720, .22, 'sawtooth', .04);
+    }
+  }
+  function gainFlameStormUltCharge(fromAbility) {
+    if (state.flameStormUltChargeGate > 0 || state.flameStormUlt?.life > 0) return;
+    state.flameStormUltChargeGate = FLAMESTORM_ULTIMATE_CHARGE_INTERVAL;
+    addFlameStormUltCharge(fromAbility ? FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY : FLAMESTORM_ULTIMATE_CHARGE_ON_HIT);
+  }
+  function flameStormBladeImpact(x, y, ultimate, intensity = 1) {
+    state.effects.push({ type:'flamestorm-ult-impact', x, y, life:.25, total:.25, intensity, angle:random(0, Math.PI * 2, 'ability') });
+    burst(x, y, '#ff554b', state.performanceMode === 'light' ? 3 : 6, 60 + intensity * 28);
+    burst(x, y, '#ffe2a0', state.performanceMode === 'light' ? 2 : 3, 42 + intensity * 16);
+    if (ultimate.soundCooldown <= 0) {
+      tone(300 + Math.floor(random(0, 3, 'ability')) * 78, .09, 'triangle', .035);
+      ultimate.soundCooldown = .095;
+    }
+  }
+  function activateFlameStormUltimate() {
+    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormUltCharge < FLAMESTORM_ULTIMATE_CHARGE_MAX || state.flameStormUlt?.life > 0) return false;
+    const originX = state.player.x;
+    const originY = state.player.y;
+    state.flameStormUltCharge = 0;
+    state.flameStormDash = null;
+    state.flameStormQIntangible = 0;
+    state.bullets = [];
+    state.effects = state.effects.filter((effect) => !['flamestorm-trail','flamestorm-vortex'].includes(effect.type));
+    const initialRadius = mobileSize(64);
+    const bladeRadius = mobileSize(15);
+    const blades = Array.from({ length:5 }, (_, index) => {
+      const angle = index / 5 * Math.PI * 2 - Math.PI / 2;
+      const velocityAngle = angle + Math.PI * .67 + random(-.25, .25, 'ability');
+      const speed = FLAMESTORM_ULTIMATE_BLADE_SPEED * random(.9, 1.1, 'ability');
+      return {
+        index, x:originX + Math.cos(angle) * initialRadius, y:originY + Math.sin(angle) * initialRadius,
+        vx:Math.cos(velocityAngle) * speed, vy:Math.sin(velocityAngle) * speed,
+        radius:bladeRadius, spin:(index % 2 ? -1 : 1) * random(22, 30, 'ability'), rotation:angle,
+        hitCooldowns:new Map()
+      };
+    });
+    state.flameStormUlt = { life:FLAMESTORM_ULTIMATE_DURATION, total:FLAMESTORM_ULTIMATE_DURATION, blades, soundCooldown:0, hudRefresh:.1, pairCooldowns:new Map() };
+    state.pointer.active = false;
+    if (state.analog.active) releaseAnalog();
+    state.effects.push({ type:'flamestorm-ult-impact', x:originX, y:originY, life:.48, total:.48, intensity:2.2, angle:0 });
+    burst(originX, originY, '#ff403e', 24, 160);
+    burst(originX, originY, '#fff0c2', 10, 92);
+    toast('TEMPESTADE DE LÂMINAS · CINCO DISCOS EM RICOCHETE · 11s');
+    tone(170, .34, 'sawtooth', .05);
+    recordAchievementEvent('ship-ability', 'flamestorm');
+    updateFlameStormUltHud();
+    updateAbilityButton();
+    return true;
+  }
+  function finishFlameStormUltimate() {
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    const x = state.player.x;
+    const y = state.player.y;
+    state.flameStormUlt = null;
+    state.effects.push({ type:'flamestorm-ult-impact', x, y, life:.42, total:.42, intensity:2.8, angle:0 });
+    burst(x, y, '#ff413b', 22, 148);
+    burst(x, y, '#fff0c2', 10, 86);
+    toast('TEMPESTADE DE LÂMINAS · NAVE REINTEGRADA');
+    tone(210, .24, 'sawtooth', .045);
+    updateFlameStormUltHud();
+    updateAbilityButton();
+  }
+  function advanceFlameStormUltimate(dt) {
+    state.flameStormUltChargeGate = Math.max(0, state.flameStormUltChargeGate - dt);
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    ultimate.life = Math.max(0, ultimate.life - dt);
+    ultimate.soundCooldown = Math.max(0, ultimate.soundCooldown - dt);
+    ultimate.hudRefresh -= dt;
+    if (ultimate.hudRefresh <= 0) { ultimate.hudRefresh = .1; updateFlameStormUltHud(); }
+    const blades = ultimate.blades;
+    for (const blade of blades) {
+      blade.rotation += blade.spin * dt;
+      const previous = { x:blade.x, y:blade.y };
+      blade.x += blade.vx * dt;
+      blade.y += blade.vy * dt;
+      let wallHit = false;
+      if (blade.x < blade.radius) { blade.x = blade.radius; blade.vx = Math.abs(blade.vx); wallHit = true; }
+      else if (blade.x > state.width - blade.radius) { blade.x = state.width - blade.radius; blade.vx = -Math.abs(blade.vx); wallHit = true; }
+      if (blade.y < blade.radius) { blade.y = blade.radius; blade.vy = Math.abs(blade.vy); wallHit = true; }
+      else if (blade.y > state.height - blade.radius) { blade.y = state.height - blade.radius; blade.vy = -Math.abs(blade.vy); wallHit = true; }
+      if (wallHit) flameStormBladeImpact(blade.x, blade.y, ultimate, 1.1);
+      for (const enemy of state.enemies) {
+        if (enemy.dead) continue;
+        const hitRadius = blade.radius + enemy.r;
+        if (distanceToSegment(enemy, previous, blade) > hitRadius) continue;
+        const nextHitAt = blade.hitCooldowns.get(enemy) || 0;
+        if (state.elapsed >= nextHitAt) {
+          const bossScale = enemy.kind === 'boss' ? (enemy.isMiniBoss ? .45 : FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE) : 1;
+          damageEnemy(enemy, FLAMESTORM_ULTIMATE_BLADE_DAMAGE * bossScale * state.abilityPower, true);
+          blade.hitCooldowns.set(enemy, state.elapsed + FLAMESTORM_ULTIMATE_HIT_INTERVAL);
+          flameStormBladeImpact(blade.x, blade.y, ultimate, enemy.kind === 'boss' ? 1.3 : 1);
+        }
+        const segmentX = blade.x - previous.x, segmentY = blade.y - previous.y;
+        const segmentLengthSq = segmentX * segmentX + segmentY * segmentY || 1;
+        const segmentProgress = clamp(((enemy.x - previous.x) * segmentX + (enemy.y - previous.y) * segmentY) / segmentLengthSq, 0, 1);
+        const contactX = previous.x + segmentX * segmentProgress, contactY = previous.y + segmentY * segmentProgress;
+        const dx = contactX - enemy.x, dy = contactY - enemy.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = Math.hypot(blade.vx, blade.vy) || 1;
+        const nx = dist > .001 ? dx / dist : -blade.vx / speed;
+        const ny = dist > .001 ? dy / dist : -blade.vy / speed;
+        const velocityAlongNormal = blade.vx * nx + blade.vy * ny;
+        if (velocityAlongNormal < 0) { blade.vx -= 2 * velocityAlongNormal * nx; blade.vy -= 2 * velocityAlongNormal * ny; }
+        blade.x = enemy.x + nx * (hitRadius + 1);
+        blade.y = enemy.y + ny * (hitRadius + 1);
+      }
+      for (const [enemy, nextHitAt] of blade.hitCooldowns) if (!enemy || enemy.dead || nextHitAt < state.elapsed - 1) blade.hitCooldowns.delete(enemy);
+    }
+    for (let first = 0; first < blades.length; first++) for (let second = first + 1; second < blades.length; second++) {
+      const a = blades[first], b = blades[second];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const minimum = a.radius + b.radius;
+      let dist = Math.hypot(dx, dy);
+      if (dist >= minimum) continue;
+      if (dist < .001) { dx = 1; dy = 0; dist = 1; }
+      const nx = dx / dist, ny = dy / dist;
+      const overlap = minimum - dist;
+      a.x -= nx * overlap * .51; a.y -= ny * overlap * .51;
+      b.x += nx * overlap * .51; b.y += ny * overlap * .51;
+      const relative = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (relative > 0) { a.vx -= relative * nx; a.vy -= relative * ny; b.vx += relative * nx; b.vy += relative * ny; }
+      const key = first + ':' + second;
+      const lastImpact = ultimate.pairCooldowns.get(key) || -Infinity;
+      if (state.elapsed - lastImpact >= .16) {
+        ultimate.pairCooldowns.set(key, state.elapsed);
+        flameStormBladeImpact((a.x + b.x) / 2, (a.y + b.y) / 2, ultimate, 1.5);
+      }
+    }
+    if (ultimate.life <= 0) finishFlameStormUltimate();
+  }
+  function drawFlameStormUltimateBlades(timestamp) {
+    const ultimate = state.flameStormUlt;
+    if (!ultimate) return;
+    const fade = clamp(ultimate.life / .35, 0, 1);
+    for (const blade of ultimate.blades) {
+      const image = flameStormUltSprites[blade.index];
+      const size = blade.radius * 3.35;
+      ctx.save();
+      ctx.translate(blade.x, blade.y);
+      ctx.rotate(blade.rotation);
+      ctx.globalAlpha = fade;
+      ctx.globalCompositeOperation = 'source-over';
+      if (state.performanceMode !== 'light') { ctx.shadowColor = blade.index % 2 ? '#59caff' : '#ff4944'; ctx.shadowBlur = mobileSize(9); }
+      if (image.complete && image.naturalWidth) ctx.drawImage(image, -size / 2, -size / 2, size, size);
+      else {
+        const gradient = ctx.createRadialGradient(0, 0, blade.radius * .1, 0, 0, blade.radius * 1.5);
+        gradient.addColorStop(0, '#ffe6ac'); gradient.addColorStop(.45, blade.index % 2 ? '#4ca8ff' : '#ff4944'); gradient.addColorStop(1, '#311d2d');
+        ctx.fillStyle = gradient; ctx.strokeStyle = '#fff2d5'; ctx.lineWidth = mobileSize(2);
+        ctx.beginPath(); ctx.arc(0, 0, blade.radius * 1.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
   function tempestUltimateRadius() {
     return Math.min(mobileSize(400), Math.min(state.width, state.height) * .48);
   }
@@ -3740,6 +3962,7 @@
     const isFlameStorm = skin.id === 'flamestorm';
     const isVulture = skin.id === 'vulture';
     const flashbladeUltimateActive = skin.id === 'flashblade' && state.flashbladeUlt?.life > 0;
+    const flameStormUltimateActive = isFlameStorm && state.flameStormUlt?.life > 0;
     const isAurora = skin.id === 'aurora';
     const megumiE = megumiTechnique();
     const isSaurion = skin.id === 'saurion';
@@ -3763,7 +3986,7 @@
       ui.ability.style.setProperty('--ship-accent', skin.accent);
       ui.ability.style.setProperty('--ship-color-rgb', colorRgbTriplet(skin.color));
       ui.ability.style.setProperty('--ship-accent-rgb', colorRgbTriplet(skin.accent));
-      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
+      ui.ability.disabled = state.mode !== 'playing' || eclipseIntro || eclipseActive || state.megumiSummonPhase === 'cinematic' || flashbladeUltimateActive || flameStormUltimateActive || (isPrimalSaurion && !ready) || (isVulture && (vultureUltCollapseActive() || !ready)) || (!isVulture && !ready && !active);
       ui.ability.setAttribute('aria-pressed', String(active));
       if (isMahoraga) {
         if (ui.ability.firstChild !== mahoragaAdaptationIcon) ui.ability.replaceChildren(mahoragaAdaptationIcon);
@@ -3863,7 +4086,7 @@
       const vultureScrapBonus = Math.round(2.5 * clamp(state.vultureScrap, 0, 8));
        const qReady = isVulture ? state.vultureOverloadTime <= 0 && (vulturePowerPhase ? qCooldown <= 0 : !vultureCollapsePhase && (vultureChargedReady || vultureComboReady || qCooldown <= 0 || vultureAbsorptionReady)) : isPrimalSaurion ? !state.saurionUlt && saurionSummonCooldownLeft('q') <= 0 : (hasDeveloperPerks() && !isMegumi) || (isTempest && state.tempestTideCharges > 0) || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isMahoraga || isMegumi || isFlameStorm) && qCooldown <= 0) || (isSaurion && dinoCharges > 0);
       ui.eclipseQWrap.hidden = !showQ;
-      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || flashbladeUltimateActive || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
+      ui.eclipseQ.disabled = !showQ || state.mode !== 'playing' || flashbladeUltimateActive || (isFlameStorm && state.flameStormUlt?.life > 0) || vultureCollapsePhase || state.megumiSummonPhase === 'cinematic' || (isEclipse && state.eclipsePhase !== 'idle') || ((isAurora || isAegis || isEclipse || isChronos || isRedshift || isFlashblade || isFlameStorm || isVulture) && qActive && !vultureComboReady) || !qReady;
       if (isFlameStorm) ui.eclipseQ.textContent = flameStormVortexIcon;
       else ui.eclipseQ.textContent = isSaurion ? '' : isPrimalSaurion ? '🦖' : isAurora ? '✴' : isAegis ? '⬡' : isEclipse ? '⊗' : isChronos ? '◷' : isRedshift ? '△' : isFlashblade ? '✧' : isTempest ? '↗' : isMahoraga ? '斬' : isMegumi ? '召' : isVulture ? '✹' : '✦';
       ui.eclipseQ.classList.toggle('is-aurora', isAurora);
@@ -4159,6 +4382,8 @@
         ? 'E: Corte Flash · Q: Impulso · G: Dança Supersônica'
       : skin.id === 'saurion'
         ? 'E: Rugido de Garras · Q: Investida do Tigre · G: Caçada do Alfa'
+      : skin.id === 'flamestorm'
+        ? 'E: Propulsão Infernal · Q: Vórtice Carmesim · G: Tempestade de Lâminas'
       : 'Habilidade E: ' + skin.ability + ' · Habilidade Q: ' + secondaryAbilityNames[skin.id];
     ui.shipDetailsList.replaceChildren();
     const abilityDetails = [
@@ -4196,6 +4421,10 @@
     if (skin.id === 'saurion') abilityDetails.push([
       'ULTIMATE · G', 'Caçada do Alfa',
       shipAbilityDetails.saurion.g
+    ]);
+    if (skin.id === 'flamestorm') abilityDetails.push([
+      'ULTIMATE · G', 'Tempestade de Lâminas',
+      shipAbilityDetails.flamestorm.g
     ]);
     for (const [label, abilityName, copy] of abilityDetails) {
       const detail = document.createElement('section'); detail.className = 'starfall-rank-detail-card starfall-ship-detail-card';
@@ -4538,7 +4767,7 @@
     state.trainingDamageRemainder = 0;
     state.player = { x: state.width / 2, y: state.height * .78, radius: mobileSize(13), speed: skin.id === 'training' ? 234 : 260, damage: 1, fireRate: .34, spread: 1, angle: -Math.PI / 2, moveAngle: -Math.PI / 2, color: skin.color, accent: skin.accent, shape: skin.shape };
     state.upgrades = {}; state.abilityCooldown = 0; state.abilityBaseCooldown = skin.cooldown; state.abilityPower = 1; state.slowTime = 0; state.adminNoCooldown = isDeveloperProfile(); state.adminBuffsActive = false;
-    state.flameStormQCooldown = 0; state.flameStormQIntangible = 0; state.flameStormDash = null;
+    state.flameStormQCooldown = 0; state.flameStormQIntangible = 0; state.flameStormDash = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0; state.flameStormUlt = null;
     state.vultureQCooldown = 0; state.vultureCannonCharge = 0; state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0; state.vultureCloakTime = 0; state.vultureEvolutionTime = 0; state.vultureUltPowerTime = 0; state.vultureUltPhase = 'idle'; state.vultureUltPulseCooldown = 0; state.vultureAbsorbCooldown = 0; state.vultureFoldCharges = 3; state.vultureFoldRecharge = 0; state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false; state.vultureFoldRangeBonus = 0; state.vulturePulseRadiusBonus = 0; state.vulturePulseDamageBonus = 0; state.vultureScrap = 0; state.vultureOverloadCountdown = 0; state.vultureOverloadTime = 0; state.vultureVulnerableTime = 0; state.vultureVulnerableHitCooldown = 0;
     state.mahoragaParryWindow = 0; state.mahoragaParryCooldown = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaResistanceType = ''; state.mahoragaResistanceUntilWave = 0; state.mahoragaResistancePower = 0; state.mahoragaCycleStartWave = state.wave; state.mahoragaWheelSegments = 0; state.mahoragaWheelReady = false; state.mahoragaAdaptationVisualTime = 0; state.mahoragaSlashCooldown = 0; state.mahoragaSlashCooldownBonus = 0; state.mahoragaProgress = {}; state.mahoragaAdaptationLevels = {}; state.mahoragaAdaptationWaves = {}; state.mahoragaSpecialAdaptations = {}; state.mahoragaMaxRevealShown = {}; state.mahoragaDamageRemainders = {}; state.mahoragaLastType = ''; state.mahoragaDuplicateBuffTime = 0; state.mahoragaDuplicateBuffBonus = 0; state.mahoragaReviveUsed = false;
     hideMahoragaMaxReveal();
@@ -4555,6 +4784,7 @@
     state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.tempestUlt = null;
     state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0;
     state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
+    state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0;
     state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosEchoCooldown = 0; state.chronosEchoDurationBonus = 0; state.chronosEchoDamageBonus = 0; state.chronosUltCharge = 0; state.chronosUlt = null;
     if (isAllUpgradesProfile() && !state.dailyChallenge && !state.championshipRun) grantAllUpgrades();
     state.keys.clear(); state.pointer.active = false; releaseAnalog();
@@ -4595,7 +4825,7 @@
       moveAngle:Number.isFinite(Number(player.moveAngle)) ? Number(player.moveAngle) : state.player.moveAngle,
       color:currentSkin().color, accent:currentSkin().accent, shape:currentSkin().shape
     };
-    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
+    state.auroraLink = null; state.aegisOrbit = null; state.aegisUlt = null; state.aegisUltCharge = 0; state.aegisUltChargeGate = 0; state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0; state.chronosEcho = null; state.chronosEchoQueue = []; state.chronosUlt = null;
     state.prismHorizonAnchor = null; state.redshiftPerimeter = null; state.flashTrail = null;
     state.eclipseParadox = null; state.eclipsePhase = 'idle'; state.eclipseTime = 0; state.eclipseCutTimer = 0;
     state.reflectTime = 0; state.reflectContacts = new Set(); state.flashTrailContacts = new Set();
@@ -6070,7 +6300,7 @@
     updateHud();
   }
   function damagePlayer(amount = 1, attackType = 'projectile') {
-    if ((currentSkin().id === 'training' && state.ferrumRam?.phase === 'dash') || megumiShadowCloakActive() || vultureCloakActive() || (currentSkin().id === 'flamestorm' && (state.flameStormDash?.life > 0 || state.flameStormQIntangible > 0))) return;
+    if ((currentSkin().id === 'training' && state.ferrumRam?.phase === 'dash') || megumiShadowCloakActive() || vultureCloakActive() || (currentSkin().id === 'flamestorm' && (state.flameStormUlt?.life > 0 || state.flameStormDash?.life > 0 || state.flameStormQIntangible > 0))) return;
     const isMahoraga = mahoragaAdaptationActive();
     const mahoragaShieldActive = isMahoraga && state.mahoragaParryWindow > 0;
     const vultureVulnerable = currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0;
@@ -6245,6 +6475,7 @@
     if (source === 'player' && appliedDamage > 0) {
       addFerrumPressure(appliedDamage, enemy);
       if (currentSkin().id === 'flashblade') registerFlashbladeUltimateHit(enemy, fromAbility === true);
+      if (currentSkin().id === 'flamestorm') gainFlameStormUltCharge(fromAbility === true);
       if (currentSkin().id === 'saurion') gainTigrumUltCharge(fromAbility === true);
     }
     if (enemy.kind === 'boss' && enemy.bossType === 'aurora' && enemy.auroraQActive > 0 && appliedDamage > 0 && enemy.auroraReflectionCooldown <= 0) {
@@ -6599,882 +6830,9 @@
   function prismSlotCooldown(slot) {
     const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
     if (shipId === 'mahoraga') return key === 'q' ? state.mahoragaSlashCooldown : state.mahoragaParryCooldown;
-    if (key === 'q' && shipId === 'tempest') return state.tempestTideCharges > 0 ? 0 : state.tempestTideCooldown;
-    if (key === 'q' && shipId === 'saurion') return state.dinoStampedeCharges > 0 ? 0 : state.dinoStampedeRecharge;
-    return slot === 'q' ? state.prismQCooldown : state.abilityCooldown;
-  }
-  function setPrismSlotCooldown(slot, value) {
-    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
-    if (shipId === 'mahoraga') { if (key === 'q') state.mahoragaSlashCooldown = value; else state.mahoragaParryCooldown = value; return; }
-    if (key === 'q' && (shipId === 'tempest' || shipId === 'saurion')) return;
-    if (slot === 'q') state.prismQCooldown = value;
-    else state.abilityCooldown = value;
-  }
-  function prismChoiceActive(slot) {
-    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
-    if (shipId === 'prisma') return key === 'q' ? Boolean(state.prismHorizonAnchor?.life > 0) : state.effects.some((effect) => effect.type === 'prism-core-wave' && effect.life > 0);
-    if (key === 'e') return shipId === 'mahoraga' ? state.mahoragaParryWindow > 0
-      : shipId === 'eclipse' ? ['cinematic','active'].includes(state.eclipsePhase)
-      : shipId === 'aegis' ? state.tempShields > 0
-        : shipId === 'chronos' ? state.slowTime > 0
-          : shipId === 'redshift' ? state.reflectTime > 0 : false;
-    if (shipId === 'aurora') return Boolean(state.auroraLink?.life > 0);
-    if (shipId === 'aegis') return Boolean(state.aegisOrbit?.life > 0);
-    if (shipId === 'eclipse') return Boolean(state.eclipseParadox?.life > 0);
-    if (shipId === 'chronos') return Boolean(state.chronosEcho?.life > 0);
-    if (shipId === 'redshift') return Boolean(state.redshiftPerimeter?.life > 0);
-    if (shipId === 'flashblade') return Boolean(state.flashTrail?.life > 0);
-    if (shipId === 'tempest') return state.effects.some((effect) => effect.type === 'tempest-tide' && effect.life > 0);
-    if (shipId === 'saurion') return state.effects.some((effect) => effect.type === 'dino-raptor' && effect.life > 0);
-    return false;
-  }
-  function prismChoiceCanActivate(slot = 'e') {
-    if (state.mode !== 'playing') return false;
-    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
-    const selectedShip = skins.find((skin) => skin.id === shipId);
-    if (!selectedShip || !skinUnlocked(selectedShip)) return false;
-    const returning = shipId === 'prisma' && key === 'q' && state.prismHorizonAnchor?.life > 0;
-    if (returning) return true;
-    if (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0) return false;
-    if (shipId === 'prisma') return true;
-    if (key === 'e') return shipId === 'mahoraga' ? state.mahoragaParryWindow <= 0 && state.mahoragaParryCooldown <= 0 : shipId !== 'eclipse' || state.eclipsePhase === 'idle';
-    if (shipId === 'aurora') return !state.auroraLink?.life;
-    if (shipId === 'aegis') return !state.aegisOrbit?.life;
-    if (shipId === 'eclipse') return !state.eclipseParadox?.life && state.eclipsePhase === 'idle';
-    if (shipId === 'chronos') return !state.chronosEcho?.life;
-    if (shipId === 'redshift') return !state.redshiftPerimeter?.life;
-    if (shipId === 'flashblade') return !state.flashTrail?.life;
-    if (shipId === 'tempest') return state.tempestTideCharges > 0;
-    if (shipId === 'saurion') return state.dinoStampedeCharges > 0;
-    if (shipId === 'megumi') return state.megumiSummonCooldown <= 0;
-    return true;
-  }
-  function prismChoiceIcon(skin, key) {
-    if (skin.id === 'prisma') return key === 'q' ? '⌖' : '✧';
-    return ({ aurora:{e:'✴',q:'✧'}, aegis:{e:'⬡',q:'⬡'}, chronos:{e:'◷',q:'◌'}, tempest:{e:'◉',q:'↗'}, flashblade:{e:'✧',q:'〰'}, redshift:{e:'◈',q:'△'}, eclipse:{e:'◉',q:'◌'}, saurion:{e:'〰',q:'🐾'}, mahoraga:{e:'☸',q:'斬'}, megumi:{e:'影',q:'召'}, flamestorm:{e:'🔥',q:'🌀'} })[skin.id]?.[key] || '✦';
-  }
-  function renderPrismWheel() {
-    if (!ui.prismAbilityList) return;
-    ui.prismAbilityList.replaceChildren();
-    const slot = state.prismAbilitySlot;
-    const selected = state.prismAbilityChoices[slot];
-    const lockedByActivePower = prismAbilityBusy();
-    if (ui.prismWheelStatus) ui.prismWheelStatus.textContent = lockedByActivePower
-      ? 'Uma habilidade está ativa. Aguarde o efeito terminar para alterar suas escolhas.'
-      : 'Escolha o poder do espaço ' + slot.toUpperCase() + '. Depois configure o outro espaço, se quiser.';
-    document.querySelectorAll('[data-prism-slot]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.prismSlot === slot)));
-    skins.forEach((skin) => {
-      if (skin.noAbilities || skin.hiddenFromHangar || skin.secret && !skinUnlocked(skin)) return;
-      const group = document.createElement('section');
-      group.className = 'starfall-prism-ship-group' + (skin.id === 'prisma' ? ' is-native' : '');
-      const heading = document.createElement('h3'); heading.textContent = skin.id === 'prisma' ? 'PRISMA REAL · PODERES PRÓPRIOS' : skin.name;
-      group.append(heading);
-      for (const key of ['e','q']) {
-        const choice = skin.id + ':' + key;
-        const name = key === 'q' ? secondaryAbilityNames[skin.id] : skin.ability;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'starfall-prism-option' + (selected === choice ? ' is-selected' : '');
-        button.style.setProperty('--echo-color', skin.color);
-        button.disabled = lockedByActivePower && selected !== choice;
-        button.setAttribute('aria-pressed', String(selected === choice));
-        button.setAttribute('aria-label', 'Escolher ' + name + ' da nave ' + skin.name + ' para usar com ' + slot.toUpperCase());
-        const glyph = document.createElement('span'); glyph.className = 'starfall-prism-option-glyph'; glyph.textContent = prismChoiceIcon(skin, key);
-        const keys = document.createElement('small'); keys.textContent = key.toUpperCase() + ' · ' + skin.name;
-        const title = document.createElement('strong'); title.textContent = name;
-        button.append(glyph, keys, title);
-        button.addEventListener('click', () => {
-          if (lockedByActivePower && selected !== choice) return;
-          setPrismChoice(choice, slot);
-          renderPrismWheel();
-          updateAbilityButton();
-          toast('HABILIDADE ' + slot.toUpperCase() + ' · ' + name.toLocaleUpperCase('pt-BR'));
-        });
-        group.append(button);
-      }
-      ui.prismAbilityList.append(group);
-    });
-  }
-  function openPrismWheel() {
-    if (state.megumiSummonPhase === 'cinematic') return;
-    if (!ui.prismWheel || currentSkin().id !== 'prisma' || !['playing','paused'].includes(state.mode)) return;
-    state.prismWheelWasPlaying = state.mode === 'playing';
-    if (state.prismWheelWasPlaying) pauseGame();
-    if (ui.overlay) ui.overlay.hidden = true;
-    renderPrismWheel();
-    ui.prismWheel.hidden = false;
-    syncAudioVisibility();
-    ui.prismWheel.querySelector('[data-close-prism-wheel]')?.focus();
-  }
-  function closePrismWheel() {
-    if (!ui.prismWheel || ui.prismWheel.hidden) return;
-    ui.prismWheel.hidden = true;
-    const resume = state.prismWheelWasPlaying;
-    state.prismWheelWasPlaying = false;
-    if (resume && state.mode === 'paused') {
-      setMode('playing');
-      ui.status.textContent = 'Missão retomada.';
-      state.lastTime = performance.now();
-      state.raf = requestAnimationFrame(frame);
-    } else if (state.mode === 'paused' && ui.overlay) ui.overlay.hidden = false;
-    syncAudioVisibility();
-    updateAbilityButton();
-    ui.prismSelect?.focus({ preventScroll:true });
-  }
-  function prismCopiedEffect(skinId) {
-    const source = skins.find((skin) => skin.id === skinId) || skins[0];
-    state.effects.push({ type:'prism-echo', x:state.player.x, y:state.player.y, color:source.color, life:.58, total:.58 });
-  }
-  function pushPrismPulse(enemy, originX, originY, strength = 1, stun = .3) {
-    const angle = Math.atan2(enemy.y - originY, enemy.x - originX);
-    enemy.tempestRepulse = { time: .42, total: .42, vx: Math.cos(angle) * (185 * strength), vy: Math.sin(angle) * (185 * strength), spin: (enemy.x < originX ? -1 : 1) * 2.1 };
-    enemy.prismStun = Math.max(enemy.prismStun || 0, enemy.kind === 'boss' ? stun * .45 : stun);
-  }
-  function activatePrismCore() {
-    const slot = state.prismDispatchSlot || 'e';
-    if (state.mode !== 'playing' || (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0)) return;
-    const radius = mobileSize(205 + state.prismCoreRangeBonus);
-    setPrismSlotCooldown(slot, hasDeveloperPerks() ? 0 : prismCooldownDuration());
-    state.effects.push({ type:'prism-core-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.82, total:.82 });
-    state.effects.push({ type:'prism-core-flash', x:state.player.x, y:state.player.y, life:.34, total:.34 });
-    let hitCount = 0;
-    for (const enemy of state.enemies) {
-      const gap = distance(state.player, enemy);
-      if (enemy.dead || gap > radius + enemy.r) continue;
-      const power = 7 + state.prismCoreDamageBonus;
-      damageEnemy(enemy, power * state.abilityPower * (enemy.kind === 'boss' ? .62 : 1), true);
-      pushPrismPulse(enemy, state.player.x, state.player.y, enemy.kind === 'boss' ? .36 : 1, .42);
-      burst(enemy.x, enemy.y, enemy.kind === 'boss' ? '#ffe29a' : '#59e9f2', enemy.kind === 'boss' ? 7 : 4, 90);
-      hitCount++;
-    }
-    burst(state.player.x, state.player.y, '#59e9f2', 38, 230);
-    burst(state.player.x, state.player.y, '#ffe29a', 18, 155);
-    recordAchievementEvent('ship-ability', 'prisma');
-    toast(hitCount ? 'NÚCLEO PRISMA · ' + hitCount + ' ALVOS' : 'NÚCLEO PRISMA · ONDA DE IMPACTO');
-    tone(520, .24, 'sine', .045);
-    updateAbilityButton();
-  }
-  function activatePrismHorizon() {
-    if (state.mode !== 'playing') return;
-    if (state.prismHorizonAnchor?.life > 0) {
-      const anchor = state.prismHorizonAnchor;
-      state.player.x = clamp(anchor.x, state.player.radius + 3, state.width - state.player.radius - 3);
-      state.player.y = clamp(anchor.y, state.player.radius + 3, state.height - state.player.radius - 3);
-      state.prismHorizonAnchor = null;
-      state.invulnerable = Math.max(state.invulnerable, .62);
-      const radius = mobileSize(150);
-      state.effects.push({ type:'prism-return-wave', x:state.player.x, y:state.player.y, radius:0, maxRadius:radius, life:.68, total:.68 });
-      let hitCount = 0;
-      for (const enemy of state.enemies) {
-        if (enemy.dead || distance(state.player, enemy) > radius + enemy.r) continue;
-        damageEnemy(enemy, (4 + state.prismHorizonDamageBonus) * state.abilityPower * (enemy.kind === 'boss' ? .58 : 1), true);
-        pushPrismPulse(enemy, state.player.x, state.player.y, enemy.kind === 'boss' ? .3 : .78, .28);
-        burst(enemy.x, enemy.y, '#ffe29a', 4, 72);
-        hitCount++;
-      }
-      burst(state.player.x, state.player.y, '#59e9f2', 24, 145);
-      burst(state.player.x, state.player.y, '#ffffff', 11, 96);
-      toast('DOBRA DE HORIZONTE · RETORNO' + (hitCount ? ' · ' + hitCount + ' ALVOS' : ''));
-      tone(690, .16, 'triangle', .04);
-      updateAbilityButton();
-      return;
-    }
-    const slot = state.prismDispatchSlot || 'e';
-    if (!hasDeveloperPerks() && prismSlotCooldown(slot) > 0) return;
-    const duration = 4 + state.prismHorizonWindowBonus;
-    state.prismHorizonAnchor = { x:state.player.x, y:state.player.y, life:duration, total:duration };
-    setPrismSlotCooldown(slot, hasDeveloperPerks() ? 0 : prismCooldownDuration());
-    state.effects.push({ type:'prism-anchor-start', x:state.player.x, y:state.player.y, life:.46, total:.46 });
-    burst(state.player.x, state.player.y, '#ffe29a', 13, 84);
-    toast('PONTO DE RETORNO MARCADO · ' + duration + 's');
-    tone(780, .12, 'sine', .035);
-    updateAbilityButton();
-  }
-  function activatePrismAbilityChoice(slot = 'e') {
-    const { shipId, key } = prismChoiceParts(state.prismAbilityChoices[slot]);
-    const isHorizonReturn = shipId === 'prisma' && key === 'q' && state.prismHorizonAnchor?.life > 0;
-    if (!prismChoiceCanActivate(slot)) { updateAbilityButton(); return; }
-    const previousECooldown = state.abilityCooldown;
-    const previousQCooldown = state.prismQCooldown;
-    state.prismDispatchSlot = slot;
-    if (shipId === 'prisma') {
-      if (key === 'q') activatePrismHorizon();
-      else activatePrismCore();
-    } else {
-      state.prismDispatchSkinId = shipId;
-      state.abilityCooldown = 0;
-      if (key === 'e') activateAbility();
-      else {
-        const qCooldownFields = {
-          aurora:'auroraLinkCooldown', aegis:'aegisOrbitCooldown', eclipse:'eclipseParadoxCooldown',
-          chronos:'chronosEchoCooldown', redshift:'redshiftPerimeterCooldown', flashblade:'flashTrailCooldown',
-          tempest:'tempestTideCooldown', saurion:'dinoStampedeRecharge', flamestorm:'flameStormQCooldown'
-        };
-        const cooldownField = qCooldownFields[shipId];
-        if (cooldownField) state[cooldownField] = 0;
-        activateSecondaryAbility();
-        if (cooldownField && shipId !== 'tempest' && shipId !== 'saurion') state[cooldownField] = 0;
-      }
-      state.prismDispatchSkinId = '';
-      if (slot === 'q') state.abilityCooldown = previousECooldown;
-      if (slot === 'e') state.prismQCooldown = previousQCooldown;
-      if (!hasDeveloperPerks() && !isHorizonReturn) setPrismSlotCooldown(slot, shipId === 'mahoraga' ? key === 'q' ? mahoragaSlashCooldownDuration() : 14 : shipId === 'megumi' && key === 'q' ? 45 : prismCooldownDuration());
-      if (!isHorizonReturn) prismCopiedEffect(shipId);
-    }
-    state.prismDispatchSlot = '';
-    updateAbilityButton();
-  }
-  function activateSecondaryAbility() {
-    if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
-    if (currentSkin().id === 'chronos' && state.chronosUlt) { activateChronosCompressorMark(); return; }
-    if (currentSkin().id === 'training') { activateFerrumInvestida(); return; }
-    if (currentSkin().noAbilities) return;
-    if (currentSkin().id === 'prisma' && !state.prismDispatchSkinId) { activatePrismAbilityChoice('q'); return; }
-    if (currentSkin().id === 'mahoraga') { activateMahoragaWorldSlash(); return; }
-    if (currentSkin().id === 'megumi') { startMegumiSummon(); return; }
-    if (currentSkin().id === 'aurora') activateAuroraLink();
-    else if (currentSkin().id === 'aegis') activateAegisOrbit();
-    else if (currentSkin().id === 'eclipse') activateEclipseParadox();
-    else if (currentSkin().id === 'chronos') activateChronosEcho();
-    else if (currentSkin().id === 'redshift') activateRedshiftPerimeter();
-    else if (currentSkin().id === 'flashblade') activateFlashTrail();
-    else if (currentSkin().id === 'saurion') activateDinoStampede();
-    else if (currentSkin().id === 'saurion-primal') summonSaurionCreature('q');
-    else if (currentSkin().id === 'tempest') activateTempestTide();
-    else if (currentSkin().id === 'flamestorm') activateFlameStormVortex();
-    else if (currentSkin().id === 'vulture') activateVultureQ();
-  }
-  function vultureUltPowerActive() { return currentSkin().id === 'vulture' && state.vultureUltPhase === 'power' && state.vultureEvolutionTime > 0; }
-  function vultureUltCollapseActive() { return currentSkin().id === 'vulture' && state.vultureUltPhase === 'collapse' && state.vultureEvolutionTime > 0; }
-  function vultureFoldCooldownDuration() { return Math.max(22, Math.min(24, Number(state.abilityBaseCooldown) || 24)); }
-  function vulturePulseCooldownDuration() { return Math.max(2.25, 3 - upgradeLevel('vulturePulseCooldown') * .25); }
-  function vulturePulseRadius() { return mobileSize(74 + state.vulturePulseRadiusBonus); }
-  function activateVultureFold() {
-    const empowered = vultureUltPowerActive();
-    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !empowered) || state.vultureFoldCharges <= 0) return false;
-    state.vultureFoldCharges--;
-    if (state.vultureFoldCharges <= 0) {
-      if (hasDeveloperPerks()) state.vultureFoldCharges = 3;
-      else state.vultureFoldRecharge = vultureFoldCooldownDuration();
-    }
-    const angle = Number.isFinite(state.player.moveAngle) ? state.player.moveAngle : Number.isFinite(state.player.angle) ? state.player.angle : -Math.PI / 2;
-    const start = { x:state.player.x, y:state.player.y };
-    const range = Math.min(mobileSize((285 + state.vultureFoldRangeBonus) * (empowered ? 1.8 : 1)), Math.hypot(state.width, state.height) * .78);
-    state.player.x = clamp(state.player.x + Math.cos(angle) * range, state.player.radius + 8, state.width - state.player.radius - 8);
-    state.player.y = clamp(state.player.y + Math.sin(angle) * range, state.player.radius + 8, state.height - state.player.radius - 8);
-    state.vultureCloakTime = 2;
-    state.effects.push({ type:'vulture-fold', x:start.x, y:start.y, life:.42, total:.42, color:'#ff7133' });
-    state.effects.push({ type:'vulture-fold', x:state.player.x, y:state.player.y, life:.5, total:.5, color:'#ffd16c' });
-    if (empowered) {
-      const end = { x:state.player.x, y:state.player.y };
-      state.effects.push({ type:'vulture-fold-strike', x1:start.x, y1:start.y, x2:end.x, y2:end.y, width:mobileSize(24), life:.42, total:.42 });
-      for (const enemy of state.enemies) {
-        if (enemy.dead || distanceToSegment(enemy, start, end) > enemy.r + mobileSize(20)) continue;
-        damageEnemy(enemy, enemy.kind === 'boss' ? 15 : 24, true);
-        if (!enemy.dead) enemy.dinoStun = Math.max(enemy.dinoStun || 0, enemy.kind === 'boss' ? .55 : .9);
-        burst(enemy.x, enemy.y, '#ff9d3f', enemy.kind === 'boss' ? 14 : 10, 125);
-      }
-      burst((start.x + end.x) / 2, (start.y + end.y) / 2, '#ffe5a2', 18, 170);
-    }
-    burst(start.x, start.y, '#ff7133', 12, 125);
-    burst(state.player.x, state.player.y, '#ffd16c', 16, 145);
-    toast(empowered ? 'PROPULSÃO ASCENDENTE · ALCANCE E IMPACTO AMPLIADOS' : 'DOBRA ESPACIAL · CAMUFLAGEM CÓSMICA');
-    updateAbilityButton();
-    return true;
-  }
-  function vultureTargets() {
-    return state.enemies.filter((enemy) => !enemy.dead)
-      .sort((a, b) => (a.kind === 'boss' ? -1 : 0) - (b.kind === 'boss' ? -1 : 0) || distance(state.player, a) - distance(state.player, b));
-  }
-  function vultureQDoubleTapAvailable() {
-    return currentSkin().id === 'vulture' && state.mode === 'playing' && state.vultureScrap > 0 && state.vultureQLastTapAt > 0 && performance.now() - state.vultureQLastTapAt <= VULTURE_Q_DOUBLE_TAP_MS && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0;
-  }
-  function fireVultureGravityShot({ forced = false, charged = false, combo = false, energyCharge = 0, scrapCharge = 0 } = {}) {
-    const target = vultureTargets()[0] || null;
-    const aimAngle = target
-      ? Math.atan2(target.y - state.player.y, target.x - state.player.x)
-      : Number.isFinite(state.player.moveAngle) ? state.player.moveAngle : state.player.angle || -Math.PI / 2;
-    const empowered = forced || charged || combo;
-     const energyBonus = 18 * clamp(energyCharge, 0, 1);
-     const scrapBonus = 2.5 * clamp(scrapCharge, 0, 8);
-     const shotDamage = (charged ? 50 : forced ? 32 : 13) + energyBonus + scrapBonus;
-     state.effects.push({ type:'vulture-horizon-shot', x:state.player.x + Math.cos(aimAngle) * mobileSize(18), y:state.player.y + Math.sin(aimAngle) * mobileSize(18), angle:aimAngle, target, hit:false, forced, charged:empowered, damage:shotDamage + state.vulturePulseDamageBonus, impactRadius:vulturePulseRadius() * (empowered ? 1.5 : 1), life:.82, total:.82 });
-    state.effects.push({ type:'vulture-pulse', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(empowered ? 125 : 85), life:empowered ? .48 : .35, total:empowered ? .48 : .35 });
-    burst(state.player.x, state.player.y, '#ff7133', empowered ? 30 : 18, empowered ? 190 : 125);
-    burst(state.player.x, state.player.y, '#ffd16c', empowered ? 16 : 8, 95);
-    if (forced) toast('SOBRECARGA · MÍSSIL GRAVITACIONAL FORÇADO');
-    else if (charged) toast('MÍSSIL CARREGADO · 8 SUCATAS · +' + Math.round(energyBonus + scrapBonus) + ' DE DANO EXTRA');
-    else if (combo) toast('Q DUPLO · MÍSSIL REFORÇADO · −' + scrapCharge + ' SUCATAS · +' + Math.round(energyBonus + scrapBonus) + ' DE DANO');
-    else toast('MÍSSIL GRAVITACIONAL · +' + Math.round(energyBonus + scrapBonus) + ' DE ENERGIA/SUCATA');
-    tone(empowered ? 105 : 165, empowered ? .4 : .25, 'sawtooth', .05);
-  }
-  function triggerVultureOverload() {
-    const energyCharge = clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1);
-    const scrapCharge = state.vultureScrap;
-    state.vultureScrap = 0;
-    state.vultureCannonCharge = 0;
-    state.vultureOverloadCountdown = 0;
-    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
-    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    state.shields = 0;
-    state.tempShields = 0;
-    state.aegisBarrierCharges = 0;
-    state.aegisBarrierTime = 0;
-    state.vultureOverloadTime = 1.8;
-    state.vultureVulnerableTime = 2.6;
-    state.vultureVulnerableHitCooldown = 0;
-    state.vultureCloakTime = 0;
-    state.invulnerable = 0;
-    fireVultureGravityShot({ forced:true, energyCharge, scrapCharge });
-    state.vultureQCooldown = hasDeveloperPerks() ? 0 : vulturePulseCooldownDuration();
-    updateHud();
-  }
-  function activateVultureQ() {
-    const doubleTap = vultureQDoubleTapAvailable();
-    const empoweredPhase = vultureUltPowerActive();
-    const hasFullCharge = state.vultureScrap >= 8 && state.vultureOverloadCountdown > 0;
-    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !empoweredPhase) || (empoweredPhase ? state.vultureQCooldown > 0 : !hasFullCharge && !doubleTap && state.vultureQCooldown > 0) || state.vultureOverloadTime > 0 || (!empoweredPhase && !doubleTap && state.effects.some((effect) => effect.type === 'vulture-horizon-shot' && effect.life > 0))) return;
-    const currentEnergyCharge = clamp((state.vultureCannonCharge || 0) / VULTURE_CANNON_CHARGE_SECONDS, 0, 1);
-    const energyCharge = doubleTap ? Math.max(currentEnergyCharge, state.vultureQStoredEnergyCharge || 0) : currentEnergyCharge;
-    const scrapCharge = state.vultureScrap;
-    if (empoweredPhase) {
-      fireVultureGravityShot({ charged:true, energyCharge, scrapCharge:8 });
-      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    } else if (hasFullCharge) {
-      fireVultureGravityShot({ charged:true, energyCharge, scrapCharge });
-      state.vultureScrap = 0;
-      state.vultureOverloadCountdown = 0;
-      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    } else if (doubleTap) {
-      fireVultureGravityShot({ combo:true, energyCharge, scrapCharge });
-      state.vultureScrap = 0;
-      state.vultureOverloadCountdown = 0;
-      state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    } else {
-      fireVultureGravityShot({ energyCharge, scrapCharge:0 });
-      state.vultureQLastTapAt = performance.now();
-      state.vultureQStoredEnergyCharge = energyCharge;
-    }
-    state.vultureCannonCharge = 0;
-    state.vultureQCooldown = empoweredPhase ? 2 : hasDeveloperPerks() ? 0 : vulturePulseCooldownDuration();
-    recordAchievementEvent('ship-ability', 'vulture');
-    updateHud();
-  }
-  function activateVultureAbsorption() {
-    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || state.vultureEvolutionTime > 0 || state.vultureOverloadTime > 0) return false;
-    if (state.vultureAbsorbCooldown > 0) { toast('ABSORÇÃO RECARREGANDO · ' + Math.ceil(state.vultureAbsorbCooldown) + 's'); return false; }
-    if (state.vultureScrap < 3) { toast('ABSORÇÃO INDISPONÍVEL · PRECISA DE 3 SUCATAS'); return false; }
-    if (!canRestoreShield()) { toast('ESCUDOS NO LIMITE · SUCATA PRESERVADA'); return false; }
-    state.vultureScrap -= 3;
-    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    restoreOneShield();
-    if (state.vultureScrap < 8) state.vultureOverloadCountdown = 0;
-    state.vultureAbsorbCooldown = 3.2;
-    state.effects.push({ type:'vulture-absorb-field', x:state.player.x, y:state.player.y, radius:0, maxRadius:mobileSize(128), rotation:0, life:.82, total:.82 });
-    burst(state.player.x, state.player.y, '#ff9a45', 20, 135);
-    burst(state.player.x, state.player.y, '#ffe0a0', 9, 72);
-    toast('ABSORÇÃO DE DESTROÇOS · −3 SUCATAS · +1 ESCUDO');
-    tone(620, .22, 'triangle', .05);
-    updateHud();
-    return true;
-  }
-  function beginVultureQPress(source, pointerId = null) {
-    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || vultureUltCollapseActive() || (state.vultureEvolutionTime > 0 && !vultureUltPowerActive()) || state.vultureOverloadTime > 0 || state.vultureQPressStartedAt) return false;
-    state.vultureQPressStartedAt = performance.now();
-    state.vultureQPressSource = source;
-    state.vultureQPressPointerId = pointerId;
-    state.vultureQPressHoldTriggered = false;
-    return true;
-  }
-  function finishVultureQPress(source, pointerId = null, allowTap = true) {
-    if (!state.vultureQPressStartedAt || state.vultureQPressSource !== source || (source === 'pointer' && state.vultureQPressPointerId !== pointerId)) return false;
-    const held = state.vultureQPressHoldTriggered || performance.now() - state.vultureQPressStartedAt >= 460;
-    const holdTriggered = state.vultureQPressHoldTriggered;
-    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
-    if (!held && allowTap) activateVultureQ();
-    else if (held && !holdTriggered && allowTap) { if (vultureUltPowerActive()) activateVultureQ(); else activateVultureAbsorption(); }
-    updateAbilityButton();
-    return true;
-  }
-  function updateVultureQPress() {
-    if (!state.vultureQPressStartedAt || state.vultureQPressHoldTriggered || performance.now() - state.vultureQPressStartedAt < 460) return;
-    if (vultureUltPowerActive()) return;
-    state.vultureQPressHoldTriggered = true;
-    activateVultureAbsorption();
-    updateAbilityButton();
-  }
-  function activateVultureUltimate() {
-    if (currentSkin().id !== 'vulture' || state.mode !== 'playing' || state.vultureScrap < 8 || state.vultureOverloadCountdown <= 0 || state.vultureOverloadTime > 0 || state.vultureEvolutionTime > 0) return;
-    state.vultureScrap = 0;
-    state.vultureQLastTapAt = 0; state.vultureQStoredEnergyCharge = 0;
-    state.vultureOverloadCountdown = 0;
-    state.vultureCloakTime = 0;
-    state.vultureEvolutionTime = VULTURE_ULT_POWER_SECONDS + VULTURE_ULT_COLLAPSE_SECONDS;
-    state.vultureUltPowerTime = VULTURE_ULT_POWER_SECONDS;
-    state.vultureUltPhase = 'power';
-    state.vultureUltPulseCooldown = .35;
-    state.vultureFoldCharges = 3;
-    state.vultureFoldRecharge = 0;
-    state.vultureQCooldown = 0;
-    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
-    state.effects.push({ type:'vulture-transform', x:state.player.x, y:state.player.y, followPlayer:true, rotation:0, life:2.05, total:2.05, performanceOptimized:true });
-    state.vultureBurstResolving = true;
-    state.vultureBurstParticleBudget = 0;
-    try {
-      burst(state.player.x, state.player.y, '#ff8b35', 58, 245);
-      burst(state.player.x, state.player.y, '#ffe0a0', 30, 175);
-    } finally {
-      state.vultureBurstResolving = false;
-      state.vultureBurstParticleBudget = 0;
-    }
-    toast('DEVORADORA DE ESTRELAS · FORMA ASCENDENTE POR 10s');
-    tone(86, .58, 'sawtooth', .055);
-    recordAchievementEvent('ship-ability', 'vulture');
-    updateHud();
-  }
-  function beginVultureCollapse() {
-    if (state.vultureUltPhase !== 'power' || state.vultureEvolutionTime <= 0) return;
-    state.vultureUltPhase = 'collapse';
-    state.vultureUltPowerTime = 0;
-    state.vultureQPressStartedAt = 0; state.vultureQPressSource = ''; state.vultureQPressPointerId = null; state.vultureQPressHoldTriggered = false;
-    state.vultureCloakTime = 0;
-    state.effects.push({ type:'vulture-ult-field', x:state.player.x, y:state.player.y, radius:Math.min(state.width, state.height) * .62, pulseCooldown:.25, rotation:0, life:VULTURE_ULT_COLLAPSE_SECONDS, total:VULTURE_ULT_COLLAPSE_SECONDS });
-    burst(state.player.x, state.player.y, '#ff9e3d', 34, 205);
-    burst(state.player.x, state.player.y, '#fff0bc', 18, 142);
-    toast('CAMPO DE COLAPSO · MOVA-SE POR 6s');
-    tone(74, .5, 'sawtooth', .05);
-    updateHud();
-  }
-  function activeVultureUltField() {
-    if (currentSkin().id !== 'vulture' || !vultureUltCollapseActive()) return null;
-    return state.effects.find((effect) => effect.type === 'vulture-ult-field' && effect.life > 0) || null;
-  }
-  function finishVultureUltimate() {
-    if (currentSkin().id !== 'vulture') return;
-    state.vultureUltPhase = 'idle';
-    state.vultureUltPowerTime = 0;
-    state.vultureEvolutionTime = 0;
-    const field = state.effects.find((effect) => effect.type === 'vulture-ult-field');
-    const origin = field || state.player;
-    const radius = Math.min(state.width, state.height) * .62;
-    state.effects.push({ type:'vulture-ult-burst', x:origin.x, y:origin.y, radius, life:1.05, total:1.05, performanceOptimized:true });
-    state.vultureBurstResolving = true;
-    state.vultureBurstParticleBudget = 0;
-    state.deferHudUpdates = true;
-    try {
-      for (const enemy of state.enemies) {
-        if (enemy.dead || distance(origin, enemy) > radius + enemy.r) continue;
-        damageEnemy(enemy, enemy.kind === 'boss' ? 18 : 28, true);
-      }
-      burst(origin.x, origin.y, '#ffe0a0', 44, 275);
-      burst(origin.x, origin.y, '#ff7330', 30, 235);
-    } finally {
-      state.vultureBurstResolving = false;
-      state.vultureBurstParticleBudget = 0;
-      state.deferHudUpdates = false;
-    }
-    toast('DEVORADORA DE ESTRELAS · EXPLOSÃO FINAL');
-    tone(72, .46, 'sawtooth', .05);
-    updateHud();
-  }
-  function spawnVultureScrapPickup(x, y) {
-    if (currentSkin().id !== 'vulture' || state.vultureScrap >= 8 || state.vultureEvolutionTime > 0) return;
-    const scrapType = Math.floor(randomUnit('loot') * vultureScrapSprites.length);
-    state.pickups.push({ x, y, kind:'vulture-scrap', scrapType, r:mobileSize(13), life:18, spin:random(-.35,.35,'loot') });
-  }
-  function flameStormVortexCooldownDuration() { return Math.max(18, 24 - upgradeLevel('cooldown') * 1.2); }
-  function flameStormVortexRadius() { return mobileSize(265 + upgradeLevel('flameStormVortexCore') * 12); }
-  function flameStormVortexPulseDamage() { return 3.4 + upgradeLevel('flameStormVortexCore') * .15; }
-  function flameStormVortexVisualOpacity(effect) {
-    const elapsed = effect.total - effect.life;
-    const fadeDuration = Math.min(.85, effect.total);
-    const fadeStart = effect.total - fadeDuration;
-    return elapsed <= fadeStart ? 1 : clamp((effect.total - elapsed) / fadeDuration, 0, 1);
-  }
-  function activateFlameStormVortex() {
-    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.flameStormQCooldown > 0 || state.effects.some((effect) => effect.type === 'flamestorm-vortex' && effect.life > 0)) return;
-    const skin = currentSkin();
-    state.flameStormQCooldown = hasDeveloperPerks() ? 0 : flameStormVortexCooldownDuration();
-    state.flameStormQIntangible = 5.7;
-    state.invulnerable = Math.max(state.invulnerable, state.flameStormQIntangible);
-    state.effects.push({ type:'flamestorm-vortex', x:state.player.x, y:state.player.y, life:5, total:5, radius:flameStormVortexRadius(), damageClock:.08, rotation:0 });
-    burst(state.player.x, state.player.y, '#ff2c32', 48, 235);
-    burst(state.player.x, state.player.y, '#ffc07a', 22, 155);
-    recordAchievementEvent('ship-ability', skin.id);
-    toast('VÓRTICE CARMESIM · INIMIGOS E TIROS ATRAÍDOS');
-    tone(118, .36, 'sawtooth', .045);
-    updateAbilityButton();
-  }
-  function activateFlameStormBoost() {
-    if (currentSkin().id !== 'flamestorm' || state.mode !== 'playing' || state.abilityCooldown > 0 || state.flameStormDash?.life > 0) return;
-    const skin = currentSkin();
-    const angle = Number.isFinite(state.player.angle) ? state.player.angle : -Math.PI / 2;
-    state.flameStormDash = { life:5, total:5, angle };
-    state.abilityCooldown = hasDeveloperPerks() ? 0 : state.abilityBaseCooldown || skin.cooldown;
-    state.effects.push({ type:'flamestorm-trail', x:state.player.x, y:state.player.y, life:5.3, total:5.3, width:mobileSize(7), damage:(7.5 + upgradeLevel('flameStormDashCore') * .4) * state.abilityPower, points:[{ x:state.player.x, y:state.player.y }], hitCooldowns:new Map(), ownerDash:state.flameStormDash });
-    burst(state.player.x, state.player.y, '#ff312e', 24, 185);
-    burst(state.player.x, state.player.y, '#ffd07b', 14, 125);
-    recordAchievementEvent('ship-ability', skin.id);
-    toast('PROPULSÃO INFERNAL · 5s · INTANGÍVEL · RICOCHETE E DIREÇÃO CONTROLÁVEL');
-    tone(196, .24, 'sawtooth', .05);
-    updateAbilityButton();
-  }
-  function deactivateMahoragaForm({ expired = false, deathReturn = false } = {}) {
-    if (!state.megumiTransformed || !['playing','paused','upgrade'].includes(state.mode)) return false;
-    const originalShip = skins.find((skin) => skin.id === (state.megumiTransformSource === 'prisma' ? 'prisma' : 'megumi')) || skins[0];
-    state.megumiTransformed = false;
-    state.megumiFormWavesRemaining = 0;
-    state.megumiSummonCooldown = mahoragaFormCooldownDuration;
-    state.megumiTransformSource = '';
-    state.megumiSummonPhase = 'idle';
-    state.mahoragaParryWindow = 0;
-    state.mahoragaParryCooldown = 0;
-    state.mahoragaShieldHitCooldown = 0;
-    state.mahoragaAdaptationVisualTime = 0;
-    resetMahoragaAdaptationCycle();
-    state.player.color = originalShip.color; state.player.accent = originalShip.accent; state.player.shape = originalShip.shape;
-    hideMahoragaMaxReveal();
-    toast(deathReturn ? 'MAHORAGA PROTEGEU SUA ÚLTIMA VIDA · 1 VIDA · RECARGA 45s' : expired ? 'MAHORAGA RECUA · LIMITE DE 10 ONDAS · RECARGA 45s' : 'NAVE NORMAL RESTAURADA · RECARGA 45s');
-    updateEquippedShip(); updateControlUI(); updateHud();
-    return true;
-  }
-  function startMegumiSummon() {
-    if (state.mode !== 'playing' || state.megumiSummonPhase === 'cinematic' || state.megumiSummonCooldown > 0) return;
-    recordAchievementEvent('ship-ability', 'megumi');
-    state.megumiSummonCooldown = 0;
-    state.megumiFormWavesRemaining = 0;
-    state.megumiSummonPhase = 'cinematic';
-    state.megumiTransformSource = state.selectedSkin === 'prisma' ? 'prisma' : 'megumi';
-    state.megumiTransformed = false;
-    state.keys.clear(); state.pointer.active = false; releaseAnalog();
-    if (ui.pause) ui.pause.disabled = true;
-    if (ui.stop) ui.stop.disabled = true;
-    cancelAnimationFrame(state.raf); state.raf = 0;
-    if (ui.megumiCutscene) { ui.megumiCutscene.hidden = false; ui.megumiCutscene.setAttribute('aria-hidden', 'false'); }
-    tone(72, .52, 'sawtooth', .06);
-    updateAbilityButton();
-    megumiCutsceneTimer = window.setTimeout(() => {
-      megumiCutsceneTimer = 0;
-      if (state.megumiSummonPhase !== 'cinematic' || state.mode !== 'playing') return;
-      if (ui.megumiCutscene) { ui.megumiCutscene.hidden = true; ui.megumiCutscene.setAttribute('aria-hidden', 'true'); }
-      state.megumiSummonPhase = 'active';
-      state.megumiTransformed = true;
-      state.megumiFormWavesRemaining = mahoragaFormWaveLimit;
-      resetMahoragaAdaptationCycle();
-      state.mahoragaReviveUsed = false;
-      playMahoragaAdaptationSound();
-      state.abilityCooldown = 0;
-      state.mahoragaParryCooldown = 0; state.mahoragaParryWindow = 0; state.mahoragaShieldHitCooldown = 0; state.mahoragaSlashCooldown = 0;
-      if (ui.pause) ui.pause.disabled = false;
-      if (ui.stop) ui.stop.disabled = false;
-      burst(state.player.x, state.player.y, '#b99bdd', 38, 210);
-      burst(state.player.x, state.player.y, '#f1ecff', 16, 150);
-      toast('MAHORAGA DESPERTO · 10 ONDAS · 1 VIDA EXTRA · G OU BOTÃO PARA VOLTAR');
-      tone(440, .36, 'triangle', .055);
-      updateAbilityButton(); updateEquippedShip(); updateControlUI(); updateHud();
-      state.lastTime = performance.now();
-      state.raf = requestAnimationFrame(frame);
-    }, 2550);
-  }
-  function activateMegumiTechnique() {
-    if (state.mode !== 'playing' || state.megumiSummonPhase === 'cinematic') return;
-    if (!hasDeveloperPerks() && state.abilityCooldown > 0) return;
-    const technique = megumiTechnique();
-    recordAchievementEvent('ship-ability', 'megumi');
-    state.abilityCooldown = hasDeveloperPerks() ? 0 : megumiTechniqueCooldownDuration();
-    if (technique.id === 'rabbits') {
-      const strengths = [2.6, 1.9, 1.45, 1.05, .72];
-      state.megumiRabbits = Array.from({ length: 5 }, (_, index) => {
-        const angle = random(-Math.PI, Math.PI, 'ability');
-        const radius = random(18, 58, 'ability');
-        return { x:clamp(state.player.x + Math.cos(angle) * radius, 20, state.width - 20), y:clamp(state.player.y + Math.sin(angle) * radius, 20, state.height - 20), angle:random(-Math.PI, Math.PI, 'ability'), speed:random(105, 190, 'ability'), turn:random(.7, 1.8, 'ability'), turnTimer:random(.35, 1.2, 'ability'), fireCooldown:random(.05, .5, 'ability'), life:7.5, total:7.5, damage:strengths[index] * state.abilityPower, index };
-      });
-      burst(state.player.x, state.player.y, '#c6b0ee', 30, 160);
-      toast('FUGA DOS COELHOS · 5 ISCAS ARMADAS');
-      tone(640, .15, 'triangle', .04);
-    } else if (technique.id === 'shadow') {
-      state.megumiCloakTime = 6.5;
-      state.megumiCloakLastX = state.player.x; state.megumiCloakLastY = state.player.y;
-      ui.stage?.classList.add('starfall-megumi-shadow-veil');
-      state.enemyBullets.forEach((bullet) => { if (!bullet.reflected) bullet.dead = true; });
-      burst(state.player.x, state.player.y, '#8f78bd', 26, 135);
-      state.effects.push({ type:'megumi-shadow-burst', x:state.player.x, y:state.player.y, radius:mobileSize(390), life:.8, total:.8 });
-      toast('OCULTAÇÃO NAS SOMBRAS · INVISÍVEL · ATRAVESSE AS BORDAS');
-      tone(180, .28, 'sine', .05);
-    } else {
-      const radius = mobileSize(365);
-      state.effects.push({ type:'megumi-nue-wave', x:state.player.x, y:state.player.y, radius, life:.88, total:.88 });
-      let hitCount = 0;
-      for (const enemy of state.enemies) {
-        if (enemy.dead || distance(state.player, enemy) > radius + enemy.r) continue;
-        const damage = (30 + Math.min(10, state.wave * .25)) * state.abilityPower;
-        damageEnemy(enemy, damage, true); hitCount++;
-        state.effects.push({ type:'megumi-nue-bolt', x1:state.player.x, y1:state.player.y, x2:enemy.x, y2:enemy.y, seed:randomUnit('ability'), life:.45, total:.45 });
-        burst(enemy.x, enemy.y, '#b9f4ff', enemy.kind === 'boss' ? 16 : 9, enemy.kind === 'boss' ? 150 : 105);
-      }
-      state.enemyBullets.forEach((bullet) => { if (!bullet.reflected && distance(state.player, bullet) < radius) bullet.dead = true; });
-      burst(state.player.x, state.player.y, '#89dcff', 56, 270); burst(state.player.x, state.player.y, '#f5faff', 22, 195);
-      toast('NUE · DESCARGA ELÉTRICA · ' + hitCount + ' ALVOS');
-      tone(940, .3, 'sawtooth', .055);
-    }
-    state.megumiTechnique = rollMegumiTechnique(technique.id);
-    updateAbilityButton();
-  }
-  function activateMahoragaAdaptation() {
-    if (state.mahoragaParryCooldown > 0) return;
-    recordAchievementEvent('ship-ability', 'mahoraga');
-    state.mahoragaParryWindow = 3;
-    state.mahoragaParryCooldown = 3;
-    state.mahoragaAdaptationVisualTime = 3;
-    burst(state.player.x, state.player.y, '#f1d38a', 20, 135);
-    burst(state.player.x, state.player.y, '#eef3ee', 12, 92);
-    let specialAdaptation = false;
-    if (state.mahoragaWheelReady) {
-      const adaptedType = state.mahoragaLastType || 'projectile';
-      state.mahoragaWheelReady = false;
-      state.mahoragaWheelSegments = 0;
-      advanceMahoragaAdaptation(adaptedType, true);
-      specialAdaptation = true;
-    }
-    updateAbilityButton();
-    toast(specialAdaptation ? 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s · ' + mahoragaAttackName(state.mahoragaResistanceType) + ' −' + Math.round(state.mahoragaResistancePower * 100) + '% ATÉ ONDA ' + state.mahoragaResistanceUntilWave : 'ADAPTAÇÃO DIVINA · ESCUDO 89% POR 3s');
-    tone(720, .12, 'triangle', .045);
-  }
-  function playMahoragaAdaptationSound() {
-    try {
-      mahoragaAdaptationAudio.pause();
-      mahoragaAdaptationAudio.currentTime = 0;
-      const playback = mahoragaAdaptationAudio.play();
-      if (playback?.catch) playback.catch(() => {});
-    } catch { /* A reprodução pode estar bloqueada pelo navegador. */ }
-  }
-  function activateMahoragaWorldSlash() {
-    if (state.mode !== 'playing' || (state.mahoragaSlashCooldown > 0 && !hasDeveloperPerks())) return;
-    state.mahoragaSlashCooldown = hasDeveloperPerks() ? 0 : mahoragaSlashCooldownDuration();
-    const angle = state.player.angle ?? -Math.PI / 2;
-    const directionX = Math.cos(angle); const directionY = Math.sin(angle);
-    const edgeDistances = [
-      directionX > .0001 ? (state.width - state.player.x) / directionX : directionX < -.0001 ? state.player.x / -directionX : Infinity,
-      directionY > .0001 ? (state.height - state.player.y) / directionY : directionY < -.0001 ? state.player.y / -directionY : Infinity
-    ];
-    const originOffset = state.player.radius * 1.05;
-    const maxTravel = Math.max(mobileSize(70), Math.min(...edgeDistances) - originOffset + mobileSize(26));
-    const waveWidth = mobileSize(40);
-    state.effects.push({
-      type:'mahoraga-world-wave', x:state.player.x, y:state.player.y, angle, originOffset, curveDepth:mobileSize(76),
-      travel:0, maxTravel, elapsed:0, travelDuration:.54, waveWidth,
-      halfSpan:Math.hypot(state.width, state.height) * 1.1,
-      life:.88, total:.88, hitEnemies:new Set(), maxTargets:8, targetsHit:0, markedTargets:0, destroyedBullets:0, completed:false
-    });
-    burst(state.player.x + directionX * originOffset, state.player.y + directionY * originOffset, '#fff5d9', 14, 120);
-    burst(state.player.x, state.player.y, '#f1d38a', 28, 210);
-    toast('ESPADA DA EXTERMINAÇÃO · TALHO MUNDIAL A CAMINHO');
-    tone(110, .48, 'sawtooth', .07);
-    updateAbilityButton();
-  }
-  function mahoragaSlashCooldownDuration() {
-    const prismBonus = state.selectedSkin === 'prisma' ? state.prismCooldownBonus : state.mahoragaSlashCooldownBonus;
-    return Math.max(8, 12 - prismBonus);
-  }
-  function megumiTechniqueCooldownDuration(additionalCooldownUpgrades = 0) {
-    const cooldownUpgrades = Math.min(5, upgradeLevel('cooldown') + additionalCooldownUpgrades);
-    return Math.max(15, 20 - cooldownUpgrades);
-  }
-  function auroraLinkDuration() { return Math.min(9, 7 + state.auroraLinkDurationBonus); }
-  function auroraLinkMaxTargets() { return Math.min(10, 8 + state.auroraLinkTargetBonus); }
-  function auroraLinkPulseDamage() { return 1.8 + state.auroraLinkDamageBonus; }
-  function auroraLinkCooldownDuration() { return Math.max(18, 24 - upgradeLevel('auroraLinkCooldown') * 2); }
-  function auroraLinkChain() {
-    const first = nearestEnemy();
-    if (!first) return [];
-    const chain = [first];
-    const reach = Math.max(mobileSize(230), state.width * .34);
-    while (chain.length < auroraLinkMaxTargets()) {
-      const from = chain[chain.length - 1];
-      const next = state.enemies.filter((enemy) => !enemy.dead && !chain.includes(enemy))
-        .map((enemy) => ({ enemy, gap: distance(from, enemy) }))
-        .filter((entry) => entry.gap <= reach)
-        .sort((a, b) => a.gap - b.gap)[0]?.enemy;
-      if (!next) break;
-      chain.push(next);
-    }
-    return chain;
-  }
-  function emitAuroraLinkPulse() {
-    const chain = auroraLinkChain();
-    if (state.auroraLink) state.auroraLink.targets = chain;
-    if (!chain.length) return;
-    const hasEffectiveHit = chain.some((enemy) => enemy && !enemy.dead && enemy.hp > 0);
-    for (let index = 0; index < chain.length; index++) {
-      const enemy = chain[index];
-      if (enemy.dead) continue;
-      const bossScale = enemy.kind === 'boss' ? .72 : 1;
-      damageEnemy(enemy, auroraLinkPulseDamage() * state.abilityPower * bossScale, true);
-      state.effects.push({ type: 'aurora-link-node', x: enemy.x, y: enemy.y, life: .25, total: .25, phase: index });
-      burst(enemy.x, enemy.y, index % 2 ? '#bffff5' : '#7df7e8', enemy.kind === 'boss' ? 5 : 3, 48);
-      if (index > 0) {
-        const from = chain[index - 1];
-        const dx = enemy.x - from.x; const dy = enemy.y - from.y;
-        const bend = ((index % 2) ? 1 : -1) * Math.min(22, Math.hypot(dx, dy) * .12);
-        state.effects.push({ type: 'aurora-link', x1: from.x, y1: from.y, x2: enemy.x, y2: enemy.y, cx: (from.x + enemy.x) / 2 - dy / (Math.hypot(dx, dy) || 1) * bend, cy: (from.y + enemy.y) / 2 + dx / (Math.hypot(dx, dy) || 1) * bend, life: .34, total: .34, phase: index });
-      }
-    }
-    if (hasEffectiveHit && state.auroraLink && !state.auroraLink.ultChargeAwarded) {
-      state.auroraLink.ultChargeAwarded = true;
-      gainAuroraUltCharge();
-    }
-    tone(740, .06, 'sine', .014);
-  }
-  function activateAuroraLink() {
-    if (currentSkin().id !== 'aurora' || state.mode !== 'playing' || state.auroraLink?.life > 0) return;
-    const developerProfile = hasDeveloperPerks();
-    if (!developerProfile && state.auroraLinkCooldown > 0) return;
-    const duration = auroraLinkDuration();
-    const targets = auroraLinkChain();
-    state.auroraLink = { life: duration, total: duration, pulseTimer: .08, targets, ultChargeAwarded: false };
-    state.auroraLinkCooldown = developerProfile ? 0 : auroraLinkCooldownDuration();
-    state.effects.push({ type: 'aurora-link-start', x: state.player.x, y: state.player.y, life: .5, total: .5, phase: 0 });
-    state.effects.push({ type: 'aurora-link-wave', x: state.player.x, y: state.player.y, radius: Math.hypot(state.width, state.height) * 1.08, life: 1.12, total: 1.12, phase: 0 });
-    burst(state.player.x, state.player.y, '#7df7e8', 16, 92);
-    burst(state.player.x, state.player.y, '#bffff5', 8, 68);
-    recordAchievementEvent('ship-ability', 'aurora');
-    toast('ELO ESTELAR · ATÉ ' + auroraLinkMaxTargets() + ' ALVOS');
-    tone(610, .17, 'sine', .035);
-    updateAbilityButton();
-  }
-  function activateFerrumRam() {
-    if (currentSkin().id !== 'training' || state.mode !== 'playing') return;
-    if (state.ferrumRam || state.ferrumRamCharges > 0 || state.ferrumPressure < FERRUM_MAX_PRESSURE) return;
-    state.ferrumPressure = 0;
-    state.ferrumRamCharges = FERRUM_RAM_USES;
-    state.ferrumRam = { phase:'transformed', blocks:0 };
-    state.ferrumECharges = FERRUM_E_USES;
-    state.ferrumCountershock = null;
-    tone(735, .052, 'square', .023);
-    tone(1120, .14, 'triangle', .035);
-    state.effects.push({ type:'ferrum-transformation', x:state.player.x, y:state.player.y, life:1.15, total:1.15, followPlayer:true, rotation:0 });
-    burst(state.player.x, state.player.y, '#d6e3ef', 22, 125);
-    burst(state.player.x, state.player.y, '#ffffff', 12, 72);
-    toast('FERRUM TRANSFORMADA · 5 Q · 3 E · SEM RECARGA');
-    updateFerrumHud();
-    updateAbilityButton();
-  }
-  function activateFerrumInvestida() {
-    if (currentSkin().id !== 'training' || state.mode !== 'playing' || state.ferrumRam?.phase !== 'transformed' || state.ferrumRamCharges <= 0) return;
-    state.ferrumRamCharges -= 1;
-    state.ferrumRam = { phase:'dash', angle:state.player.angle, time:.62, hit:new Set(), blocks:0 };
-    tone(105, .17, 'sawtooth', .035);
-    updateFerrumHud();
-    updateAbilityButton();
-  }
-  function finishFerrumDash() {
-    state.ferrumRam = state.ferrumRamCharges > 0 ? { phase:'transformed', blocks:0 } : null;
-    updateFerrumHud();
-    updateAbilityButton();
-  }
+    if (key === 'q' && shipId === 'tempest') r
+... 54244 bytes omitted ...
 
-  function activateFerrumCountershock() {
-    if (currentSkin().id !== 'training' || state.mode !== 'playing' || state.ferrumRam?.phase !== 'transformed' || state.ferrumRamCharges <= 0 || state.ferrumECharges <= 0 || state.ferrumCountershock) return;
-    state.ferrumECharges -= 1;
-    burst(state.player.x, state.player.y, '#e5edf6', 12, 86);
-    finishFerrumCountershock();
-  }
-
-  function finishFerrumCountershock() {
-    const player = state.player;
-    const radius = mobileSize(205);
-    state.ferrumCountershock = null;
-    updateFerrumHud();
-    state.effects.push({ type:'ferrum-countershock-wave', x:player.x, y:player.y, radius, life:.48, total:.48 });
-    let pushed = 0;
-    for (const enemy of state.enemies) {
-      if (enemy.dead) continue;
-      const dx = enemy.x - player.x, dy = enemy.y - player.y;
-      const gap = Math.hypot(dx, dy);
-      if (gap > radius + enemy.r) continue;
-      const angle = gap > .001 ? Math.atan2(dy, dx) : random(0, Math.PI * 2, 'ability');
-      const distanceScale = clamp(1 - gap / (radius + enemy.r), .35, 1);
-      const massScale = enemy.kind === 'boss' ? .24 : enemy.isMiniBoss ? .48 : 1;
-      const shove = mobileSize(118) * distanceScale * massScale;
-      enemy.x = clamp(enemy.x + Math.cos(angle) * shove, enemy.r, state.width - enemy.r);
-      enemy.y = clamp(enemy.y + Math.sin(angle) * shove, enemy.r, state.height - enemy.r);
-      enemy.ramCooldown = Math.max(enemy.ramCooldown || 0, .65);
-      burst(enemy.x, enemy.y, '#dce8f5', enemy.kind === 'boss' ? 5 : 3, 48);
-      pushed++;
-    }
-    let deflected = 0;
-    for (const bullet of state.enemyBullets) {
-      if (bullet.dead || bullet.reflected || bullet.explosive || bullet.fuse != null || bullet.bounces > 0 || bullet.turnRate || bullet.homingTime > 0) continue;
-      if (distance(bullet, player) > radius + bullet.r) continue;
-      const target = state.enemies.filter((enemy) => !enemy.dead).sort((a, b) => distance(bullet, a) - distance(bullet, b))[0];
-      const radial = Math.atan2(bullet.y - player.y, bullet.x - player.x);
-      const aimed = target ? Math.atan2(target.y - bullet.y, target.x - bullet.x) : radial;
-      const angle = aimed + (randomUnit('ability') - .5) * .72;
-      const speed = clamp(Math.hypot(bullet.vx, bullet.vy) || 300, 260, 440);
-      bullet.vx = Math.cos(angle) * speed;
-      bullet.vy = Math.sin(angle) * speed;
-      bullet.damage = Math.min(3, Math.max(1, bullet.damage || 1));
-      bullet.color = '#e1ebf5';
-      bullet.reflected = true;
-      bullet.reflectLife = 1.8;
-      bullet.explosive = false;
-      bullet.fuse = null;
-      bullet.blastRadius = 0;
-      bullet.bounces = 0;
-      bullet.tempestTideSweep = null;
-      bullet.tempestTideTargeted = false;
-      deflected++;
-    }
-    tone(185, .22, 'sawtooth', .045);
-    toast('CONTRACHOQUE · ' + pushed + ' INIMIGOS AFASTADOS · ' + deflected + ' TIROS DESVIADOS');
-    updateAbilityButton();
-  }
-
-  function advanceFerrumCountershock(dt) {
-    const shield = state.ferrumCountershock;
-    if (!shield) return;
-    const secondsShown = Math.ceil(shield.time);
-    shield.time = Math.max(0, shield.time - dt);
-    if (shield.time <= 0) finishFerrumCountershock();
-    else if (Math.ceil(shield.time) !== secondsShown) updateAbilityButton();
-  }
-
-  // First contact along a swept path, in units of distance from its start.
-  function ferrumContactDistance(x, y, dirX, dirY, travel, target, radius) {
-    const dx = target.x - x, dy = target.y - y;
-    const forward = dx * dirX + dy * dirY;
-    const side = dx * dirY - dy * dirX;
-    if (Math.abs(side) > radius) return Infinity;
-    const halfChord = Math.sqrt(Math.max(0, radius * radius - side * side));
-    if (forward + halfChord < 0 || forward - halfChord > travel) return Infinity;
-    return Math.max(0, forward - halfChord);
-  }
-
-  function blockFerrumCountershockShot(bullet, travelTime) {
-    const shield = state.ferrumCountershock;
-    if (!shield || shield.blocked >= 3 || bullet.explosive || bullet.fuse != null || bullet.bounces > 0 || bullet.turnRate || bullet.homingTime > 0 || bullet.reflected) return false;
-    const speed = Math.hypot(bullet.vx, bullet.vy);
-    if (!speed) return false;
-    const player = state.player;
-    const dirX = bullet.vx / speed, dirY = bullet.vy / speed;
-    const hit = ferrumContactDistance(bullet.x, bullet.y, dirX, dirY, speed * travelTime, player, player.radius * 1.85 + bullet.r);
-    if (!Number.isFinite(hit)) return false;
-    const x = bullet.x + dirX * hit, y = bullet.y + dirY * hit;
-    const rx = x - player.x, ry = y - player.y;
-    const facing = rx * Math.cos(player.angle) + ry * Math.sin(player.angle);
-    if (facing < Math.hypot(rx, ry) * .55 || rx * dirX + ry * dirY >= 0) return false;
-    bullet.dead = true;
-    shield.blocked++;
-    burst(x, y, '#edf5ff', 7, 82);
-    tone(530 + shield.blocked * 95, .055, 'triangle', .026);
-    updateAbilityButton();
-    return true;
-  }
-
-  function advanceFerrumDash(dt) {
-    const ram = state.ferrumRam;
-    const player = state.player;
-    const dirX = Math.cos(ram.angle), dirY = Math.sin(ram.angle);
     const startX = player.x, startY = player.y;
     const travel = mobileSize(1120 + Math.min(3, upgradeLevel('ferrumDashRange')) * 161.3) * Math.min(ram.time, dt);
     const wallX = dirX > 0 ? state.width - 17 : 17;
@@ -8925,6 +8283,7 @@
     updateAbilityButton();
   }
   function activateAbility() {
+    if (currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) return;
     if (currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) return;
     if (currentSkin().id === 'training') { activateFerrumCountershock(); return; }
     if (currentSkin().noAbilities) return;
@@ -9116,6 +8475,7 @@
     advanceTempestUltimate(dt);
     advanceFlashbladeUltimate(dt);
     advanceTigrumUltimate(dt);
+    advanceFlameStormUltimate(dt);
     updateEclipseParadox(dt);
     if (!chronosTimeStopped) advanceChronosEcho(dt);
     state.slowTime = Math.max(0, state.slowTime - dt);
@@ -9149,6 +8509,8 @@
       if (inputLength > 1) { dx /= inputLength; dy /= inputLength; }
     }
     if (currentSkin().id === 'vulture' && state.vultureOverloadTime > 0) { dx = 0; dy = 0; state.pointer.active = false; }
+    const flameStormUltimateActive = currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0;
+    if (flameStormUltimateActive) { dx = 0; dy = 0; state.pointer.active = false; if (state.analog.active) releaseAnalog(); }
     const flameStormDash = currentSkin().id === 'flamestorm' && state.flameStormDash?.life > 0 ? state.flameStormDash : null;
     const flameStormDashActive = Boolean(flameStormDash);
     if (flameStormDashActive) {
@@ -9252,7 +8614,7 @@
         }
       }
       updateVultureChargeMeter();
-    } else if (!chronosTimeStopped && !(currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
+    } else if (!chronosTimeStopped && !(currentSkin().id === 'flashblade' && state.flashbladeUlt?.life > 0) && !(currentSkin().id === 'flamestorm' && state.flameStormUlt?.life > 0) && state.automaticFireEnabled && state.eclipsePhase !== 'active' && state.shotCooldown <= 0 && state.enemies.length) {
       fireAt(nearestEnemy());
       state.shotCooldown = Math.max(.13, state.player.fireRate * (currentSkin().id === 'saurion-primal' && state.saurionPlayerBuffTime > 0 ? 1 - state.saurionPlayerFireRateBuff : 1));
     }
@@ -9542,7 +8904,7 @@
         enemy.y = clamp(enemy.y + dyToEye / eyeDistance * pullSpeed * dt, enemy.r, state.height - enemy.r);
       }
       if (distance(state.player, enemy) < state.player.radius + enemy.r * .75) {
-        if ((state.invulnerable > 0 && !(currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0)) || stunnedByDino || stunnedByParadox || megumiShadowCloakActive() || vultureCloakActive() || flameStormDashActive || state.flameStormQIntangible > 0 || state.ferrumRam?.phase === 'dash') continue;
+        if ((state.invulnerable > 0 && !(currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0)) || stunnedByDino || stunnedByParadox || megumiShadowCloakActive() || vultureCloakActive() || flameStormUltimateActive || flameStormDashActive || state.flameStormQIntangible > 0 || state.ferrumRam?.phase === 'dash') continue;
         if (state.reflectTime > 0) {
           if (!state.reflectContacts.has(enemy)) {
             state.reflectContacts.add(enemy);
@@ -9605,15 +8967,15 @@
         : incomingDinoDamage;
       burst(bullet.x, bullet.y, '#9eff58', 4, 62);
     }
-    for (const bullet of state.enemyBullets) if (!chronosTimeStopped && !bullet.dead && !bullet.reflected && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
+    for (const bullet of state.enemyBullets) if (!chronosTimeStopped && !bullet.dead && !bullet.reflected && !flameStormUltimateActive && !flameStormDashActive && state.flameStormQIntangible <= 0 && !(bullet.tempestTideSweep?.time > 0) && Math.hypot(bullet.x - state.player.x, bullet.y - state.player.y) < bullet.r + state.player.radius * .7) {
       if (reflectIncomingBullet(bullet)) continue;
       if (bullet.explosive && (state.invulnerable <= 0 || (currentSkin().id === 'vulture' && state.vultureVulnerableTime > 0))) explodeBullet(bullet);
       else if (bullet.explosive) { bullet.dead = true; burst(bullet.x, bullet.y, '#ffb54a', 10, 115); }
       else { bullet.dead = true; if (!megumiShadowCloakActive()) damagePlayer(bullet.damage || 1, mahoragaAttackType(bullet)); }
     }
     state.enemyBullets = state.enemyBullets.filter(b => !b.dead);
-    if (!chronosTimeStopped) state.droneCooldown -= dt;
-    if (!chronosTimeStopped && state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
+    if (!chronosTimeStopped && !flameStormUltimateActive) state.droneCooldown -= dt;
+    if (!chronosTimeStopped && !flameStormUltimateActive && state.drones && state.droneCooldown <= 0 && !vultureUltCollapseActive()) {
       state.droneCooldown = .42;
       for (let i = 0; i < state.drones; i++) {
         const angle = performance.now() / 800 + i * Math.PI * 2 / state.drones;
@@ -11297,6 +10659,7 @@
       drawShip(rabbit.x, rabbit.y, state.player.radius * (.72 + (rabbit.index === 0 ? .16 : 0)), megumiSkin, rabbit.angle, fade * (rabbit.index === 0 ? .96 : .68));
     }
     drawSaurionSummon(timestamp);
+    drawFlameStormUltimateBlades(timestamp);
     for (const p of state.particles) { ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * combatVisualScale(), 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
     drawAuroraLinkTrails(timestamp);
@@ -11690,6 +11053,24 @@
         ctx.beginPath(); ctx.arc(effect.x, effect.y, reach * .97, 0, Math.PI * 2); ctx.stroke();
         const impactFlash = clamp(1 - progress * 5, 0, 1);
         ctx.globalAlpha = impactFlash * .5; ctx.fillStyle = '#f3d898'; ctx.beginPath(); ctx.arc(effect.x, effect.y, mobileSize(16 + progress * 28), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (effect.type === 'flamestorm-ult-impact') {
+        const progress = 1 - alpha;
+        const radius = mobileSize(8 + progress * (effect.intensity || 1) * 25);
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = alpha * .82; ctx.strokeStyle = '#fff1d0'; ctx.lineWidth = mobileSize(2.6 + alpha * 1.5);
+        ctx.shadowColor = '#ff4c48'; ctx.shadowBlur = state.performanceMode === 'light' ? 0 : mobileSize(13);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * .62; ctx.strokeStyle = '#55bfff'; ctx.lineWidth = mobileSize(1.3);
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, radius * .68, effect.angle || 0, (effect.angle || 0) + Math.PI * 1.45); ctx.stroke();
+        for (let spark = 0; spark < 4; spark++) {
+          const angle = (effect.angle || 0) + spark * Math.PI / 2 + progress * .4;
+          const inner = radius * .42, outer = radius * (1.08 + .15 * Math.sin(progress * 7 + spark));
+          ctx.globalAlpha = alpha * .76; ctx.strokeStyle = spark % 2 ? '#ff7867' : '#e4f8ff';
+          ctx.lineWidth = mobileSize(1.8); ctx.beginPath();
+          ctx.moveTo(effect.x + Math.cos(angle) * inner, effect.y + Math.sin(angle) * inner);
+          ctx.lineTo(effect.x + Math.cos(angle) * outer, effect.y + Math.sin(angle) * outer); ctx.stroke();
+        }
         ctx.restore();
       } else if (effect.type === 'flamestorm-vortex') {
         const vortexOpacity = flameStormVortexVisualOpacity(effect);
@@ -12552,8 +11933,9 @@
       drawMahoragaWheel(state.player.x, state.player.y, wheelRadius, timestamp / rotationSpeed, idleAlpha * wheelFade * wheelPulse, state.mahoragaWheelSegments, state.mahoragaWheelReady);
     }
     const flameStormQActive = playerSkin.id === 'flamestorm' && state.flameStormQIntangible > 0;
+    const flameStormUltimateActive = playerSkin.id === 'flamestorm' && state.flameStormUlt?.life > 0;
     const keepMegumiVisible = playerSkin.id === 'megumi';
-    if (!eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
+    if (!flameStormUltimateActive && !eclipseActive && !megumiShadowCloakActive() && !vultureCloakActive() && (state.invulnerable <= 0 || adaptingMahoraga || keepMegumiVisible || flameStormQActive || Math.floor(timestamp / 90) % 2 === 0)) drawShip(state.player.x, state.player.y, playerDrawSize, playerSkin, state.player.angle);
     const aegisUltimate = playerSkin.id === 'aegis' && state.aegisUlt?.life > 0 ? state.aegisUlt : null;
     if (!eclipseActive && aegisUltimate) {
       const radius = aegisUltimateDomeRadius();
@@ -13596,7 +12978,7 @@
     state.salvageHeal = 0;
     state.singularityRadius = 300;
     state.singularityDuration = 7;
-    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0;
+    state.tempestUlt = null; state.tempestUltCharge = 0; state.tempestUltChargeGate = 0; state.flashbladeUlt = null; state.flashbladeUltCharge = 0; state.flashbladeUltChargeGate = 0; state.tigrumUlt = null; state.tigrumUltCharge = 0; state.tigrumUltChargeGate = 0; state.flameStormUlt = null; state.flameStormUltCharge = 0; state.flameStormUltChargeGate = 0;
     state.reflectTime = 0;
     state.reflectContacts = new Set();
     state.reflectDamageBonus = 0;
@@ -14664,6 +14046,7 @@
   tempestUltUI.button?.addEventListener('click', activateTempestUltimate);
   flashbladeUltUI.button?.addEventListener('click', activateFlashbladeUltimate);
   tigrumUltUI.button?.addEventListener('click', activateTigrumUltimate);
+  flameStormUltUI.button?.addEventListener('click', activateFlameStormUltimate);
   ui.saurionUlt?.addEventListener('click', activateSaurionUltimate);
   ui.chronosUlt?.addEventListener('click', beginChronosTimeStop);
   ui.ferrumUlt.addEventListener('click', activateFerrumRam);
@@ -14710,6 +14093,9 @@
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'flashblade') {
       event.preventDefault(); state.flashbladeUltCharge = FLASHBLADE_ULTIMATE_CHARGE_MAX; updateFlashbladeUltHud(); toast('TESTE FLASHBLADE · DANÇA SUPERSÔNICA CARREGADA'); tone(880, .18, 'triangle', .04); return;
     }
+    if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'flamestorm') {
+      event.preventDefault(); state.flameStormUltCharge = FLAMESTORM_ULTIMATE_CHARGE_MAX; updateFlameStormUltHud(); toast('TESTE FLAME STORM · TEMPESTADE DE LÂMINAS CARREGADA'); tone(880, .18, 'sawtooth', .04); return;
+    }
     if (chargeShortcut && isDeveloperProfile() && currentSkin().id === 'vulture' && !state.dailyChallenge && !state.championshipRun && state.vultureEvolutionTime <= 0 && state.vultureOverloadTime <= 0) {
       event.preventDefault(); state.vultureScrap = 8; state.vultureOverloadCountdown = 10; updateHud(); toast('TESTE VULTURE · 8 SUCATAS · Q OU G EM 10s'); tone(540, .2, 'sawtooth', .04); return;
     }
@@ -14738,6 +14124,7 @@
       if (currentSkin().id === 'saurion') { event.preventDefault(); activateTigrumUltimate(); return; }
       if (currentSkin().id === 'saurion-primal') { event.preventDefault(); activateSaurionUltimate(); return; }
       if (currentSkin().id === 'chronos') { event.preventDefault(); beginChronosTimeStop(); return; }
+      if (currentSkin().id === 'flamestorm') { event.preventDefault(); activateFlameStormUltimate(); return; }
       if (currentSkin().id === 'training') { event.preventDefault(); activateFerrumRam(); return; }
       if (deactivateMahoragaForm()) { event.preventDefault(); return; }
       openPrismWheel();
