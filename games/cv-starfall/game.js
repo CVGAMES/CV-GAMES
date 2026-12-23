@@ -315,7 +315,7 @@
   const FLAMESTORM_ULTIMATE_CHARGE_ON_ABILITY = .11;
   const FLAMESTORM_ULTIMATE_DURATION = 11;
   const FLAMESTORM_ULTIMATE_BLADE_DAMAGE = 3.2;
-  const FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE = .32;
+  const FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE = .5;
   const FLAMESTORM_ULTIMATE_BLADE_SPEED = 1500;
   const FLAMESTORM_ULTIMATE_HIT_INTERVAL = .4;
   const SAURION_UTAH_PACK_SIZE = 4;
@@ -3666,7 +3666,7 @@
         if (distanceToSegment(enemy, previous, blade) > hitRadius) continue;
         const nextHitAt = blade.hitCooldowns.get(enemy) || 0;
         if (state.elapsed >= nextHitAt) {
-          const bossScale = enemy.kind === 'boss' ? (enemy.isMiniBoss ? .45 : FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE) : 1;
+          const bossScale = enemy.kind === 'boss' ? (enemy.isMiniBoss ? .6 : FLAMESTORM_ULTIMATE_BOSS_DAMAGE_SCALE) : 1;
           damageEnemy(enemy, FLAMESTORM_ULTIMATE_BLADE_DAMAGE * bossScale * state.abilityPower, true);
           blade.hitCooldowns.set(enemy, state.elapsed + FLAMESTORM_ULTIMATE_HIT_INTERVAL);
           flameStormBladeImpact(blade.x, blade.y, ultimate, enemy.kind === 'boss' ? 1.3 : 1);
